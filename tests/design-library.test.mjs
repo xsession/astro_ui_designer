@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { createSampleProject, createNode } from '../standalone/js/model.js';
+import { BUILTIN_ASSETS, BUILTIN_PALETTES, BUILTIN_STYLES, ensureDesignLibrary, libraryCounts, libraryCategories, libraryBrowserEntries, toggleLibraryFavorite, applyPaletteToProject, applyStyleToNode, addLibraryAssetToProject, exportDesignLibrary, importDesignLibrary } from '../standalone/js/design-library.js';
+
+assert.equal(BUILTIN_PALETTES.length, 18, 'catalog keeps the full palette collection');
+assert.equal(BUILTIN_STYLES.length, 24, 'catalog keeps the full style recipe collection');
+assert.equal(BUILTIN_ASSETS.length, 52, 'catalog keeps the full inline SVG asset collection');
+const project = createSampleProject(); ensureDesignLibrary(project);
+assert.deepEqual(libraryCounts(project), { palettes: 18, styles: 24, assets: 52 });
+assert.ok(libraryCategories(project, 'asset').includes('Navigation'));
+toggleLibraryFavorite(project, BUILTIN_ASSETS[0].id);
+assert.equal(libraryBrowserEntries(project, 'asset', { scope: 'favorites' })[0].id, BUILTIN_ASSETS[0].id);
+assert.equal(libraryBrowserEntries(project, 'asset', { category: 'Navigation', sort: 'category' }).length, 16);
+project.designCatalog.recent = [BUILTIN_ASSETS[3].id, BUILTIN_ASSETS[1].id];
+assert.deepEqual(libraryBrowserEntries(project, 'asset', { scope: 'recent', sort: 'recent' }).map(x => x.id), [BUILTIN_ASSETS[3].id, BUILTIN_ASSETS[1].id]);
+assert.equal(applyPaletteToProject(project, BUILTIN_PALETTES[0]), true);
+assert.equal(project.theme.themes.default.tokens.primary, BUILTIN_PALETTES[0].colors[2]);
+const node = createNode('card'); assert.equal(applyStyleToNode(node, BUILTIN_STYLES[0]), true); assert.equal(node.design.libraryRef, BUILTIN_STYLES[0].id);
+const asset = addLibraryAssetToProject(project, BUILTIN_ASSETS[0]); assert.equal(asset.mime, 'image/svg+xml'); assert.match(asset.text, /<svg/); assert.equal(project.assets.length, 1);
+const payload = exportDesignLibrary(project); const imported = createSampleProject(); importDesignLibrary(imported, JSON.stringify({ custom: { palettes: [{ id: 'custom-palette', name: 'Custom', colors: ['#000'] }] } })); assert.equal(libraryCounts(imported).palettes, 19); assert.match(payload, /palette-01/);
+console.log('design-library.test.mjs passed');

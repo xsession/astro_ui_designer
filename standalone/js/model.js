@@ -42,7 +42,7 @@ export function createProject() {
     content: { collections: [], dataSources: [] },
     locales: { default: 'en', available: [{ id: 'en', label: 'EN' }], translations: {} },
     componentTests: [], recordedTests: [], editor: { permissionMode: 'designer', activeLocale: 'en', sourceOwnershipDefault: 'hybrid' }, tokenFormat: { type: 'dtcg', version: '2025.10' },
-    design: {guides:[],comments:[],flows:[],libraries:[],review:{showResolved:false},inspect:{showMeasurements:true,showCode:true},interchange:{lastImport:null,lastExport:null}},
+    design: {guides:[],comments:[],flows:[],libraries:[],cssRules:[],prototype:{version:1,activeFlowId:'',showWires:true,showHotspots:true,interactionVisibility:'all'},review:{showResolved:false},inspect:{showMeasurements:true,showCode:true},interchange:{lastImport:null,lastExport:null}},
     composition: {version:1,globalVariants:[],activeGlobalVariants:{},mixins:[],globalContexts:[],queries:[],templates:[],refactors:{history:[]}},
     manualLayout: {version:1,settings:{rulers:true,snapEnabled:true,snapGrid:true,snapGuides:true,snapGeometry:true,snapDistance:6,showSmartGuides:true,measureOnAlt:true,showSpacing:false,xray:false,bigNudge:8,fineNudge:1},layoutGuides:{},gridEdit:{visible:true}},
     simulation: {version:1,settings:{scope:'project',viewport:'desktop',showHotspots:true,showState:true,reducedMotion:false,autoDelays:true},fixtures:[]},

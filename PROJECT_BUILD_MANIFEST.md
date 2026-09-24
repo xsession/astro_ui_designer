@@ -1,14 +1,23 @@
 # Project build manifest
 
 - Upstream repository: `https://github.com/xsession/astro_ui_designer.git`
-- Newest upstream `main` verified during this build: `803474319d39937026d254460c21f471e5103d4f`
-- Upstream commit subject: `Add advanced manual editing, simulation, and MCP integration (2.18.0)`
-- Integrated target version: `2.19.0-dense-clean-ui`
+- Newest upstream `main` verified during this build: `b4e8f4649c6cb34a7dd348b27abce0c39f641e0f`
+- Upstream commit subject: `Reorganize docs into features/, c4/, and medical_device_firmware/ (2.18.1)`
+- Integrated target version: `2.20.0-drawio-reference-project`
 - Review / packaging date: 2026-09-09
 
 ## Provenance
 
-The newest `main` head was fetched and reviewed through the connected GitHub integration. Upstream now contains the 2.18 advanced editing, simulation and MCP integration. The 2.19 release tree uses that complete 2.18 source as its functional baseline and applies the dense-clean UI refactor documented here. The 2.19 source package does not claim that these new local UI changes have been pushed to GitHub.
+The newest `main` head was fetched and reviewed through the connected GitHub integration. Compared with the 2.18 runtime commit `803474319d39937026d254460c21f471e5103d4f`, the newest `b4e8f4649c6cb34a7dd348b27abce0c39f641e0f` changes only `.vscode/settings.json` and documentation organization/content; runtime designer sources are unchanged. The 2.20 release therefore retains the validated 2.19 dense-clean runtime and adds the Draw.io-derived reference project. This local release does not claim that the 2.20 changes have been pushed to GitHub.
+
+
+## Draw.io-derived MProg reference project in 2.20
+
+The supplied `design.drawio` is bundled verbatim at `examples/mprog-firmware-collector/reference/design.drawio`. A deterministic generator imports the `GUI_design` diagram, selects its 640 × 730 main frame (`mxCell 2`), removes surrounding explanatory callouts from the persistent page, converts major controls to semantic editable nodes, and adds model-level Simulation actions/state.
+
+The release also includes a functional Astro implementation and dependency-free preview. Source-derived design content is kept separate from implementation fixtures; demo EB/EL values and programming-step text are explicitly identified as added sample data. The second Draw.io diagram, `C4-C1-Architectural_design`, is retained as architecture reference without pretending the external programmer/tool integrations are implemented by the browser example.
+
+Load the project through **Project → Load MProg Draw.io Example** or the command palette. See `docs/DRAWIO_REFERENCE_PROJECT.md` and `examples/mprog-firmware-collector/DESIGN_MAPPING.md`.
 
 ## Dense-clean UI refactor in 2.19
 

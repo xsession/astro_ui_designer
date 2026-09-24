@@ -1,0 +1,51 @@
+---
+import '../styles/mprog.css';
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MProg - Firmware Collector</title>
+</head>
+<body data-theme="light">
+  <main class="mprog-window" aria-label="MProg Firmware Collector">
+    <div class="mprog-nativebar" aria-hidden="true"><button class="window-button">—</button><button class="window-button"><span class="maximize-glyph"></span></button><button class="window-button close">×</button></div>
+    <header class="mprog-titlebar">MProg - Firmware Collector</header>
+    <nav class="mprog-menubar" aria-label="Application menu">
+      <button class="menu-trigger" data-open-menu="file" aria-expanded="false">File</button>
+      <button class="menu-trigger" data-open-menu="recents" aria-expanded="false">Recents</button>
+      <button class="menu-trigger" data-open-menu="settings" aria-expanded="false">Settings</button>
+      <button class="menu-trigger" data-open-menu="help" aria-expanded="false">Help</button>
+      <div class="menu-popup" data-menu="file" hidden><button class="menu-item" data-action="save">Save</button><button class="menu-item" data-action="exit">Exit</button></div>
+      <div class="menu-popup" data-menu="recents" hidden><button class="menu-item" data-recent>EB-20481 · R3 winter</button><button class="menu-item" data-recent>EL-88102 · R3 winter</button><button class="menu-item" data-recent>EB-20115 · R3 test</button><button class="menu-item" data-recent>EL-87318 · R3 test</button><button class="menu-item" data-recent>EB-19871 · R2 service</button></div>
+      <div class="menu-popup" data-menu="settings" hidden><button class="menu-item" data-theme="dark">Dark</button><button class="menu-item" data-theme="light">Light</button><button class="menu-item" data-action="selector">Manual selector</button></div>
+      <div class="menu-popup" data-menu="help" hidden><button class="menu-item" data-action="tutorial">Tutorial</button><button class="menu-item" data-action="about">About MProg</button></div>
+    </nav>
+    <section class="mprog-content">
+      <div class="search-block"><input id="firmware-search" type="search" placeholder="Search by EB / EL number" autocomplete="off" aria-label="Search firmware" /></div>
+      <div class="results" id="results" aria-live="polite"></div>
+      <div class="step-count"><div><strong id="step-number">1 / 5</strong><small id="step-name">Verify package</small></div></div>
+      <button class="next-step" id="next-step">Next Step</button>
+      <div class="instruction-image" role="img" aria-label="Instruction image placeholder"><span>Instruction image</span></div>
+      <article class="instructions"><h2>Instructions for the operator</h2><p id="instruction"></p><div class="meta" id="instruction-meta"></div></article>
+    </section>
+    <div class="selector-backdrop" id="selector-backdrop" hidden>
+      <section class="selector" role="dialog" aria-modal="true" aria-labelledby="selector-title">
+        <header><h2 id="selector-title">Firmware selector</h2><button class="window-button" id="selector-close" aria-label="Close">×</button></header>
+        <div class="selector-grid">
+          <label for="release">Release</label><select id="release" name="release"><option>R3-winter</option><option>R3-test</option><option>R2-service</option></select>
+          <label for="product">Product type</label><select id="product" name="product"><option>Anyscan</option><option>Nanoscan</option></select>
+          <label for="modality">Modality</label><select id="modality" name="modality"><option>CT</option><option>SPECT</option><option>PET</option><option>MRI</option></select>
+          <label for="subsystem">Subsystem</label><select id="subsystem" name="subsystem"><option>Robocart</option><option>Bed</option></select>
+          <label for="component">Component</label><select id="component" name="component"><option>MCO Servo 1</option><option>Controller</option><option>Safety IO</option></select>
+        </div>
+        <div class="selector-actions"><button id="selector-cancel">Cancel</button><button id="selector-apply" class="primary">Apply</button></div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="closed-screen" id="closed-screen" hidden><div><strong>MProg is closed</strong><div><button id="reopen-app">Reopen</button></div></div></div>
+  </main>
+  <script src="../scripts/mprog.js"></script>
+</body>
+</html>

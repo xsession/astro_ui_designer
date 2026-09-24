@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const html = fs.readFileSync('standalone/index.html', 'utf8');
+const app = fs.readFileSync('standalone/js/app.js', 'utf8');
+const css = fs.readFileSync('standalone/styles.css', 'utf8');
+const workbenches = fs.readFileSync('standalone/js/functional-workbenches.js', 'utf8');
+for (const id of ['design-mode-btn', 'split-mode-btn', 'code-mode-btn', 'preview-mode-btn', 'source-pane', 'source-editor', 'source-file-select', 'source-refresh-design-btn', 'guided-mode-btn', 'next-step-btn']) assert.match(html, new RegExp(`id=["']${id}["']`));
+assert.match(app, /ensureSourceSurface/); assert.match(app, /generatedSourceFiles/); assert.match(app, /applySourceBuffer/); assert.match(app, /setMode\(mode\)/);
+assert.match(app, /\['split','code'\]\.includes\(state\.mode\)/); assert.match(css, /data-mode=split|\.editor-stage\[data-mode=split\]/);
+assert.match(app, /nextWorkflowStep/); assert.match(app, /guided-mode-btn/); assert.match(css, /\.next-step/);
+assert.match(app, /resumeRecovery/); assert.match(app, /commandRecents/); assert.match(app, /aria-activedescendant/);
+assert.match(workbenches, /libraryBrowserEntries/); assert.match(workbenches, /data-catalog-scope/); assert.match(workbenches, /asset-catalog-list/); assert.match(css, /design-library-list/);
+assert.match(workbenches, /flexWrap/); assert.match(workbenches, /gridAutoFlow/); assert.match(workbenches, /gridTemplateRows/);
+console.log('mode-surfaces.test.mjs passed');

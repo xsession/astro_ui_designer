@@ -1,70 +1,66 @@
-# Astro UI Designer 2.19.0 — test report
+# Astro UI Designer 2.24.0 — test report
 
-**Release:** `2.19.0-dense-clean-ui`  
-**Upstream reviewed:** `803474319d39937026d254460c21f471e5103d4f` (`Add advanced manual editing, simulation, and MCP integration (2.18.0)`)  
-**Date:** 2026-09-09
+**Release:** `2.24.0-penpot-live-loop`  
+**Date:** 2026-09-23
 
 ## Aggregate regression
 
-`npm test` passes **30/30 suites**:
+`npm test`: **PASS — 38/38 suites**
 
-- model/schema migration
-- round-trip engine, adapter SDK, neutral IR, history, UI, node runtime, conversion, plugin and app bridge
-- pwtk and Qt/QML round-trip
-- workspace round-trip files and project-import UI
-- Draw.io IO + app integration
-- runtime modules
-- dock model + dock UI integration
-- tooltip core + app integration
-- Component Lab integration
-- hotkeys
-- page entities
-- 42-tab functionality audit
-- direct canvas interaction
-- advanced manual editing
-- deterministic simulation model
-- simulation UI integration
-- **dense-clean UI structure/disclosure/parity regression**
+The aggregate includes model, round-trip engine/SDK/history/UI/node/conversion/plugin/app bridge, pwtk, QML, Draw.io, workspace scanning/import, runtime module checks, relocatable docks, tooltips, Component Lab, hotkeys, page entities, workbench functionality, direct manipulation, advanced manual editing, simulation, dense-clean UI, MProg Draw.io reference-project regression, design-library catalog/browser coverage, responsive flex/grid layout controls, CSS utility presets and Code/Split source-surface coverage.
+
+## MProg / Draw.io reference project
+
+`npm run test:mprog`: **PASS**
+
+Verified:
+
+- supplied Draw.io contains `GUI_design` and `C4-C1-Architectural_design`
+- GUI application frame `mxCell 2` is exactly 640 × 730
+- source GUI labels are present
+- architecture-reference labels are present
+- generated designer project is one editable route/page with stable MProg node IDs
+- File menu show action works in deterministic Simulation
+- Next Step updates the step label and operator instruction
+- Settings → Manual selector exposes the selector modal
+- generated designer JSON, `.astro-ui.json`, standalone bundled example and VS Code bundled example are byte-identical
+- generated Draw.io export reimports successfully
+- Astro source, CSS, JS, dependency-free preview and design-mapping docs exist
+
+`npm run generate:mprog` is byte-deterministic for the generated designer model after source stabilization.
 
 ## Specialized suites
 
 | Command | Result |
 | --- | --- |
-| `npm test` | PASS — 30/30 |
-| `node tests/ui-density.test.mjs` | PASS |
-| `npm run test:advanced` | PASS — 2/2 |
-| `npm run test:simulation` | PASS — 2/2 |
-| `npm run test:hermes` | PASS — MCP + skill |
-| `npm run test:vscode` | PASS |
-| `npm run test:visual` | PASS |
-| `npm run test:roundtrip` | PASS — 12/12 |
+| `npm run test:advanced` | PASS |
+| `npm run test:simulation` | PASS |
+| `npm run test:roundtrip` | PASS — 12/12 round-trip groups |
 | `npm run test:drawio` | PASS — 2/2 |
 | `npm run test:tooltips` | PASS — 2/2 |
-| `npm run package:vscode` | PASS — VSIX 2.19.0 |
-| `npm run generate:example` | PASS — 8 Astro files |
+| `npm run test:functional` | PASS |
+| `npm run test:import` | PASS |
+| `npm run test:hermes` | PASS — MCP + skill |
+| `npm run test:visual` | PASS |
+| `npm run test:vscode` | PASS |
+| `npm run package:vscode` | PASS — VSIX 2.24.0 |
 
-## Dense-clean UI regression points
+## Static integrity
 
-- Edit / Arrange / Tools progressive-disclosure menus exist
-- low-frequency command buttons remain in the DOM with their original IDs and handlers
-- Import remains a directly visible top-level action
-- mode switch remains directly available
-- dock/document tabs use a restrained active indicator
-- right/bottom tab strips retain all relocatable tabs and add only visual grouping
-- inspector secondary sections are collapsed by default
-- disclosure state persists under `astro-ui-designer-section-disclosure-v1`
-- standalone and VS Code embedded UI sources remain byte-identical for HTML, CSS, app and workbench renderer
+- JS/MJS files syntax checked with `node --check`: **125**, zero failures.
+- Runtime relative imports resolved: **161**, zero missing.
+- standalone ↔ VS Code `index.html`: **PASS**.
+- standalone ↔ VS Code `styles.css`: **PASS**.
+- standalone ↔ VS Code `js/app.js`: **PASS**.
+- standalone ↔ VS Code bundled MProg project JSON: **PASS**.
+- MProg application JS syntax: **PASS**.
 
-## Static checks
+## Host smoke
 
-- **121** JS/MJS files syntax checked, **0 failures**
-- **84** runtime source files scanned for relative imports
-- **173** runtime relative import references checked, **0 missing**
+A real local designer host was started with `launch-designer.mjs --no-browser`.
 
-## Documentation regression
+- `/`: HTTP 200
+- `/api/workspace/info`: HTTP 200 and valid workspace capability JSON
+- `/examples/mprog-firmware-collector.json`: HTTP 200, valid JSON, project `mprog-firmware-collector`, 1 page
 
-- `npm run test:docs`: PASS
-- `docs/scripts/check-drawio.py`: PASS (14 pages, 0 issues)
-- Aggregate product suite after documentation refactor: PASS (30/30)
-- Hermes MCP/skill: PASS
-- VS Code source smoke/package: PASS
+The application preview is also provided as dependency-free HTML because the validation environment does not have the MProg example's Astro dependency installed locally and external package installation is not part of this release test.

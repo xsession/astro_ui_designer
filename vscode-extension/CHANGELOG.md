@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.24.0
+
+- Added Penpot-informed Prototype mode with multi-page hotspot wires, named flow starts, overlays and animation metadata.
+- Added Live Loop controls and source/design synchronization with debounce, safe writes and conflict pausing.
+- Kept standalone and VS Code designer assets byte-synchronized.
+
+## 2.20.0
+
+- Synced the 2.20 Draw.io reference-project release.
+- Added the bundled MProg Firmware Collector designer project and **Load MProg Draw.io Example** command.
+- Preserved standalone/VS Code designer source and bundled-example parity.
+
 ## 2.19.0
 
 - Dense Clean UI command-bar refactor with Edit/Arrange/Tools progressive-disclosure menus.

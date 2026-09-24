@@ -1,13 +1,14 @@
 {
   "name": "astro-ui-designer-pro",
-  "version": "2.21.0",
+  "version": "2.24.0",
   "private": true,
   "type": "module",
-  "description": "Astro-native Qt-style visual IDE with dense clean progressive-disclosure UI, Penpot-like advanced multi-selection/manual editing, deterministic page/project simulation, semantic MCP tools, project-folder adapter detection/import, Qt Quick/QML and hardened multi-framework round-trip editing, functional workbenches, editable hotkeys, safe page entities, relocatable docks, Draw.io interchange and VS Code integration",
+  "description": "Astro-native Qt-style visual IDE with dense clean progressive-disclosure UI, bundled Draw.io-derived reference projects, Penpot-like advanced multi-selection/manual editing, deterministic page/project simulation, semantic MCP tools, project-folder adapter detection/import, Qt Quick/QML and hardened multi-framework round-trip editing, functional workbenches, editable hotkeys, safe page entities, relocatable docks, Draw.io interchange and VS Code integration",
   "scripts": {
     "start": "node launch-designer.mjs",
     "test": "node tests/run-all.mjs",
     "test:visual": "node tests/visual-smoke.mjs",
+    "test:css": "node tests/css-tools.test.mjs",
     "generate:example": "node tests/generate-example.mjs",
     "test:vscode": "node vscode-extension/test/run-tests.mjs",
     "package:vscode": "node vscode-extension/scripts/package-vsix.mjs",
@@ -19,12 +20,11 @@
     "test:tooltips": "node tests/tooltips.test.mjs && node tests/tooltips-app-integration.test.mjs",
     "test:functional": "node tests/hotkeys.test.mjs && node tests/page-entities.test.mjs && node tests/tab-functionality.test.mjs",
     "test:import": "node tests/project-import-ui.test.mjs && node tests/workspace-roundtrip-files.test.mjs",
-    "test:advanced": "node tests/manual-canvas-interaction.test.mjs && node tests/advanced-manual-edit.test.mjs",
+    "test:export-import": "node tests/export-import-runnability.test.mjs",
+    "test:advanced": "node tests/manual-canvas-interaction.test.mjs && node tests/advanced-manual-edit.test.mjs && node tests/canvas-layout-interaction.test.mjs && node tests/penpot-live-loop.test.mjs",
     "test:simulation": "node tests/simulation.test.mjs && node tests/simulation-ui.test.mjs",
-    "docs:generate": "node docs/scripts/generate-reference.mjs",
-    "docs:diagrams": "python3 docs/scripts/generate-diagrams.py",
-    "docs:check": "node docs/scripts/check-docs.mjs",
-    "test:docs": "npm run docs:generate && npm run docs:check"
+    "generate:mprog": "node scripts/generate-mprog-example.mjs",
+    "test:mprog": "node tests/mprog-design-reference.test.mjs"
   },
   "optionalDependencies": {
     "@astrojs/compiler-rs": "latest",

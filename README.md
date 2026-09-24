@@ -1,22 +1,37 @@
-# Astro UI Designer Pro 2.20.0 — Dense Clean UI + Advanced Editing + Simulation + MCP
+# Astro UI Designer Pro 2.24.0 — Penpot-informed live prototype workflow + Dense Clean UI
 
 A dense **Qt Creator / Qt Designer-style visual IDE for Astro and multi-framework UI work** with a cleaner progressive-disclosure shell, source round-trip, advanced direct manipulation, deterministic UI simulation, relocatable workbenches, and semantic MCP automation.
 
+## 2.24 highlights
+
+- **Penpot-informed multi-page prototyping:** Prototype mode renders hotspot wires, named flow starts, page-to-page destinations, overlays and animation metadata directly over the canvas. The Prototype workbench keeps the trigger → action → destination → animation tuple editable and visible.
+- **Flow preview closure:** Preview a named flow from Prototype mode (or its flow row) and jump straight into Simulation with the correct start page.
+- **Live import ↔ export loop:** Live Loop supports manual, source-to-design, design-to-source and bidirectional-auto modes with debounce, conflict pausing, safe generated-file planning, explicit Import / Export / Sync controls and an audit trail. See `docs/PENPOT_LIVE_WORKFLOW.md`.
+- **Code/Split refresh:** `Refresh Canvas` applies the edited source buffer back into the visual model even for in-memory/browser workspaces, preserving nested routes and source identity mappings.
+- **Fluent guided workflow:** an optional, persistent `Guide: On` status action keeps the current mode/page/selection visible and routes one concrete next action to Problems, Refresh Canvas, Prototype, Simulation, Save, Properties or Palette.
+- **Interruption-safe re-entry:** recent recovery snapshots can be resumed from the same Next action, while the command palette keeps the last eight commands ready for keyboard navigation.
+- **Immediate feedback:** the status context keeps the last action visible, and keyboard focus rings are consistent across native controls.
+- **Practical CSS utilities:** CSS Tools now includes tested Flex row, Grid cards, card-surface, lift-interaction and soft-filter presets alongside the existing gradient, shadow, transition, pseudo-state and color-picker editors.
+
 ## 2.20 highlights
 
-- **Searchable tabs:** every dock strip (left, right, bottom) now has a live "Find panel" search box that filters its tabs by name in place, so long strips are always navigable without hunting.
-- **Closable tabs:** each dock panel tab has a × close button. Closing hides the tab but remembers its zone, position and order, so you can reopen it exactly where it was.
-- **Panels dialog (reopen from menus):** View ▸ Panels (Ctrl+Shift+L) and the right-click tab menu open a searchable list of all panels grouped by dock, each with Go/Open, Pin/Unpin, and status (Active/Closed/Pinned). Right-clicking a tab also offers Pin, Close, and Open Panels….
-- **Pin to keep a tab:** pin any panel so it can't be accidentally closed.
-- **Document "+":** the document tab strip has a + button to add a new page directly from the canvas chrome.
+- **Flow-safe canvas editing:** the live canvas resolves selector-based CSS from the project and imported workspace files. New nodes inherit matching class/id/attribute rules, while flex/grid drags preview and commit sibling reorders without detaching children into overlapping absolute layers. Freeform and explicitly positioned layers keep direct geometry editing.
 
-## 2.19 highlights
+- **Export/import reliability:** Round-trip Studio preflights every generated target, can verify-import it without changing the current project, and downloads the complete backend as one ZIP. Tkinter output is import-safe and runnable through `build_ui()`, LVGL identifiers are collision-safe, pwtk entry filenames are normalized, and the 11-backend export/import matrix is exercised by `npm run test:export-import`.
+- **Less tab overload:** Panel Navigator (`Ctrl+Shift+L`) searches every relocatable panel, while Focus mode (`Ctrl+Shift+F`) temporarily gives the canvas the full workspace. Existing drag, float, resize and persisted placement behavior is unchanged.
 
+- **Library workflow continuation:** Assets and Libraries now provide All/Favorites/Recent scopes, derived category filters, sorting and Grid/List views for the offline catalog, with the same behavior in the VS Code webview.
+- **Code / Split parity:** Code and Split modes now seed a generated Astro source surface even without a native workspace, keep the source buffer editable in memory, and expose Reload, Sync Selection and Save Source consistently in standalone and VS Code builds.
+- **Offline design library:** the Assets and Libraries workbenches include a searchable, deterministic catalog of **18 color palettes, 24 style recipes and 52 inline SVG assets**, with favorites, recents, import/export and one-click application to the current project.
+- **Color editing everywhere:** color-bearing inspector, CSS Tools and Design Tokens fields pair editable CSS text with native color pickers, preserving compound values such as gradients and shadows.
 - **Dense Clean UI refactor:** lower-frequency toolbar commands are grouped into Edit/Arrange/Tools dropdowns, active tabs use quieter accent indicators, workbench cards are flatter, and panel/canvas contrast is reduced without removing functionality.
 - **Persistent inspector disclosure:** secondary inspector sections default collapsed and each section remembers its open/collapsed state per workbench.
 - **Clearer workflow grouping:** right/bottom dock strips keep all relocatable tabs but use subtle separators to make functional clusters easier to scan.
+- **Draw.io reference-project workflow:** the supplied `design.drawio` is bundled verbatim and converted into an editable Astro UI Designer model rather than being used only as a screenshot/reference.
+- **MProg Firmware Collector example:** load it from **Project → Load MProg Draw.io Example** or the command palette. The same source also includes a runnable Astro implementation and dependency-free preview.
+- **Source-grounded mapping:** the 640 × 730 MProg GUI, menus, search/results workflow, step counter, instruction regions and manual selector follow the `GUI_design` page; the `C4-C1-Architectural_design` page is retained as architecture reference.
 
-## 2.18 foundation
+## Existing foundation
 
 - **Penpot-like advanced manual editing:** multi-select, Shift/Ctrl/Cmd toggle selection, marquee selection, multi-object drag/resize/rotate, alignment, distribution, tidy spacing, group/ungroup, layer ordering, flip, lock, rulers, draggable guides, smart snapping and Alt measurement overlays.
 - **Page / Project Simulation:** F7 Simulate mode plus a relocatable Simulation workbench. Run project routes, prototype flows, overlays, state, bindings, visibility conditions, form changes, delays and interaction event logs without executing arbitrary source code.
@@ -44,41 +59,56 @@ npm run test:advanced
 npm run test:simulation
 npm run test:functional
 npm run test:import
+npm run test:export-import
 npm run test:roundtrip
 npm run test:drawio
 npm run test:tooltips
 npm run test:visual
 npm run test:vscode
 npm run test:hermes
+npm run test:mprog
 ```
 
 ## Upstream baseline
 
 The newest `xsession/astro_ui_designer` `main` verified for this release is:
 
-`803474319d39937026d254460c21f471e5103d4f` — `Add advanced manual editing, simulation, and MCP integration (2.18.0)`.
+`b4e8f4649c6cb34a7dd348b27abce0c39f641e0f` — `Reorganize docs into features/, c4/, and medical_device_firmware/ (2.18.1)`.
 
-2.19 builds directly on the newest 2.18 advanced-editing/simulation/MCP upstream foundation and refactors the interaction shell for lower visual load while retaining dense engineering workflows. See `PROJECT_BUILD_MANIFEST.md` for provenance.
+That commit is documentation/settings-only relative to the 2.18 runtime (`8034743…`): the designer runtime sources are unchanged. 2.20 therefore retains the validated 2.19 dense-clean runtime and adds the Draw.io-derived reference-project workflow described here. See `PROJECT_BUILD_MANIFEST.md` for provenance.
+
+## Bundled MProg reference project
+
+- `examples/mprog-firmware-collector/reference/design.drawio` — the supplied design, retained verbatim.
+- `examples/mprog-firmware-collector/designer-project.json` — editable designer project generated from `GUI_design`.
+- `examples/mprog-firmware-collector/src/` — functional Astro implementation.
+- `examples/mprog-firmware-collector/preview/index.html` — dependency-free preview.
+- `examples/mprog-firmware-collector/DESIGN_MAPPING.md` — source-cell mapping and explicit implementation additions.
+
+Regenerate the editable project with `npm run generate:mprog`.
 
 ## Documentation
 
-Start with **`docs/README.md`** for the advanced Diátaxis + arc42 documentation portal, or **`docs/ASTRO_UI_DESIGNER_HANDBOOK.md`** for the complete product handbook. Source-derived reference tables can be regenerated with `npm run docs:generate` and checked with `npm run docs:check`.
-
-- `docs/features/UI_UX_REFACTOR_2_19.md` — dense-clean UI review, hierarchy changes and progressive disclosure.
-- `docs/features/ADVANCED_MANUAL_EDITING.md` — multi-selection, transforms, alignment, spacing, grouping, rulers/guides and measurements.
-- `docs/features/DIRECT_MANIPULATION.md` — single-object drag/resize/rotate and responsive geometry behavior.
-- `docs/features/SIMULATION.md` — page/project simulation semantics and limitations.
-- `docs/features/MCP.md` — semantic MCP tools, mutation boundaries and simulation APIs.
-- `docs/features/PROJECT_IMPORT.md` — existing-project browser and adapter review.
-- `docs/features/QML_ROUNDTRIP.md` — Qt Quick/QML import/patch/export.
-- `docs/features/FUNCTIONALITY_AUDIT.md` — built-in workbench audit.
-- `docs/features/HOTKEYS.md` — editable shortcut architecture.
-- `docs/features/PAGE_ENTITIES.md` — page lifecycle and deletion repair.
-- `docs/features/RELOCATABLE_DOCKS.md` — docking/floating behavior.
-- `docs/features/DRAWIO_INTERCHANGE.md` — diagrams.net interchange.
-- `docs/features/LAYOUT_SYNTH_ROUNDTRIP_INTEGRATION.md` — source round-trip architecture.
-- `docs/features/PWTK_ROUNDTRIP_REVIEW.md` — pwtk adapter review/hardening.
-- `docs/features/TOOLTIPS.md` — global tooltip system.
+- `docs/DRAWIO_REFERENCE_PROJECT.md` — reference-project workflow and MProg design grounding.
+- `docs/UI_UX_REFACTOR_2_19.md` — dense-clean UI review, hierarchy changes and progressive disclosure.
+- `docs/UI_UX_DEEPSEARCH_2_21.md` — clean-room research synthesis for catalog browsing, responsive layout intent, design-token contexts and VS Code webview parity.
+- `docs/ADVANCED_MANUAL_EDITING.md` — multi-selection, transforms, alignment, spacing, grouping, rulers/guides and measurements.
+- `docs/DIRECT_MANIPULATION.md` — single-object drag/resize/rotate and responsive geometry behavior.
+- `docs/SIMULATION.md` — page/project simulation semantics and limitations.
+- `docs/PENPOT_LIVE_WORKFLOW.md` — clean-room Penpot-informed pages, flows, event interactions and live round-trip workflow.
+- `docs/CSS_TOOLS.md` — CSS breakpoint/state editing and tested quick presets.
+- `docs/ADHD_FLUENT_WORKFLOW.md` — research-grounded focus, orientation, recovery and guided-next-step workflow.
+- `docs/MCP.md` — semantic MCP tools, mutation boundaries and simulation APIs.
+- `docs/PROJECT_IMPORT.md` — existing-project browser and adapter review.
+- `docs/QML_ROUNDTRIP.md` — Qt Quick/QML import/patch/export.
+- `docs/FUNCTIONALITY_AUDIT.md` — built-in workbench audit.
+- `docs/HOTKEYS.md` — editable shortcut architecture.
+- `docs/PAGE_ENTITIES.md` — page lifecycle and deletion repair.
+- `docs/RELOCATABLE_DOCKS.md` — docking/floating behavior.
+- `docs/DRAWIO_INTERCHANGE.md` — diagrams.net interchange.
+- `docs/LAYOUT_SYNTH_ROUNDTRIP_INTEGRATION.md` — source round-trip architecture.
+- `docs/PWTK_ROUNDTRIP_REVIEW.md` — pwtk adapter review/hardening.
+- `docs/TOOLTIPS.md` — global tooltip system.
 
 ## Direct manipulation quick reference
 
@@ -98,4 +128,4 @@ The MCP server reads `designer-project.json` or `.astro-ui.json` in that root. S
 
 ## Provenance
 
-This source package is based on the verified upstream `main` head listed above. The GitHub connection was used to fetch/review the newest repository state; the 2.19 changes are applied in the local release tree. This package does not imply the 2.19 changes were pushed to upstream `main`.
+This source package records the verified upstream `main` head listed above. Because that newest commit only reorganizes/adds documentation and editor settings, the runtime source remains the validated 2.18/2.19 foundation. The 2.20 Draw.io-reference changes are applied in the local release tree. This package does not imply the 2.20 changes were pushed to upstream `main`.

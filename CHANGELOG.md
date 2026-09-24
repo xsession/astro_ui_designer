@@ -1,13 +1,61 @@
-# Documentation edition — 2026-09-09
-
-- Reconciled documentation structure with latest upstream docs commit `b4e8f4649c6cb34a7dd348b27abce0c39f641e0f`.
-- Added Diátaxis tutorials/how-to/reference/explanation architecture.
-- Added complete arc42 architecture, C4 views, MADR-style ADRs, contributor/operations guides and documentation research.
-- Added source-generated references for components, commands/hotkeys, docks, round-trip backends, MCP tools, workspace API and package scripts.
-- Added a 14-page editable Draw.io master architecture file with rendered Graphviz previews, styled after the supplied documentation reference.
-- Added machine-checkable documentation generation and internal-link validation.
-
 # Changelog
+
+## 2.24.0 · Penpot prototype workflow and live round-trip loop
+
+- Added a first-class Prototype mode with Penpot-informed hotspot wires, flow badges, destination labels, multi-page connection graphing, and named starting-point flows.
+- Extended prototype interactions with animation and overlay metadata used by the canvas and deterministic simulation.
+- Added a Live import ↔ export loop with manual/source-to-design/design-to-source/bidirectional-auto modes, debounce, conflict pausing, workspace-safe writes, and explicit sync controls.
+- Added flow preview controls so a named prototype journey can launch directly into Simulation, closing the author → wire → run → inspect loop.
+- Added a local Code/Split refresh path for browser and snapshot workspaces, with nested-route-safe page matching, wrapper unwrapping, source-map fingerprint updates, and regression coverage.
+- Extended CSS Tools with tested Flex row, Grid cards, card-surface, lift-interaction, and soft-filter presets that write ordinary CSS declarations into the active breakpoint or pseudo-state.
+- Added an optional ADHD-friendly Guided workflow: persistent mode/page/selection orientation, one executable Next step, source/problem-aware routing, local persistence and a matching research/design document without adding another dock or wizard.
+- Added interruption-safe re-entry: recovery snapshots now restore document/selection/breakpoint/mode/zoom from the Guided Next action, and the command palette keeps eight recent commands with arrow-key navigation.
+- Added compact last-action feedback in the status context and consistent `:focus-visible` rings for keyboard navigation.
+- Added clean-room workflow documentation and regression coverage for prototype graphs, flow summaries, live-loop decisions, and conflict-safe export plans.
+
+## 2.23.0 · Canvas flow and selector parity
+
+- Canvas preview now resolves project/workspace CSS selectors (classes, ids, attributes and descendant rules) at the active breakpoint, so newly inserted nodes participate in the same rules as authored source.
+- Flex/grid pointer moves keep children in normal flow and commit a deterministic sibling reorder; freeform/explicitly positioned layers retain absolute geometry editing.
+- Added flow-drop/reorder and canvas CSS cascade regression coverage, including mirrored VS Code assets.
+
+## 2.22.0-export-import-runnability — 2026-09-23
+
+- Added a Panel Navigator and persistent Focus mode so crowded dock strips remain discoverable without changing the manually relocatable dock model.
+- Added dependency-free exporter preflight validation surfaced in Round-trip Studio before files are downloaded.
+- Added one-click generated-backend ZIP downloads and a non-mutating “Verify import” action in Round-trip Studio.
+- Hardened Tkinter output with a reusable `build_ui()` entry point, `__main__` guard, safe unique Python identifiers, geometry normalization and import-safe module behavior.
+- Hardened LVGL output with unique C identifiers and added pwtk filename normalization so generated projects always expose their expected entry files.
+- Added `tests/export-import-runnability.test.mjs`: all 11 export targets are generated, statically validated, compiled/launched where practical (Tkinter, NiceGUI, pwtk, LVGL C) and imported back into the neutral IR.
+- Aggregate coverage now runs 35 suites, with standalone and VS Code source parity retained.
+
+## 2.21.0-library-workflow-continuation — 2026-09-23
+
+- Deep-searched current clean-room editor patterns from Penpot, Figma and VS Code documentation; research is recorded in `docs/UI_UX_DEEPSEARCH_2_21.md`.
+- Added All / Favorites / Recent scopes, derived category filters, Name / Category / Recently-used sorting and Grid / List views to the offline Assets and Libraries workbenches.
+- Reworked catalog asset cards so add and favorite actions are separate, valid controls and remain keyboard reachable.
+- Mirrored the library workflow to the VS Code designer and added regression coverage for the new catalog browser behavior.
+
+## 2.20.1-accumulated-ui-fixes — 2026-09-23
+
+- Restored Code and Split mode source surfaces for standalone/browser sessions without a native workspace, including generated Astro source, editable in-memory buffers and Reload/Sync Selection/Save Source actions.
+- Restored the offline design library catalog: 18 palettes, 24 style recipes and 52 inline SVG assets with search, favorites, recents, import/export and apply actions.
+- Added paired native color pickers to inspector, CSS Tools and Design Tokens while preserving raw CSS text and compound color expressions.
+- Audited the static toolbar and mode controls; wired the previously inert Live Preview “Open browser” action and mirrored the fix into the VS Code designer.
+- Added regression coverage for library counts/application/import-export, Code/Split source surfaces and static button wiring; aggregate validation now covers 34 suites.
+
+## 2.20.0-drawio-reference-project — 2026-09-09
+
+- Rechecked newest upstream `main` at `b4e8f4649c6cb34a7dd348b27abce0c39f641e0f`; its delta from 2.18 runtime is documentation/settings-only.
+- Added the supplied `design.drawio` verbatim under the MProg example as the visual/architecture source of truth.
+- Added deterministic Draw.io → Astro UI Designer generation for the `GUI_design` frame (`mxCell 2`, 640 × 730).
+- Added an editable MProg Firmware Collector designer project with semantic controls and Simulation actions/state.
+- Added **Project → Load MProg Draw.io Example** and command-palette access to the bundled project.
+- Added a functional Astro MProg implementation with File/Recents/Settings/Help menus, EB/EL search, results, workflow stepping, theme switching, session save/exit simulation, help and manual selector.
+- Added a dependency-free HTML preview for environments without Astro dependencies.
+- Retained `C4-C1-Architectural_design` in the bundled Draw.io as architecture reference and documented its role separately from GUI implementation.
+- Added explicit source-cell mapping and documented which demo runtime data is implementation fixture rather than supplied design content.
+- Added `generate:mprog` and `test:mprog`; aggregate coverage increases to 31 suites.
 
 ## 2.19.0-dense-clean-ui — 2026-09-09
 

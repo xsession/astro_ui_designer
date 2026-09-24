@@ -100,6 +100,7 @@ export const ROUNDTRIP_BACKENDS = Object.freeze(Object.keys(BACKEND_MATRIX));
 export const ROUNDTRIP_SYNC_MODES = Object.freeze(['source-to-design','design-to-source','bidirectional-reviewed']);
 export const ROUNDTRIP_DIRTY_STATES = Object.freeze(['clean','source-dirty','design-dirty','both-dirty']);
 export const ROUNDTRIP_STYLE_PROPERTIES = WEB_STYLE_PROPERTIES;
+export const LIVE_LOOP_MODES = Object.freeze(['manual','source-to-design','design-to-source','bidirectional-auto']);
 
 export function getRoundTripBackend(id='astro') {
   return BACKEND_MATRIX[id] || null;
@@ -257,7 +258,48 @@ export function ensureRoundTripProject(project){
   rt.audit=Array.isArray(rt.audit)?rt.audit:[];
   rt.watcher=rt.watcher&&typeof rt.watcher==='object'?rt.watcher:{running:false,token:'',lastEventAt:'',ignored:[]};
   rt.conversion=rt.conversion&&typeof rt.conversion==='object'?rt.conversion:{lastImport:null,lastExport:null};
+  rt.liveLoop=rt.liveLoop&&typeof rt.liveLoop==='object'?rt.liveLoop:{};
+  rt.liveLoop={enabled:false,mode:'manual',debounceMs:750,conflictPolicy:'review',lastImportAt:'',lastExportAt:'',lastError:'',...rt.liveLoop};
+  if(!LIVE_LOOP_MODES.includes(rt.liveLoop.mode))rt.liveLoop.mode='manual';
+  rt.liveLoop.debounceMs=Math.max(250,Math.min(5000,Number(rt.liveLoop.debounceMs)||750));
   return rt;
+}
+
+export function ensureLiveLoop(projectOrRoundTrip){
+  const rt=projectOrRoundTrip?.workspace ? ensureRoundTripProject(projectOrRoundTrip) : projectOrRoundTrip;
+  if(!rt||typeof rt!=='object')throw new Error('Round-trip project is required.');
+  rt.liveLoop=rt.liveLoop&&typeof rt.liveLoop==='object'?rt.liveLoop:{};
+  rt.liveLoop={enabled:false,mode:'manual',debounceMs:750,conflictPolicy:'review',lastImportAt:'',lastExportAt:'',lastError:'',...rt.liveLoop};
+  if(!LIVE_LOOP_MODES.includes(rt.liveLoop.mode))rt.liveLoop.mode='manual';
+  rt.liveLoop.debounceMs=Math.max(250,Math.min(5000,Number(rt.liveLoop.debounceMs)||750));
+  return rt.liveLoop;
+}
+
+export function liveLoopDecision(projectOrRoundTrip,{sourceChanged=false,designChanged=false,now=Date.now()}={}){
+  const loop=ensureLiveLoop(projectOrRoundTrip);
+  if(!loop.enabled||loop.mode==='manual')return {action:'idle',reason:'disabled'};
+  if(sourceChanged&&designChanged)return {action:'conflict',reason:'both-dirty'};
+  if(sourceChanged&&['source-to-design','bidirectional-auto'].includes(loop.mode))return {action:'import',reason:'source-change'};
+  if(designChanged&&['design-to-source','bidirectional-auto'].includes(loop.mode))return {action:'export',reason:'design-change',dueAt:Number(now)+loop.debounceMs};
+  return {action:'review',reason:sourceChanged?'source-change':'design-change'};
+}
+
+function fileContentForPlan(file){return String(file?.source??file?.content??'');}
+
+export function planWorkspaceExport({currentFiles=[],generatedFiles={},sourceDirtyFiles=[],force=false}={}){
+  const current=new Map((currentFiles||[]).map(file=>[normalizeSourcePath(file.filename||file.relativePath||file.path||''),file]));
+  const dirty=new Set((sourceDirtyFiles||[]).map(normalizeSourcePath));
+  const writes=[],conflicts=[],unchanged=[];
+  for(const [rawName,generated] of Object.entries(generatedFiles||{})){
+    const name=normalizeSourcePath(rawName);if(!name)continue;
+    const file=current.get(name),existing=fileContentForPlan(file),next=String(generated??'');
+    if(existing===next){unchanged.push(name);continue;}
+    const baseline=String(file?.fingerprint||'');
+    const externallyChanged=dirty.has(name)||Boolean(baseline&&sourceFingerprint(existing)!==baseline);
+    if(externallyChanged&&!force){conflicts.push({filename:name,reason:'source-changed',fingerprint:sourceFingerprint(existing)});continue;}
+    writes.push({filename:name,source:next,previous:existing,forced:Boolean(force&&externallyChanged)});
+  }
+  return {ok:conflicts.length===0,writes,conflicts,unchanged};
 }
 
 export function upsertSourceIdentity(project,nodeId,identity){

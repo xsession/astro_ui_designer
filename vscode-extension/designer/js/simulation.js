@@ -113,7 +113,7 @@ export function navigateSimulationBack(project,session,source='action'){
 function setStateFromAction(session,value){
   const s=String(value||''),i=s.indexOf('=');if(i<1)return false;const name=s.slice(0,i).trim();if(!name)return false;session.state[name]=parseSimulationLiteral(s.slice(i+1),session);return name;
 }
-function pushOverlay(session,ref,source){if(!ref)return false;if(!session.overlays.some(x=>x.ref===ref))session.overlays.push({ref,source,openedAt:now()});eventLog(session,'overlay-open',{ref,source});return true}
+function pushOverlay(session,ref,source,options={}){if(!ref)return false;if(!session.overlays.some(x=>x.ref===ref))session.overlays.push({ref,source,position:options.position||'center',closeOutside:options.closeOutside!==false,backdrop:options.backdrop!==false,animation:options.animation||{type:'dissolve',duration:300},openedAt:now()});eventLog(session,'overlay-open',{ref,source,position:options.position||'center',animation:options.animation?.type||'dissolve'});return true}
 function closeOverlay(session,ref='',source='action'){if(!session.overlays.length)return false;if(ref){const i=session.overlays.findIndex(x=>x.ref===ref);if(i>=0)session.overlays.splice(i,1)}else session.overlays.pop();eventLog(session,'overlay-close',{ref,source});return true}
 
 export function executeSimulationAction(project,session,action,{node=null,event='click',prototype=false}={}){
@@ -123,8 +123,8 @@ export function executeSimulationAction(project,session,action,{node=null,event=
   switch(type){
     case'navigate':navigateSimulation(project,session,target||value,{source:sourceNode||'action'});break;
     case'previous':navigateSimulationBack(project,session,sourceNode||'action');break;
-    case'openOverlay':pushOverlay(session,target||value,sourceNode);break;
-    case'toggleOverlay':{const ref=target||value;if(session.overlays.some(x=>x.ref===ref))closeOverlay(session,ref,sourceNode);else pushOverlay(session,ref,sourceNode);break}
+    case'openOverlay':pushOverlay(session,target||value,sourceNode,{position:action?.overlay?.position,closeOutside:action?.overlay?.closeOutside,backdrop:action?.overlay?.backdrop,animation:action?.animation});break;
+    case'toggleOverlay':{const ref=target||value;if(session.overlays.some(x=>x.ref===ref))closeOverlay(session,ref,sourceNode);else pushOverlay(session,ref,sourceNode,{position:action?.overlay?.position,closeOutside:action?.overlay?.closeOutside,backdrop:action?.overlay?.backdrop,animation:action?.animation});break}
     case'closeOverlay':closeOverlay(session,target||'',sourceNode);break;
     case'openUrl':session.externalUrls.push(String(value||target));eventLog(session,'open-url',{url:String(value||target),nodeId:sourceNode});break;
     case'setState':{const name=setStateFromAction(session,value);eventLog(session,'state-set',{name,value:name?clone(session.state[name]):value,nodeId:sourceNode});break}

@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { importDrawioText } from '../standalone/js/drawio-io.js';
+import { findNode, walk } from '../standalone/js/model.js';
+import { createSimulationSession, dispatchSimulationEvent } from '../standalone/js/simulation.js';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const root=path.resolve(here,'..');
+const ex=path.join(root,'examples','mprog-firmware-collector');
+const design=fs.readFileSync(path.join(ex,'reference','design.drawio'),'utf8');
+const imported=await importDrawioText(design,{projectName:'MProg reference test'});
+assert.equal(imported.pages[0].name,'GUI_design');
+assert.equal(imported.pages[1].name,'C4-C1-Architectural_design');
+for(const label of ['fw-repo','Mprog gui','programmers interfaces','openocd_driver','openfpgaloader_driver','MCUs','FPGAs'])assert.ok(design.includes(label),`architecture reference missing ${label}`);
+const sourceCanvas=imported.pages[0].root.children[0];
+let sourceFrame=null;walk(sourceCanvas,n=>{if(n.meta?.drawio?.cellId==='2')sourceFrame=n});
+assert.ok(sourceFrame,'GUI_design must contain source frame mxCell 2');
+assert.equal(sourceFrame.style.base.width,'640px');
+assert.equal(sourceFrame.style.base.height,'730px');
+for(const label of ['MProg - Firmware Collector','File','Recents','Settings','Help','Next Step','Instruction image','Instructions for the operator'])assert.ok(design.includes(label),`drawio source missing ${label}`);
+
+const project=JSON.parse(fs.readFileSync(path.join(ex,'designer-project.json'),'utf8'));
+assert.equal(project.name,'mprog-firmware-collector');
+assert.equal(project.pages.length,1);
+assert.equal(project.pages[0].route,'/');
+assert.deepEqual(project.design.interchange.sourceReference.originalSize,{width:640,height:730});
+assert.equal(project.design.interchange.sourceReference.diagram,'GUI_design');
+assert.ok(findNode(project.pages[0].root,'mprog-search'));
+assert.ok(findNode(project.pages[0].root,'mprog-next-step'));
+assert.ok(findNode(project.pages[0].root,'mprog-instruction-text'));
+assert.ok(findNode(project.pages[0].root,'manual-selector-modal'));
+
+const session=createSimulationSession(project,{scope:'page'});
+let out=dispatchSimulationEvent(project,session,'mprog-menu-file','click');
+assert.equal(out.ok,true);assert.equal(session.nodeOverrides['file-menu'].hidden,false);
+out=dispatchSimulationEvent(project,session,'mprog-next-step','click');
+assert.equal(out.ok,true);assert.equal(session.nodeOverrides['mprog-step-text'].props.text,'2 / 5\nActual / total step');
+assert.match(session.nodeOverrides['mprog-instruction-text'].props.text,/Connect the selected programmer/);
+out=dispatchSimulationEvent(project,session,'mprog-menu-settings','click');assert.equal(out.ok,true);
+out=dispatchSimulationEvent(project,session,'manual-selector','click');assert.equal(out.ok,true);assert.equal(session.nodeOverrides['manual-selector-modal'].hidden,false);
+
+for(const rel of ['src/pages/index.astro','src/styles/mprog.css','src/scripts/mprog.js','preview/index.html','DESIGN_MAPPING.md','generated/mprog-firmware-collector.drawio'])assert.ok(fs.existsSync(path.join(ex,rel)),`${rel} missing`);
+const astro=fs.readFileSync(path.join(ex,'src/pages/index.astro'),'utf8');
+assert.match(astro,/Search by EB \/ EL number/);assert.match(astro,/Manual selector/);assert.match(astro,/Instructions for the operator/);
+const preview=fs.readFileSync(path.join(ex,'preview/index.html'),'utf8');assert.match(preview,/mprog-window/);assert.match(preview,/firmwareCatalog/);
+const appSource=fs.readFileSync(path.join(root,'standalone','js','app.js'),'utf8');assert.match(appSource,/project\.exampleMprog/);assert.match(appSource,/mprog-firmware-collector\.json/);
+const generatedText=fs.readFileSync(path.join(ex,'designer-project.json'),'utf8');
+assert.equal(generatedText,fs.readFileSync(path.join(ex,'mprog-firmware-collector.astro-ui.json'),'utf8'));
+assert.equal(generatedText,fs.readFileSync(path.join(root,'standalone','examples','mprog-firmware-collector.json'),'utf8'));
+assert.equal(generatedText,fs.readFileSync(path.join(root,'vscode-extension','designer','examples','mprog-firmware-collector.json'),'utf8'));
+const generatedDrawio=fs.readFileSync(path.join(ex,'generated','mprog-firmware-collector.drawio'),'utf8');
+const regenerated=await importDrawioText(generatedDrawio,{projectName:'MProg generated round-trip'});
+assert.equal(regenerated.pages.length,1);assert.equal(regenerated.pages[0].name,'MProg Firmware Collector');
+console.log('mprog drawio reference project tests passed');
