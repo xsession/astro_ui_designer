@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.27.0 · Visual inspector controls and leaner history
+
+- **Auto layout** section at the top of the Layout tab for any container: Block / Flex / Grid choice; direction (→ Row / ↓ Column), reverse and wrap toggles; a 3×3 **alignment grid** that sets justify/align correctly for the current direction; spacing (packed / between / around / evenly); a stretch toggle; gap; and column/row counters for grid. Each control is a named undo step.
+- **Unit dropdowns** inside size fields (px, %, rem, em, vh, vw, fr, auto) that keep the number, and **design-token pickers** (◆) on color and size fields: search the project's tokens, insert `var(--token)`, or detach a token back to its value. Both sit inside the field's right edge, so the value keeps its full width.
+- **Delta-encoded undo history:** only the newest snapshot in each stack is stored in full; older steps keep just the changed span (30 edits cost about one snapshot, and undo/redo restore states exactly).
+- Dock tab strips show **group separators** when each group's tabs sit together; the default bottom-dock order now follows the groups (Diagnose · Design · Data · Flow · Source).
+- The selection badge moves inside the element when the canvas ruler would cover it (fixes audit item P3-5).
+
 ## 2.26.0 · Workflow features (audit Phase 4)
 
 - **Layers panel** (replaces Object Tree; now in the left dock next to Palette by default): filter with ancestor context, collapse/expand, double-click or F2 to rename, per-row hide and lock toggles, drag to reorder or drop inside a container (with a guard against moving a layer into itself), Shift/Ctrl multi-select, and arrow-key navigation.

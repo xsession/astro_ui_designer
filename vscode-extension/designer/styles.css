@@ -725,3 +725,63 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .layers-tree{container-type:inline-size}
 @container (max-width:320px){.layer-type{display:none}.layer-row{grid-template-columns:16px 22px minmax(0,1fr) 22px 22px}}
 :root[data-theme=contrast] .layer-row.selected .layer-type,:root[data-theme=contrast] .layer-row.selected .layer-btn{color:#000}
+
+/* 2.27 Auto layout controls */
+.auto-layout{display:grid;gap:8px;padding:8px 10px 10px}
+.al-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.al-label{width:64px;color:var(--n10);font-size:11.5px;flex:none}
+.segmented{display:inline-flex;padding:2px;gap:2px;border:1px solid var(--n6);border-radius:var(--radius-sm);background:var(--n1)}
+.segmented .seg{height:24px;padding:0 9px;border:0;border-radius:4px;background:transparent;color:var(--n10);font-size:11.5px;font-weight:500}
+.segmented .seg:hover{background:var(--n5);color:var(--n13)}
+.segmented .seg.active{background:var(--n6);color:var(--n13);box-shadow:var(--shadow-sm),inset 0 0 0 1px var(--n7)}
+:root[data-theme=light] .segmented .seg.active{background:var(--n4)}
+.al-toggle{width:28px;min-width:28px;height:28px;padding:0;font-size:13px}
+.al-toggle.wide{width:auto;padding:0 10px;font-size:11.5px}
+.al-toggle.active{background:var(--accent-soft);color:var(--accent-strong);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.al-align{align-items:flex-start}
+.al-matrix{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:2px;padding:4px;border:1px solid var(--n6);border-radius:var(--radius-sm);background:var(--n1)}
+.al-cell{width:26px;min-width:26px;height:26px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:4px}
+.al-cell i{width:4px;height:4px;border-radius:50%;background:var(--n8)}
+.al-cell:hover{background:var(--n5)}.al-cell:hover i{background:var(--n12)}
+.al-cell.active{background:var(--accent-soft)}
+.al-cell.active i{width:14px;height:4px;border-radius:2px;background:var(--accent)}
+.al-matrix.is-row .al-cell.active i{width:4px;height:14px}
+.al-matrix.is-stretch .al-cell.active i{opacity:.55}
+.al-side{display:grid;gap:6px}
+.al-mini{display:grid;gap:3px;color:var(--n10);font-size:11px}
+.al-mini select{height:26px;padding:0 6px}
+.al-stepper{display:inline-flex;align-items:center;gap:4px;margin-right:10px;color:var(--n10);font-size:11.5px}
+.al-stepper span{width:56px}
+.al-stepper button{width:24px;min-width:24px;height:24px;padding:0}
+.al-stepper output{min-width:28px;text-align:center;color:var(--n13);font-family:var(--font-mono)}
+.al-gap{margin:0 -10px -6px}
+
+/* 2.27 Unit dropdowns + token pickers */
+.field-combo{display:flex;align-items:stretch;min-width:0;width:100%;gap:2px}
+.field-combo>input{flex:1;min-width:0}
+.unit-select{flex:none;width:54px;min-height:26px;padding:0 4px!important;font-size:11px;font-family:var(--font-mono);color:var(--n10)!important;background:var(--n2)!important}
+.token-pick{flex:none;width:26px;min-width:26px;height:auto;min-height:26px;padding:0;font-size:10px;color:var(--n10);background:transparent;border-color:transparent}
+.token-pick:hover{background:var(--n5);color:var(--accent-strong)}
+.token-pick.active{color:var(--accent-strong);background:var(--accent-soft)}
+.token-popover{width:260px;max-height:320px;overflow:auto;position:fixed}
+.token-search{height:28px;padding:0 8px;margin-bottom:4px}
+.token-popover button{display:grid!important;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center}
+.token-popover button[hidden]{display:none!important}
+.token-chip{width:18px;height:18px;border-radius:5px;border:1px solid var(--n7);display:grid;place-items:center;font-size:10px;color:var(--n10);background:var(--n5)}
+.token-name{font-family:var(--font-mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.token-popover small{color:var(--n10);font-family:var(--font-mono);font-size:10.5px}
+.token-clear{margin-top:4px;color:var(--accent-strong)}
+/* 2.27 Tab group separators, badge vs ruler */
+.dock-tabs button.group-start,.bottom-tabs button.group-start{margin-left:11px}
+.dock-tabs button.group-start:not(.dock-insert-before)::before,.bottom-tabs button.group-start:not(.dock-insert-before)::before{content:'';position:absolute;left:-7px;top:7px;bottom:7px;width:1px;background:var(--n7)}
+.node-badge.badge-inside{top:22px;left:22px}
+/* Unit + token controls overlay the input's right edge so the value keeps its width */
+.field-combo{position:relative;display:block;gap:0}
+.field-combo>input{width:100%!important;padding-right:46px!important}
+.field-combo:has(.token-pick):not(:has(.unit-select))>input{padding-right:28px!important}
+.field-combo:has(.token-pick):has(.unit-select)>input{padding-right:46px!important}
+.unit-select{position:absolute;right:2px;top:2px;bottom:2px;width:42px;min-height:0!important;height:auto;border:0!important;box-shadow:none!important;background:transparent!important;text-align:right;cursor:pointer}
+.unit-select:hover,.unit-select:focus{background:var(--n5)!important;color:var(--n13)!important}
+.token-pick{position:absolute;top:2px;bottom:2px;right:2px;width:22px;min-width:22px;min-height:0;height:auto;opacity:0;border-radius:4px}
+.field-combo:has(.unit-select) .token-pick{right:46px}
+.property-row:hover .token-pick,.field-combo:focus-within .token-pick,.token-pick.active{opacity:1}

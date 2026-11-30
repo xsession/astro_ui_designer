@@ -27,13 +27,13 @@ What passed: every action except Group works, 41 of 42 panels render, undo resto
 | P2-5 (versions), P2-6 (unload guard), P2-8 (bottom dock persistence), P2-11 (align on flow) | ✅ Fixed early as part of Phases 1–2 |
 | P2-1 … P2-4, P2-7, P2-9 (Phase 3: menubar, Sync hub, mode keys, document title, auto-fit) | ✅ Fixed |
 | New finding during Phase 3: the artboard shrank as a flex item, so it wasn't laid out at the true breakpoint width | ✅ Fixed (`.artboard{flex:none}` + zoom compensation) |
-| P2-10 panel overload | ◐ Grouped, searchable overflow list. Group separators inside the strips themselves not done |
+| P2-10 panel overload | ✅ Grouped, searchable overflow list (2.25) and in-strip group separators with group-ordered defaults (2.27) |
 | P3-1 palette counts, P3-2 New button, P3-3 Round-trip theming | ✅ Fixed |
-| P3-4 undo memory | ◐ Byte cap and merged steps shipped in 2.26 |
-| P3-5 node badge vs ruler | ⏳ Open |
+| P3-4 undo memory | ✅ Merged steps (2.26) and delta encoding (2.27) |
+| P3-5 node badge vs ruler | ✅ Fixed in 2.27.0 |
 | Phase 4: 4.1 start screen, 4.2 floating toolbar, 4.3 inspector header and scrubbing, 4.4 Layers, 4.6 Undo toasts, 4.7 History, 4.8 themes, 4.9 palette prefixes, 4.10 density | ✅ Shipped in 2.26.0 |
-| 4.3 remaining: visual pickers for flex/grid, unit dropdowns, token pickers | ⏳ Open |
-| 4.7 remaining: structural diffs instead of full snapshots (now byte-capped and merged instead) | ⏳ Open |
+| 4.3 visual flex/grid controls, unit dropdowns, token pickers | ✅ Shipped in 2.27.0 |
+| 4.7 snapshot storage | ✅ Delta-encoded in 2.27.0 |
 | CDP browser suites | ⚠️ Pre-existing: `tests/cdp-harness.mjs` doesn't map `functional-workbenches`, `dock-layout`, `layout-interaction`, `ui-dialogs` etc. as blob modules, and calls API methods (`reset`, `insert`) that no longer exist. Rebuild it to load the app from the real server URL instead |
 
 ---

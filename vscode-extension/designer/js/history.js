@@ -2,6 +2,9 @@
 // - Rapid edits with the same coalesce key (typing in a field, nudging) merge
 //   into one step, so Undo returns to the state before the burst.
 // - Size is bounded by entry count and by total bytes, oldest dropped first.
+// - Storage is delta-encoded: only the top entry of each stack holds a full
+//   snapshot; every older entry stores the changed span relative to the
+//   entry above it (edits are local, so deltas are usually a few hundred bytes).
 
 const DESTRUCTIVE = /^(deleted|delete|cut|removed|grouped|ungrouped|wrapped|replaced|imported|created|added|duplicated|pasted|loaded)\b/i;
 
@@ -19,7 +22,31 @@ export function coalesceKeyFor(label = '', selectionIds = []) {
 }
 
 function bytesOf(json) { return typeof json === 'string' ? json.length * 2 : 0; }
+
+/** Minimal span delta that turns `newer` back into `older`. */
+export function encodeDelta(older, newer) {
+  const max = Math.min(older.length, newer.length);
+  let p = 0; while (p < max && older.charCodeAt(p) === newer.charCodeAt(p)) p++;
+  let q = 0; while (q < max - p && older.charCodeAt(older.length - 1 - q) === newer.charCodeAt(newer.length - 1 - q)) q++;
+  return { p, s: q, m: older.slice(p, older.length - q) };
+}
+export function decodeDelta(delta, newer) { return newer.slice(0, delta.p) + delta.m + newer.slice(newer.length - delta.s); }
+function entryBytes(e) { return e.delta ? e.delta.m.length * 2 + 32 : bytesOf(e.json); }
+/** Push a full entry; the previous top becomes a delta against it. */
+function pushFull(stack, entry) {
+  const top = stack[stack.length - 1];
+  if (top && top.json != null) { top.delta = encodeDelta(top.json, entry.json); top.json = null; top.bytes = entryBytes(top); }
+  entry.bytes = bytesOf(entry.json); stack.push(entry);
+}
+/** Pop the full top entry; the new top is re-expanded from it. */
+function popFull(stack) {
+  const top = stack.pop(); if (!top) return null;
+  const next = stack[stack.length - 1];
+  if (next && next.delta) { next.json = decodeDelta(next.delta, top.json); next.delta = null; next.bytes = bytesOf(next.json); }
+  return top;
+}
 export function historyBytes(h) { return [...h.past, ...h.future].reduce((n, e) => n + (e.bytes || 0), 0); }
+export function fullSnapshots(h) { return [...h.past, ...h.future].filter(e => e.json != null).length; }
 
 function trim(h) {
   while (h.past.length > h.limit) h.past.shift();
@@ -37,29 +64,29 @@ export function record(h, json, label = 'Changed project', { coalesceKey = '', n
     last.lastAt = now; last.count = (last.count || 1) + 1;
     return 'coalesced';
   }
-  h.past.push({ json, label: String(label || 'Changed project'), at: now, lastAt: now, key: coalesceKey, count: 1, bytes: bytesOf(json) });
+  pushFull(h.past, { json, label: String(label || 'Changed project'), at: now, lastAt: now, key: coalesceKey, count: 1 });
   trim(h);
   return 'pushed';
 }
 
 /** Remove the most recent entry (used when a change is rolled back). */
-export function dropLast(h) { return h.past.pop() || null; }
+export function dropLast(h) { return popFull(h.past); }
 
 export function canUndo(h) { return h.past.length > 0; }
 export function canRedo(h) { return h.future.length > 0; }
 
 /** Undo: returns the snapshot to restore, storing `currentJson` for redo. */
 export function undo(h, currentJson) {
-  const entry = h.past.pop();
+  const entry = popFull(h.past);
   if (!entry) return null;
-  h.future.push({ ...entry, json: currentJson, bytes: bytesOf(currentJson) });
+  pushFull(h.future, { ...entry, json: currentJson, delta: null });
   return entry;
 }
 
 export function redo(h, currentJson) {
-  const entry = h.future.pop();
+  const entry = popFull(h.future);
   if (!entry) return null;
-  h.past.push({ ...entry, json: currentJson, bytes: bytesOf(currentJson), at: Date.now(), lastAt: Date.now() });
+  pushFull(h.past, { ...entry, json: currentJson, delta: null, at: Date.now(), lastAt: Date.now() });
   return entry;
 }
 

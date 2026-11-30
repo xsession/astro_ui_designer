@@ -119,4 +119,14 @@ assert.match(app, /setThemePreference\('contrast'\)/); assert.match(css, /:root\
 assert.match(app, /applyDensity\(/); assert.match(css, /:root\[data-density=compact\] \.app\{/);
 assert.match(app, /function fuzzyScore\(/); assert.match(app, /prefix==='@'/); assert.match(app, /prefix==='\/'/);
 
+// 2.27: inspector controls, tab groups, badge placement.
+assert.match(workbenches, /function autoLayoutSection\(n,base\)/); assert.match(workbenches, /data-al-matrix=/); assert.match(workbenches, /data-al-step=/);
+assert.match(workbenches, /bindAutoLayout\(box,n\)/, 'auto layout controls are bound in the Layout tab');
+assert.match(app, /function enhanceInspectorFields\(/); assert.match(app, /function openTokenPicker\(/); assert.match(app, /enhanceInspectorFields\(target\)/);
+assert.match(css, /\.field-combo>input\{width:100%!important/, 'unit/token controls never squeeze the value');
+assert.match(app, /contiguous=new Set\(runs\)\.size===runs\.length/, 'tab group separators only when groups are contiguous');
+const bottomOrder = [...html.matchAll(/data-bottom-tab="([a-z]+)"/g)].map(m => m[1]);
+assert.equal(bottomOrder[0], 'problems', 'Problems stays the default bottom tab');
+assert.match(app, /function placeSelectionBadges\(/);
+
 console.log('ui-hardening.test.mjs passed');
