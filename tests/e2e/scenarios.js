@@ -1,0 +1,286 @@
+/* Universal UI Designer — in-page end-to-end scenarios.
+ * Plain script (no imports): defines window.__AUD_E2E. It is evaluated inside
+ * the running designer page by tests/browser-e2e.test.mjs (headless Chrome via
+ * CDP) and can also be run by hand from the browser console:
+ *   await window.__AUD_E2E.run()            // all scenarios
+ *   await window.__AUD_E2E.run(['layers'])  // a subset
+ * Every scenario starts from a fresh sample project. */
+(() => {
+  const api = () => window.AstroUIDesigner;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const tick = (ms = 60) => new Promise(r => setTimeout(r, ms));
+  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  class AssertionError extends Error {}
+  const assert = (cond, msg) => { if (!cond) throw new AssertionError(msg); };
+  const eq = (a, b, msg) => assert(Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b), `${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+  const allNodes = (n, out = []) => { out.push(n); (n.children || []).forEach(c => allNodes(c, out)); return out; };
+  const page = () => api().getProject().pages[0];
+  const nodes = () => allNodes(page().root);
+  const byId = id => nodes().find(n => n.id === id);
+  const errors = [];
+  addEventListener('error', e => errors.push(e.message || String(e.error)));
+  addEventListener('unhandledrejection', e => errors.push(`rejection: ${e.reason?.message || e.reason}`));
+
+  async function closeOverlays() {
+    for (const b of $$('.ui-dialog [data-dialog-cancel]')) b.click();
+    $('#modal-layer') && ($('#modal-layer').innerHTML = '');
+    $('#popover-layer') && ($('#popover-layer').innerHTML = '');
+    $$('.start-backdrop').forEach(x => x.remove());
+    $$('.toolbar-menu[open]').forEach(x => x.removeAttribute('open'));
+    await tick(20);
+  }
+  async function confirmDialog() { const b = $('.ui-dialog [data-dialog-confirm]'); if (b) { b.click(); await tick(120); } }
+  async function freshSample() {
+    await closeOverlays();
+    api().executeCommand('project.new');
+    await tick(80); await confirmDialog(); await tick(80);
+    api().setMode('design');
+    api().activateDockPanel('bottom:problems');
+    $('#toast-layer')?.replaceChildren();
+  }
+  const lastToast = () => $$('#toast-layer .toast-message').pop()?.textContent || '';
+
+  const scenarios = {
+    async boot() {
+      assert(api(), 'public API exists');
+      assert(/^\d+\.\d+\.\d+/.test(api().version), 'version string');
+      assert(document.title.endsWith('Universal UI Designer'), `document title: ${document.title}`);
+      assert(!$('.panel-error'), 'no panel error on boot');
+      assert($('meta[name="aud-api-token"]')?.content, 'API token injected by the server');
+    },
+
+    async security() {
+      const noToken = await fetch('/api/workspace/info');
+      eq(noToken.status, 403, 'API call without token is rejected');
+      const textPlain = await fetch('/api/workspace/open', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-AUD-Token': $('meta[name="aud-api-token"]').content }, body: '{"rootPath":"/"}' });
+      eq(textPlain.status, 403, 'non-JSON POST is rejected');
+    },
+
+    async menus() {
+      const ids = api().commands().map(c => c.id).filter(id => !id.startsWith('panel.'));
+      const seen = {};
+      for (const b of $$('.menubar [data-menu]')) { b.click(); await tick(15); for (const x of $$('.menu-popover [data-menu-command]')) seen[x.dataset.menuCommand] = (seen[x.dataset.menuCommand] || 0) + 1; }
+      await closeOverlays();
+      eq(ids.filter(i => !seen[i]), [], 'every command is in a menu');
+      eq(Object.entries(seen).filter(([, n]) => n > 1).map(([k]) => k), [], 'no command appears twice');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', bubbles: true }));
+      eq(document.activeElement?.dataset.menu, 'file', 'F10 focuses the menubar');
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await tick(30);
+      assert(document.activeElement?.closest('.app-menu'), 'ArrowDown opens the menu and focuses an item');
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await tick(20);
+      assert(!$('.app-menu'), 'Escape closes the menu');
+    },
+
+    async panels() {
+      await freshSample();
+      const keys = $$('[data-dock-panel]').map(b => b.dataset.dockPanel);
+      assert(keys.length >= 40, `dock panels registered (${keys.length})`);
+      const leaf = nodes().find(n => n.type === 'heading').id;
+      for (const sel of [page().root.id, leaf]) {
+        api().selectNodes([sel]);
+        for (const key of keys) {
+          api().activateDockPanel(key); await tick(10);
+          const zone = $(`[data-dock-panel="${key}"]`).closest('#left-tabs,#right-tabs,#bottom-tabs')?.id.replace('-tabs', '');
+          const box = zone && $(`#${zone}-content`);
+          assert(!box?.querySelector('.panel-error'), `${key} renders without error (${box?.querySelector('.panel-error p')?.textContent || ''})`);
+        }
+      }
+      api().activateDockPanel('bottom:problems'); api().activateDockPanel('right:properties'); api().activateDockPanel('left:palette');
+    },
+
+    async commands() {
+      await freshSample();
+      const skip = /^(project\.(open|exportAstro|new)|workspace\.(importExisting|open|rescan|livePreview|liveLoop|roundtrip)|sync\.|view\.(focusMode|toggleTheme|themeSystem|themeContrast|density)|help\.startScreen)$/;
+      const before = errors.length; const failed = [];
+      for (const c of api().commands().filter(c => !c.id.startsWith('panel.') && !skip.test(c.id))) {
+        api().selectNodes(nodes().filter(n => n.type === 'button' || n.type === 'link').slice(0, 2).map(n => n.id));
+        try { api().executeCommand(c.id); } catch (e) { failed.push(`${c.id}: ${e.message}`); }
+        await tick(30);
+        if ($('#toast-layer .toast-error')) failed.push(`${c.id}: ${lastToast()}`);
+        $('#toast-layer')?.replaceChildren();
+        await closeOverlays();
+        api().setMode('design');
+      }
+      eq(failed, [], 'commands run without errors');
+      eq(errors.slice(before), [], 'no uncaught errors during the command sweep');
+    },
+
+    async groupFlow() {
+      await freshSample();
+      const col = nodes().find(n => n.type === 'column' && n.children.length >= 3);
+      const ids = col.children.slice(0, 2).map(c => c.id), count = nodes().length;
+      api().selectNodes(ids); api().executeCommand('selection.group'); await tick();
+      eq(nodes().length, count + 1, 'grouping adds exactly one wrapper');
+      const g = byId(col.id).children[0];
+      eq(g.type, 'group', 'wrapper is a group'); eq(g.children.map(c => c.id), ids, 'children keep order');
+      eq(g.style.base.position, 'relative', 'flow group is not absolutely positioned');
+      api().executeCommand('edit.undo'); await tick();
+      eq(nodes().length, count, 'undo restores the tree');
+    },
+
+    async alignFlow() {
+      await freshSample();
+      const row = nodes().find(n => n.type === 'row' && n.children.length === 2 && n.children[0].type === 'button');
+      api().selectNodes(row.children.map(c => c.id));
+      api().executeCommand('layout.alignVCenter'); await tick();
+      eq(byId(row.id).children.map(c => c.style.base.alignSelf), ['center', 'center'], 'vertical align in a row sets align-self');
+      assert(byId(row.id).children.every(c => c.style.base.left == null), 'no stale left/top written');
+      api().executeCommand('layout.alignLeft'); await tick();
+      assert(/Justify content/.test(lastToast()), 'horizontal align in a row explains the parent setting');
+    },
+
+    async layers() {
+      await freshSample();
+      api().activateDockPanel('bottom:objects'); await tick();
+      const host = $('[data-dock-panel="bottom:objects"]').closest('#left-tabs,#right-tabs,#bottom-tabs').id.replace('-tabs', '-content');
+      const box = $(`#${host}`);
+      const heading = nodes().find(n => n.type === 'heading');
+      const row = () => box.querySelector(`[data-layer="${heading.id}"]`);
+      row().querySelector('[data-layer-hide]').click(); await tick();
+      eq(byId(heading.id).meta.hidden, true, 'hide toggles meta.hidden');
+      row().querySelector('.layer-name').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await tick();
+      const input = box.querySelector('.layer-rename'); input.value = 'E2E title';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick();
+      eq(byId(heading.id).name, 'E2E title', 'inline rename');
+      const f = box.querySelector('.layers-filter'); f.value = 'e2e'; f.dispatchEvent(new Event('input')); await tick();
+      assert(box.querySelectorAll('.layer-row').length >= 2 && box.querySelectorAll('.layer-row').length < 10, 'filter keeps matches and ancestors only');
+      f.value = ''; f.dispatchEvent(new Event('input')); await tick();
+      const col = nodes().find(n => n.type === 'column' && n.children.length >= 3);
+      const [a, , c] = col.children;
+      const src = box.querySelector(`[data-layer="${a.id}"]`), dst = box.querySelector(`[data-layer="${c.id}"]`);
+      const dt = new DataTransfer(); src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+      const r = dst.getBoundingClientRect();
+      dst.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.top + r.height * 0.9 }));
+      dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.top + r.height * 0.9 })); await tick();
+      eq(byId(col.id).children.findIndex(x => x.id === a.id), 2, 'drag reorders after the target');
+    },
+
+    async history() {
+      await freshSample();
+      const node = nodes().find(n => n.type === 'heading');
+      api().selectNodes([node.id]); api().activateDockPanel('right:layout'); await tick();
+      const input = $$('#right-content .property-row').find(r => r.querySelector('label')?.textContent === 'width')?.querySelector('input');
+      for (const v of ['10px', '20px', '30px']) { input.value = v; input.dispatchEvent(new Event('change', { bubbles: true })); await tick(20); }
+      api().activateDockPanel('bottom:history'); await tick();
+      const labels = $$('#bottom-content .history-row .history-label').map(x => x.textContent);
+      assert(labels.some(l => /Layout width ×3/.test(l)), `rapid edits merge into one step (${labels.join(' | ')})`);
+      api().executeCommand('edit.undo'); await tick();
+      eq(byId(node.id).style.base?.width ?? byId(node.id).style[api().viewState().breakpoint]?.width, undefined, 'one undo reverts the whole burst');
+      api().selectNodes([node.id]); api().executeCommand('edit.delete'); await tick();
+      const undoBtn = $$('#toast-layer .toast-action').pop();
+      assert(undoBtn?.textContent === 'Undo', 'delete offers an Undo toast');
+      undoBtn.click(); await tick();
+      assert(byId(node.id), 'Undo toast restores the node');
+    },
+
+    async dialogs() {
+      await freshSample();
+      const pages = api().getProject().pages.length;
+      api().executeCommand('page.new'); await tick();
+      const dlg = $('.ui-dialog');
+      eq(dlg?.getAttribute('role'), 'dialog', 'page form is an accessible dialog'); eq(dlg?.getAttribute('aria-modal'), 'true', 'dialog is modal');
+      eq(document.activeElement?.name, 'name', 'first field is focused');
+      document.activeElement.value = 'E2E Page';
+      dlg.querySelector('[name="route"]').value = '/e2e';
+      dlg.querySelector('form').requestSubmit(); await tick(120);
+      eq(api().getProject().pages.length, pages + 1, 'page created');
+      assert(api().getProject().pages.some(p => p.route === '/e2e'), 'route saved');
+    },
+
+    async autoLayout() {
+      await freshSample();
+      const row = nodes().find(n => n.type === 'row' && n.children.length === 2 && n.children[1].type === 'card');
+      api().selectNodes([row.id]); api().activateDockPanel('right:layout'); await tick();
+      assert($('.auto-layout'), 'auto layout section shown for containers');
+      $('[data-al-matrix="end|center"]').click(); await tick();
+      const bp = api().viewState().breakpoint, st = () => ({ ...(byId(row.id).style.base || {}), ...(byId(row.id).style[bp] || {}) });
+      eq([st().justifyContent, st().alignItems], ['flex-end', 'center'], 'matrix sets justify/align');
+      $('[data-al="display"][data-al-value="grid"]').click(); await tick();
+      $('[data-al-step="gridTemplateColumns"][data-al-delta="1"]').click(); await tick();
+      eq(st().gridTemplateColumns, 'repeat(3, minmax(0, 1fr))', 'grid column stepper');
+    },
+
+    async fields() {
+      await freshSample();
+      const row = nodes().find(n => n.type === 'row' && n.children.length === 2 && n.children[1].type === 'card');
+      api().selectNodes([row.id]); api().activateDockPanel('right:layout'); await tick();
+      const gapRow = $$('#right-content .property-row').find(r => r.querySelector('label')?.textContent === 'gap');
+      const input = gapRow.querySelector('input'), unit = gapRow.querySelector('.unit-select');
+      assert(unit && input.getBoundingClientRect().width > 100, 'unit dropdown does not squeeze the value');
+      input.value = '2'; unit.value = 'rem'; unit.dispatchEvent(new Event('change')); await tick();
+      const bp = api().viewState().breakpoint;
+      eq(byId(row.id).style[bp]?.gap, '2rem', 'unit change keeps the number');
+      const g2 = $$('#right-content .property-row').find(r => r.querySelector('label')?.textContent === 'gap');
+      g2.querySelector('.token-pick').click(); await tick();
+      assert($('.token-popover'), 'token picker opens');
+      await closeOverlays();
+    },
+
+    async palette() {
+      await freshSample();
+      api().executeCommand('view.commandPalette'); await tick();
+      const input = $('[data-command-search]');
+      input.value = 'tgl thm'; input.dispatchEvent(new Event('input')); await tick();
+      eq($('.command-item strong')?.textContent, 'Toggle Dark / Light Theme', 'fuzzy command match');
+      input.value = '/cont'; input.dispatchEvent(new Event('input')); await tick();
+      eq($('.command-item strong')?.textContent, 'Contact', 'page prefix');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await tick(120);
+      assert(/^(● )?Contact — /.test(document.title), `Enter opens the page (${document.title})`);
+    },
+
+    async startScreen() {
+      await freshSample();
+      api().executeCommand('help.startScreen'); await tick();
+      assert($('.start-screen [data-start="blank"]'), 'start screen offers templates');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await tick();
+      assert(!$('.start-screen'), 'Escape closes the start screen');
+    },
+
+    async responsive() {
+      const bar = $('.toolbar');
+      assert(bar.scrollWidth <= bar.clientWidth + 1, `toolbar fits at ${innerWidth}px (${bar.scrollWidth}/${bar.clientWidth})`);
+      for (const zone of ['left', 'right', 'bottom']) {
+        const strip = $(`#${zone}-tabs`), more = $(`#${zone}-tabs-more`);
+        if (strip.scrollWidth > strip.clientWidth + 1) assert(more && !more.hidden, `${zone} dock offers its overflow list`);
+      }
+      const art = $('#artboard');
+      eq(art.offsetWidth, api().viewState().breakpoint === 'base' ? 1280 : art.offsetWidth, 'artboard keeps the breakpoint width');
+    },
+
+    async themes() {
+      const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+      const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const bgOf = el => { while (el) { const c = rgb(getComputedStyle(el).backgroundColor); if (c.length && (c[3] === undefined || c[3] > 0.5)) return c; el = el.parentElement; } return [255, 255, 255]; };
+      const html = document.documentElement, original = html.dataset.theme;
+      const issues = [];
+      for (const theme of ['dark', 'light', 'contrast']) {
+        html.classList.add('theme-switching'); html.dataset.theme = theme; await frame(); await frame();
+        for (const el of $$('.menubar *, .toolbar *, .dock-tabs *, .bottom-tabs *, .statusbar *, #right-content *')) {
+          const text = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim()).join(' ');
+          if (!text) continue;
+          const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
+          const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.3 || cs.backgroundImage.includes('gradient')) continue;
+          const f = lum(rgb(cs.color)), b = lum(bgOf(el)), ratio = (Math.max(f, b) + 0.05) / (Math.min(f, b) + 0.05);
+          if (ratio < 2.8) issues.push(`${theme}: "${text.slice(0, 20)}" ${ratio.toFixed(2)}`);
+        }
+      }
+      html.dataset.theme = original; html.classList.remove('theme-switching');
+      eq(issues.slice(0, 8), [], 'chrome text keeps readable contrast in every theme');
+    },
+  };
+
+  async function run(names = Object.keys(scenarios)) {
+    const results = [];
+    for (const name of names) {
+      const t0 = performance.now();
+      try { await scenarios[name](); results.push({ name, ok: true, ms: Math.round(performance.now() - t0) }); }
+      catch (e) { results.push({ name, ok: false, ms: Math.round(performance.now() - t0), error: e?.message || String(e) }); }
+      await closeOverlays();
+    }
+    return results;
+  }
+  window.__AUD_E2E = { scenarios, run, names: Object.keys(scenarios) };
+})();

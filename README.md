@@ -86,6 +86,7 @@ npm run test:drawio
 npm run test:tooltips
 npm run test:visual
 npm run test:hardening
+npm run test:e2e        # headless Chrome; set CHROME_PATH, REQUIRE_BROWSER=1 to fail when missing
 npm run test:vscode
 npm run test:hermes
 npm run test:mprog

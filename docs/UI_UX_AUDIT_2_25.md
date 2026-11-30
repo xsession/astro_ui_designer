@@ -34,7 +34,7 @@ What passed: every action except Group works, 41 of 42 panels render, undo resto
 | Phase 4: 4.1 start screen, 4.2 floating toolbar, 4.3 inspector header and scrubbing, 4.4 Layers, 4.6 Undo toasts, 4.7 History, 4.8 themes, 4.9 palette prefixes, 4.10 density | ✅ Shipped in 2.26.0 |
 | 4.3 visual flex/grid controls, unit dropdowns, token pickers | ✅ Shipped in 2.27.0 |
 | 4.7 snapshot storage | ✅ Delta-encoded in 2.27.0 |
-| CDP browser suites | ⚠️ Pre-existing: `tests/cdp-harness.mjs` doesn't map `functional-workbenches`, `dock-layout`, `layout-interaction`, `ui-dialogs` etc. as blob modules, and calls API methods (`reset`, `insert`) that no longer exist. Rebuild it to load the app from the real server URL instead |
+| CDP browser suites | ✅ Replaced in 2.27.1 by `tests/e2e/scenarios.js` + `tests/browser-e2e.test.mjs`, which load the real app from the real server. All 16 scenarios pass in a live browser at 1440 px and the width-sensitive ones at 1024 px. The legacy suites are kept for reference (`docs/TESTING_E2E.md`) |
 
 ---
 

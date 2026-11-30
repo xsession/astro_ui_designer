@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.27.1 · End-to-end test layer
+
+- New `tests/e2e/scenarios.js`: 16 in-page scenarios (boot, API security, menus and keyboard, all panels, command sweep, flow group/align, Layers, History/Undo, dialogs, auto layout, unit/token fields, palette, start screen, responsive shell, theme contrast).
+- New `tests/browser-e2e.test.mjs` harness: starts the real launcher, drives headless Chrome over CDP at 1440 px and 1024 px, skips cleanly without a browser (`REQUIRE_BROWSER=1` makes that a failure), `npm run test:e2e`.
+- The launcher serves `/__e2e/scenarios.js` only when `ASTRO_UI_DESIGNER_E2E=1` (asserted by `server-security.test.mjs`).
+- The legacy blob-module CDP suites are documented as legacy in `docs/TESTING_E2E.md`.
+
 ## 2.27.0 · Visual inspector controls and leaner history
 
 - **Auto layout** section at the top of the Layout tab for any container: Block / Flex / Grid choice; direction (→ Row / ↓ Column), reverse and wrap toggles; a 3×3 **alignment grid** that sets justify/align correctly for the current direction; spacing (packed / between / around / evenly); a stretch toggle; gap; and column/row counters for grid. Each control is a named undo step.

@@ -50,6 +50,7 @@ try {
   assert.equal(health.status, 200, 'valid JSON + token + same Origin is accepted');
   const localhost = await request('POST', '/api/roundtrip/health', { headers: { ...good, Host: `localhost:${port}`, Origin: `http://localhost:${port}` }, body: '{}' });
   assert.equal(localhost.status, 200, 'localhost alias is accepted');
+  assert.equal((await request('GET', '/__e2e/scenarios.js')).status, 404, 'E2E scenarios are not served unless ASTRO_UI_DESIGNER_E2E=1');
   console.log('server-security.test.mjs passed');
 } finally {
   proc.kill('SIGTERM');

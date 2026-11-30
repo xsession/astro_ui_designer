@@ -80,7 +80,7 @@ async function handleApi(req,res,pathname){
 
 const server=http.createServer(async(req,res)=>{
   const parsed=new URL(req.url||'/',url);if(parsed.pathname.startsWith('/api/'))return handleApi(req,res,parsed.pathname);
-  if(!allowedHosts.has(String(req.headers.host||'').toLowerCase()))return void res.writeHead(403,securityHeaders).end('Host not allowed');const fp=resolveStatic(req.url||'/');if(!fp)return void res.writeHead(403,securityHeaders).end('Forbidden');
+  if(!allowedHosts.has(String(req.headers.host||'').toLowerCase()))return void res.writeHead(403,securityHeaders).end('Host not allowed');if(process.env.ASTRO_UI_DESIGNER_E2E==='1'&&parsed.pathname==='/__e2e/scenarios.js'){res.writeHead(200,{...securityHeaders,'Content-Type':mime['.js'],'Cache-Control':'no-store'});return void fs.createReadStream(path.join(here,'tests','e2e','scenarios.js')).pipe(res)}const fp=resolveStatic(req.url||'/');if(!fp)return void res.writeHead(403,securityHeaders).end('Forbidden');
   fs.stat(fp,(err,st)=>{if(err||!st.isFile())return void res.writeHead(404,securityHeaders).end('Not found');const headers={...securityHeaders,'Content-Type':mime[path.extname(fp).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'};if(path.basename(fp)==='index.html'&&path.dirname(fp)===root){const html=fs.readFileSync(fp,'utf8').replace('</head>',`  <meta name="aud-api-token" content="${apiToken}" />\n</head>`);res.writeHead(200,headers);return void res.end(html)}res.writeHead(200,headers);fs.createReadStream(fp).pipe(res);});
 });
 
