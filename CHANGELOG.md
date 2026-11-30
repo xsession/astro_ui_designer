@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.26.0 · Workflow features (audit Phase 4)
+
+- **Layers panel** (replaces Object Tree; now in the left dock next to Palette by default): filter with ancestor context, collapse/expand, double-click or F2 to rename, per-row hide and lock toggles, drag to reorder or drop inside a container (with a guard against moving a layer into itself), Shift/Ctrl multi-select, and arrow-key navigation.
+- **History panel**, plus a new labelled history engine (`history.js`): every step is named, rapid edits to the same selection merge into one step (e.g. "Layout width ×3"), snapshots are capped by count and bytes, and you can click any step to jump back or redo forward. Destructive edits (delete, cut, group, wrap…) show an **Undo** toast.
+- **Inspector header:** an inline-editable layer name, a type badge and a clickable breadcrumb path (page › … › node), pinned at the top of Properties.
+- **Label scrubbing:** drag any numeric field label horizontally to change its value (Shift ×10, Alt ×0.1). Units are kept, and a drag counts as a single undo step.
+- **Floating selection toolbar** above the selection on the canvas: Group/Ungroup, Wrap, Duplicate, Order, Flip, Align/Tidy (multi-select), Lock and Delete. It follows scrolling and is hidden while dragging.
+- **Start screen:** resume the last session, Blank / Sample / MProg templates, open a file, import a project, the five most recent projects (kept locally), a theme choice and a "Show at startup" option. It can be reopened from Help → Start Screen.
+- **Appearance:** Theme: Follow System (follows OS and VS Code light/dark/contrast changes), a **High contrast** theme, and **Compact density**.
+- **Command palette:** `@` jumps to a layer on the page, `/` to a page and `>` to commands, with fuzzy ranking (e.g. "tgl thm" finds Toggle Dark / Light Theme).
+- Default dock placements can now include an index (`defaultDockLayout(registry,{placements})`).
+- Tests: new `history.test.mjs`, and `ui-hardening` was extended for Phase 4 (42 suites).
+
 ## 2.25.0 · Universal modern UI, stability and reachability
 
 **Look and theming**

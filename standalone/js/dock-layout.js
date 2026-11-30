@@ -25,7 +25,7 @@ export function createDockPanelRegistry(entries = []) {
   return registry;
 }
 
-export function defaultDockLayout(registry) {
+export function defaultDockLayout(registry, { placements = {} } = {}) {
   const layout = {
     version: DOCK_LAYOUT_VERSION,
     zones: { left: [], right: [], bottom: [] },
@@ -33,7 +33,15 @@ export function defaultDockLayout(registry) {
     floating: {},
   };
   for (const panel of Object.values(registry).sort((a, b) => a.order - b.order)) {
-    layout.zones[panel.origin].push(panel.key);
+    const want = placements[panel.key];
+    const zone = DOCK_ZONES.includes(want?.zone ?? want) ? (want?.zone ?? want) : panel.origin;
+    layout.zones[zone].push(panel.key);
+  }
+  for (const [key, want] of Object.entries(placements)) {
+    if (!Number.isInteger(want?.index)) continue;
+    const zone = want.zone; const list = layout.zones[zone]; const at = list?.indexOf(key) ?? -1;
+    if (at < 0) continue;
+    list.splice(at, 1); list.splice(Math.max(0, Math.min(list.length, want.index)), 0, key);
   }
   for (const zone of DOCK_ZONES) layout.active[zone] = layout.zones[zone][0] || null;
   return layout;

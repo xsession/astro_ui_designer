@@ -78,7 +78,7 @@ export const DOCK_PANEL_TOOLTIPS = Object.freeze({
   composition:'Composition — manage code-component contracts, mixins, variants and contexts.',
   story:'Story — inspect and configure the active component story.',
   problems:'Problems — validation diagnostics for the current project.',
-  objects:'Object Tree — hierarchical view of every node in the current document.',
+  objects:'Layers — every node of the page: filter, rename (double-click), hide, lock and drag to reorder or nest.',
   manual:'Layout Tools — precision geometry, guides, snapping and manual positioning.',
   css:'CSS Tools — advanced CSS states, variables, gradients, transforms and transitions.',
   state:'State — project-level preview state variables.',
@@ -102,7 +102,8 @@ export const DOCK_PANEL_TOOLTIPS = Object.freeze({
   integrations:'Integrations — run installed plugin providers and adapters.',
   roundtrip:'Round-trip — source graph, reviewed patching, conversion, history and conflict tools.',
   hotkeys:'Hotkeys — view, customize, clear and reset keyboard shortcuts with conflict detection.',
-  console:'Console — Astro UI Designer runtime log output.'
+  history:'History — every undoable step with labels; click a step to jump back or forward.',
+  console:'Console — runtime log output.'
 });
 
 const CLASS_TOOLTIPS = Object.freeze({

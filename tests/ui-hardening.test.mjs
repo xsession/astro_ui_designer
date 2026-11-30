@@ -41,7 +41,7 @@ const freeformPart = groupBody.slice(groupBody.indexOf('rectBounds(items)'));
 assert.ok(freeformPart.indexOf('writeGeometry') > 0 && freeformPart.indexOf('writeGeometry') < freeformPart.indexOf('parent.children=parent.children.filter'), 'freeform geometry is written before nodes are detached');
 
 // P0-3: transactional mutate.
-assert.match(app, /function mutate\(fn,label='Changed project'\)\{[^\n]*catch\(error\)\{state\.project=JSON\.parse\(snapshot\);state\.history\.pop\(\)/, 'mutate rolls back on failure');
+assert.match(app, /function mutate\(fn,label='Changed project',\{coalesceKey\}=\{\}\)\{.*?catch\(error\)\{state\.project=JSON\.parse\(snapshot\);if\(status==='pushed'\)dropHistory\(state\.undoStack\)/, 'mutate rolls back on failure');
 
 // P1-4: no native blocking dialogs anywhere in the runtime.
 const runtimeFiles = [...fs.readdirSync(path.join(root, 'standalone/js')).map(f => `standalone/js/${f}`), ...fs.readdirSync(path.join(root, 'standalone/plugins')).map(f => `standalone/plugins/${f}`)]
@@ -102,5 +102,21 @@ assert.match(app, /function syncStatusModel\(/);
 assert.match(app, /function updateDocumentTitle\(\)\{[^}]*document\.title=/);
 assert.match(app, /function autoFitCanvas\(/); assert.match(css, /\.artboard\{flex:none\}/, 'artboard is laid out at the true breakpoint width');
 assert.match(html, /<button id="zoom-label"/, 'zoom label is a menu button');
+
+// Phase 4: features.
+assert.match(app, /undoStack:createHistory\(\)/, 'labelled history module drives undo');
+assert.doesNotMatch(app, /state\.history\b|state\.future\b/, 'legacy snapshot arrays are gone');
+assert.match(app, /isDestructiveLabel\(label\)[^;]*notify\('info',label,\{action:\{label:'Undo'/, 'destructive edits offer an Undo toast');
+assert.match(html, /data-bottom-tab="history">History</);
+assert.match(html, /data-bottom-tab="objects">Layers</);
+assert.match(app, /DEFAULT_PANEL_PLACEMENTS=\{'bottom:objects':\{zone:'left',index:1\}\}/, 'Layers default to the left dock');
+for (const hook of ['data-layer-hide', 'data-layer-lock', 'layer-rename', 'application/x-aud-layer', 'layers-filter']) assert.ok(workbenches.includes(hook), `Layers panel supports ${hook}`);
+assert.match(workbenches, /function nodeHeader\(n\)/); assert.match(workbenches, /data-crumb=/, 'inspector breadcrumb');
+assert.match(app, /function installScrubbing\(/); assert.match(app, /try\{label\.setPointerCapture/, 'scrubbing tolerates missing pointer capture');
+assert.match(app, /function positionSelectionToolbar\(/); assert.match(css, /\.selection-toolbar\.floating\{/);
+assert.match(app, /function openStartScreen\(/); assert.match(app, /RECENTS_KEY=/);
+assert.match(app, /setThemePreference\('contrast'\)/); assert.match(css, /:root\[data-theme=contrast\]\{/);
+assert.match(app, /applyDensity\(/); assert.match(css, /:root\[data-density=compact\] \.app\{/);
+assert.match(app, /function fuzzyScore\(/); assert.match(app, /prefix==='@'/); assert.match(app, /prefix==='\/'/);
 
 console.log('ui-hardening.test.mjs passed');

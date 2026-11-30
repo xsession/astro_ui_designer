@@ -1,6 +1,13 @@
-# Universal UI Designer 2.25.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
+# Universal UI Designer 2.26.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
 
 A visual IDE for Astro and multi-framework UI work, in the style of Qt Creator / Qt Designer. It offers source round-trip, direct manipulation, deterministic UI simulation, relocatable workbenches and semantic MCP automation, all in a modern shell with dark and light themes.
+
+## 2.26 highlights
+
+- **Layers** panel (filter, rename, hide/lock, drag to reorder or nest) and a **History** panel with named, merged undo steps and Undo toasts.
+- Inspector header with a breadcrumb, **drag-to-scrub** numeric labels and a **floating selection toolbar** on the canvas.
+- **Start screen** with templates and recent projects. Themes: Follow System, Dark, Light, **High contrast**, plus Compact density.
+- Command palette: `@` layers, `/` pages, fuzzy search.
 
 ## 2.25 highlights
 

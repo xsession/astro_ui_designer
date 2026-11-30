@@ -29,8 +29,11 @@ What passed: every action except Group works, 41 of 42 panels render, undo resto
 | New finding during Phase 3: the artboard shrank as a flex item, so it wasn't laid out at the true breakpoint width | ✅ Fixed (`.artboard{flex:none}` + zoom compensation) |
 | P2-10 panel overload | ◐ Grouped, searchable overflow list. Group separators inside the strips themselves not done |
 | P3-1 palette counts, P3-2 New button, P3-3 Round-trip theming | ✅ Fixed |
-| P3-4 undo memory, P3-5 node badge vs ruler | ⏳ Open (P3-4 is Phase 4.7) |
-| Phase 4 features | ⏳ Not started |
+| P3-4 undo memory | ◐ Byte cap and merged steps shipped in 2.26 |
+| P3-5 node badge vs ruler | ⏳ Open |
+| Phase 4: 4.1 start screen, 4.2 floating toolbar, 4.3 inspector header and scrubbing, 4.4 Layers, 4.6 Undo toasts, 4.7 History, 4.8 themes, 4.9 palette prefixes, 4.10 density | ✅ Shipped in 2.26.0 |
+| 4.3 remaining: visual pickers for flex/grid, unit dropdowns, token pickers | ⏳ Open |
+| 4.7 remaining: structural diffs instead of full snapshots (now byte-capped and merged instead) | ⏳ Open |
 | CDP browser suites | ⚠️ Pre-existing: `tests/cdp-harness.mjs` doesn't map `functional-workbenches`, `dock-layout`, `layout-interaction`, `ui-dialogs` etc. as blob modules, and calls API methods (`reset`, `insert`) that no longer exist. Rebuild it to load the app from the real server URL instead |
 
 ---
