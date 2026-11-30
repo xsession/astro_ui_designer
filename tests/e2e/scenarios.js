@@ -277,6 +277,37 @@
       assert(/aud:pending-events/.test(runtime) && /pageEnter/.test(runtime), 'export carries the same event runtime');
     },
 
+    async canvasTools() {
+      await freshSample();
+      const heading = nodes().find(n => n.type === 'heading'), text = nodes().find(n => n.type === 'text');
+      api().selectNodes([heading.id]); await tick();
+      const el = $(`#artboard [data-node-id="${heading.id}"]`), r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 })); await tick();
+      const items = $$('.canvas-ctx-menu [data-ctx]').map(b => b.dataset.ctx);
+      assert(items.includes('edit.copyFormat') && items.includes('selection.extractComponent'), `element context menu (${items.join(',')})`);
+      assert(document.activeElement?.closest('.canvas-ctx-menu'), 'context menu takes keyboard focus');
+      $('.canvas-ctx-menu [data-ctx="edit.copyFormat"]').click(); await tick();
+      api().selectNodes([text.id]); api().executeCommand('edit.pasteFormat'); await tick();
+      eq(byId(text.id).style.base.fontWeight, byId(heading.id).style.base.fontWeight, 'paste format copies style');
+      const shell = $('#artboard-shell'), sr = shell.getBoundingClientRect();
+      shell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: sr.left + 8, clientY: sr.bottom - 8 })); await tick();
+      assert($$('.canvas-ctx-menu [data-ctx]').some(b => b.dataset.ctx === 'view.toggleGrid'), 'empty-canvas menu offers the grid toggle');
+      await closeOverlays();
+      const gridBefore = shell.classList.contains('grid-off');
+      api().executeCommand('view.toggleGrid'); await tick();
+      eq(shell.classList.contains('grid-off'), !gridBefore, 'grid toggles');
+      api().executeCommand('view.toggleGrid'); await tick();
+      const count = nodes().length;
+      api().selectNodes([page().root.id]); api().executeCommand('edit.quickInsert'); await tick();
+      $('.quick-insert-menu [data-quick-insert="button"]').click(); await tick();
+      eq(nodes().length, count + 1, 'quick insert adds one element');
+      const z = api().viewState().zoom, ar = $('#artboard').getBoundingClientRect();
+      shell.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -100, clientX: ar.left + 50, clientY: ar.top + 50 })); await tick();
+      assert(api().viewState().zoom > z, 'Ctrl+wheel zooms in');
+      api().activateDockPanel('bottom:workspaces'); await tick();
+      assert($('#bottom-content [data-ws-save]'), 'Workspaces panel renders');
+    },
+
     async themes() {
       const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
       const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);

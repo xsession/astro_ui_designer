@@ -71,7 +71,7 @@ assert.match(app, /ensureWorkspaces,saveWorkspace:wsSave/);
 const tips = fs.readFileSync('standalone/js/tooltips.js', 'utf8');
 assert.match(tips, /workspaces:'/);
 // zoom dropdown + cursor status in the shell
-assert.match(html, /id="zoom-percent-select"/);
+assert.match(html, /id="zoom-label"/); // zoom is a menu button since 2.26 (Auto / Fit / 50–200 %)
 assert.match(html, /id="status-cursor"/);
 
 console.log('workspaces.test.mjs passed');

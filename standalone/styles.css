@@ -799,3 +799,13 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .event-missing{color:#d38b12;font-size:11.5px}
 .event-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0}
 .event-arrow{color:var(--n10);font-family:var(--font-mono);font-size:11px}
+
+/* 2.29 Restored canvas interaction */
+.artboard-shell.grid-off{background-image:none!important}
+.artboard-shell.panning,.artboard-shell.panning *{cursor:grabbing!important}
+.artboard-shell.space-pan,.artboard-shell.space-pan .designer-node{cursor:grab}
+.canvas-ctx-menu,.quick-insert-menu{min-width:240px;position:fixed}
+.menu-sep{border:0;border-top:1px solid var(--n6);margin:4px 2px}
+.palette-icon-mini{font:700 8.5px var(--font-mono);color:var(--accent-strong)}
+.status-cursor{font-family:var(--font-mono);color:var(--n10);white-space:nowrap}
+.data-table tr.active-row td{background:var(--accent-soft)}
