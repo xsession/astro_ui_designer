@@ -647,3 +647,95 @@ Still running in the hidden pane. Meanwhile, version bump, CHANGELOG and README:
 All 8 pass, including the new `pageEvents` scenario and the panel sweep (the Events panel and the new Actions panel render with no errors). Now the command sweep on its own, polling for the result:
 
 The command sweep passes too: every command ran with no errors. Finishing the remaining scenarios:
+
+Email and local paths are absent from the history. Committing everything on the branch:
+
+Committed as `fb3b697`. Cleaning up the temporary comparison worktree I created earlier:
+
+One follow-up is a task of its own: restoring the canvas features that `759ff76` dropped. I'll propose it as a separate session.
+
+Import, export and live edit are fixed and checked against a real folder on disk, and pages can now interact through events. Everything is committed as version 2.28 (`fb3b697`) on branch `feat/universal-modern-ui`, not pushed. 60 test suites pass, and all 17 in-browser checks pass in the editor.
+
+**What the investigation found and fixed** (full write-up in `docs/IMPORT_EXPORT_AUDIT_2_28.md`)
+- **The Astro export had been gutted.** On 8 Sep, commit `060c7b9` ("try to integrate layout_synth") replaced the exporter (41 KB → 4 KB) and four related files with stripped-down versions. Since then, exports had no components, no global CSS, no layout and no runtime for actions or state. I restored the full versions and kept everything added since, such as Draw.io.
+- **The tests didn't catch it because 32 test files were never run by `npm test`.** 12 of them were failing. I fixed and added 17, which is why the count went from 43 to 60.
+- **"Refresh from source" damaged the design even when nothing had changed.** One refresh changed 19 element types, 42 names, 30 styles and 9 sets of properties. Exporting and re-importing now produces zero differences.
+- **"Import existing project" only brought in the first page.** It now imports every page. It also no longer turns the page layout wrapper into extra elements, and it reuses the design file the editor saves into its own exports, so nothing is lost.
+- **Smaller fixes:**
+  - a CSS class was duplicated on every round trip;
+  - right after an import, the status wrongly said "Design changed";
+  - live-sync conflicts now show a notification with a Review button.
+- **Live editing on a real folder:**
+  - an edit on disk showed on the canvas in about 1 second, with designer names kept;
+  - a text edit in the designer was written to the page file, and a style edit to `global.css`;
+  - when both sides changed at once, nothing was overwritten.
+
+**Pages interacting through events** (explained in `docs/MULTI_PAGE_EVENTS.md`)
+- **The problem:** state was lost on every page change in the export, "emit event" actions reached nothing, and the editor's simulator behaved differently from the exported site.
+- **What's new:**
+  - "Page enter" and "Page leave" triggers;
+  - custom events with data attached, delivered to the current page, the next page, or both;
+  - listeners can use `{{event.x}}` and `{{query.x}}`;
+  - links point at a page rather than a fixed URL, so renaming a route doesn't break them;
+  - state is shared across pages.
+- **Same behaviour everywhere:** the simulator and the exported site now follow the same rules, from one shared module.
+- **Editor:**
+  - the Actions panel is redesigned, with a page picker and event fields;
+  - a new Events panel shows who sends each event and who listens;
+  - broken event wiring appears in Problems.
+- **Checked in a real browser:** I exported a two-page Shop → Cart example and clicked through it. The queued event arrived on Cart with its data ("2 x A1"), the arrival text showed where the visitor came from ("Arrived from / via shop"), shared state carried over, and the leave hook ran when going back.
+
+**Conversation history:** saved as readable Markdown in `docs/conversation-history/` (your requests and my replies, in order). I removed your email address and local paths. The raw export, which includes every tool call and screenshot, is in `~/Downloads` and was not committed. Your message asking for the history arrived mid-task, so it isn't one of the numbered requests in the file.
+
+**Not done or not verified**
+- **Component Lab module:** `storybook-cleanroom.js` is still the cut-down version, because the Component Lab now depends on its smaller interface. Its test stays out of `npm test`.
+- **Canvas features:** commit `759ff76` ("level up") also dropped features added in `741347c`: the canvas right-click menu, copy/paste format, quick insert, grid/snap toggles and the Workspaces panel. I haven't restored them.
+- **Headless Chrome:** the headless Chrome test runner still hasn't run, because Chrome isn't installed here. The checks themselves were run in the built-in browser.
+
+Should I restore the canvas features that `759ff76` dropped next, or leave them for now?
+
+---
+
+## Request 9
+
+> Restore, then Add skills and mcps to make effincially can use with local hosted qwen3.8-27b
+
+Two tasks: first restore the dropped canvas features, then build a local-LLM toolkit (MCP + skills + an agent runner) aimed at a locally hosted Qwen model. Starting with what `741347c` had and what `759ff76` removed:
+
+The `workspaces.js` module survived; only its wiring and the canvas features were dropped. Printing the old implementations:
+
+Also needed: the `ctxMenu`, `styleSnapshot`, `canvasPointFromEvent`, `renderCursorStatus` and `persistViewPrefs` helpers, how the grid is drawn, the old Workspaces panel renderer, and the old CSS:
+
+I have the full picture of the dropped features. Checking the surviving `workspaces.js` API and which shape components exist, so the restore matches today's code:
+
+Now the HTML (Workspaces tab, cursor readout), the Workspaces panel renderer, tooltip and CSS:
+
+`workspaces.test.mjs` passes. Registering it and running everything:
+
+Adding an E2E scenario for the restored features, then running it with the panel and command sweeps in the browser:
+
+That shell edit was blocked by a safety check: it deleted nothing, but the check couldn't parse the heredoc. I'll make the same addition with the file editor instead:
+
+Committed (`f9d8a03`). Now the local-LLM work. Auditing the existing MCP server and Hermes skill first:
+
+Ollama and LM Studio are installed but not running. Checking (read-only) which models are downloaded, without starting any server:
+
+Writing the compact operations layer as a pure module (works on a project object, so it's unit-testable and reusable by the agent runner):
+
+Now the MCP server: newline-delimited JSON-RPC over stdio, short tool descriptions, atomic writes with a backup ring for `undo`, and contained export:
+
+Server fixed. Now the skills and prompts, written for a mid-size local model: short, imperative, with exact tool-call examples and the common mistakes to avoid.
+
+One flaw: `loadProjectObject` clears the undo history, so the toast's **Undo** would have nothing to undo. Replacing the project in place, keeping history, page and selection:
+
+Linked to `agent-ws`. Now the MCP server — a separate process, the way Qwen would use it — adds a heading to the file:
+
+Agent → designer works: the MCP edit appeared on the canvas within a poll interval. Now designer → agent: renaming that heading in the designer and reading it back through MCP:
+
+The designer-only folder now imports (2 pages, including the human edit). The chip still says "Design changed" — checking whether that's just a stale render:
+
+Just a stale render. Re-ordering so the status is cleared before rendering:
+
+Writing the local-LLM guide and wiring the npm scripts:
+
+62 suites pass. Version bump, CHANGELOG and README, then commit:
