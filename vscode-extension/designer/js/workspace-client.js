@@ -17,6 +17,8 @@ export async function gitStatus(){return api('git/status',{});}
 export async function gitDiff(relativePath=''){return api('git/diff',{relativePath});}
 export async function gitStage(relativePath=''){return api('git/stage',{relativePath});}
 export async function gitCommit(message){return api('git/commit',{message});}
+export async function startTkPreview(entry){return api('preview/tk-start',{entry});}
+export async function stopTkPreview(){return api('preview/tk-stop',{});}
 export async function startPreview(){return api('preview/start',{});}
 export async function findPreviewLiterals(files,value){return api('preview/literals',{files,value});}
 export async function planGeneratedExpression(data){return api('preview/generated-plan',data);}

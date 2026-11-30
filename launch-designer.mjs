@@ -10,6 +10,7 @@ import { requestAgentProvider } from './vscode-extension/lib/agent-provider.mjs'
 import { workspaceAgentContext } from './vscode-extension/lib/agent-context.mjs';
 import { findPreviewLiterals, planPreviewLiteral, planRuntimeExpression } from './vscode-extension/lib/preview-literals.mjs';
 import { planGeneratedExpression } from './vscode-extension/lib/preview-generated.mjs';
+import { startTkPreview } from './vscode-extension/lib/tk-preview.mjs';
 import { startPreviewProxy } from './vscode-extension/lib/preview-proxy.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -34,7 +35,7 @@ function apiRequestProblem(req,{token=apiToken,hosts=allowedHosts}={}){
   return '';
 }
 const securityHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'};
-let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewProxy=null;
+let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewProxy=null; let tkPreview=null;
 const roundTripRuntime=createRoundTripNodeRuntime();
 
 function resolveStatic(raw){let pathname='/';try{pathname=decodeURIComponent(new URL(raw,url).pathname)}catch{}if(pathname==='/')pathname='/index.html';const fp=path.resolve(root,'.'+pathname);return fp.startsWith(path.resolve(root)+path.sep)||fp===path.resolve(root)?fp:null;}
@@ -93,6 +94,8 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/preview/generated-plan')return json(res,200,await planGeneratedExpression({...data,root:wr}));
     if(pathname==='/api/preview/runtime-plan')return json(res,200,await planRuntimeExpression({...data,root:wr}));
     if(pathname==='/api/preview/literal-plan')return json(res,200,await planPreviewLiteral({...data,root:wr}));
+    if(pathname==='/api/preview/tk-start'){const next=await startTkPreview({root:wr,entry:data.entry});tkPreview?.stop();tkPreview=next;return json(res,200,{url:next.url,token:next.token});}
+    if(pathname==='/api/preview/tk-stop'){tkPreview?.stop();tkPreview=null;return json(res,200,{ok:true});}
     if(pathname==='/api/preview/connect'){const next=await startPreviewProxy({target:data.url,workspaceRoot:wr});previewProxy?.stop();previewProxy=next;return json(res,200,{url:previewProxy.url,token:previewProxy.token});}
     if(pathname==='/api/preview/disconnect'){previewProxy?.stop();previewProxy=null;return json(res,200,{ok:true});}
     if(pathname==='/api/preview/start'){
@@ -111,4 +114,4 @@ const server=http.createServer(async(req,res)=>{
 
 function openWindow(){if(process.argv.includes('--no-browser'))return;try{if(process.platform==='win32'){spawn('cmd',['/c','start','',url],{detached:true,stdio:'ignore'}).unref();return}if(process.platform==='darwin'){spawn('open',[url],{detached:true,stdio:'ignore'}).unref();return}for(const cmd of ['chromium','chromium-browser','google-chrome','google-chrome-stable'])if(commandExists(cmd)){spawn(cmd,[`--app=${url}`,'--new-window'],{detached:true,stdio:'ignore'}).unref();return}if(commandExists('xdg-open'))spawn('xdg-open',[url],{detached:true,stdio:'ignore'}).unref();}catch(e){console.warn(`Could not open browser automatically: ${e.message}`)}}
 server.listen(port,host,()=>{const version=(()=>{try{return fs.readFileSync(path.join(here,'VERSION'),'utf8').trim()}catch{return'dev'}})();console.log(`Universal UI Designer ${version} is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
-for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();previewProxy?.stop();roundTripRuntime.dispose();server.close(()=>process.exit(0))});
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();previewProxy?.stop();tkPreview?.stop();roundTripRuntime.dispose();server.close(()=>process.exit(0))});
