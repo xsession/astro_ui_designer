@@ -64,6 +64,7 @@ async function handleApi(req,res,pathname){
     const wr=requireWorkspace();
     if(pathname.startsWith('/api/roundtrip/'))return json(res,200,await roundTripRuntime.handle(pathname,data,wr));
     if(pathname==='/api/workspace/read')return json(res,200,{relativePath:data.relativePath,content:readFile(wr,data.relativePath)});
+    if(pathname==='/api/workspace/stat'){const fp=safeJoin(wr,data.relativePath);if(!fs.existsSync(fp))return json(res,200,{relativePath:data.relativePath,exists:false});const st=fs.statSync(fp);return json(res,200,{relativePath:data.relativePath,exists:true,mtimeMs:st.mtimeMs,size:st.size});}
     if(pathname==='/api/workspace/write')return json(res,200,writeFile(wr,data.relativePath,data.content));
     if(pathname==='/api/workspace/rescan')return json(res,200,await scanWorkspace(wr));
     if(pathname==='/api/git/status'){const text=git(wr,['status','--short','--branch']);return json(res,200,{text,lines:text.split(/\r?\n/).filter(Boolean)});}

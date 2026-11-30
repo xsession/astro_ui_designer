@@ -168,7 +168,7 @@ export function dispatchSimulationEvent(project,session,nodeId,event='click',con
   // Two-way form binding for direct state.foo bindings.
   if(['input','change'].includes(ev)&&context.value!==undefined){for(const key of ['value','checked']){const expr=node.bindings?.[key];if(typeof expr==='string'&&/^state\.[A-Za-z_$][\w$]*$/.test(expr)){const name=expr.slice(6);session.state[name]=key==='checked'?Boolean(context.value):context.value;eventLog(session,'binding-write',{nodeId,key,state:name,value:clone(session.state[name])})}}}
   const actions=(node.actions||[]).filter(a=>String(a.event||'click')===ev);
-  for(const a of actions)executeSimulationAction(project,session,a,{node,event:ev});
+  const evCtx={event:{...(context.value!==undefined?{value:context.value}:{}),name:ev}};for(const a of actions)executeSimulationAction(project,session,a,{node,event:ev,context:evCtx});
   const interactions=(node.design?.interactions||[]).filter(i=>triggerName(i.trigger||'click')===ev&&(!context.interactionId||i.id===context.interactionId));
   for(const i of interactions)executeSimulationAction(project,session,i,{node,event:ev,prototype:true});
   // Preserve basic declarative link behavior when no explicit click behavior overrides it.

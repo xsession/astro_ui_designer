@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "universal-ui-designer": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/astro_ui_designer/integrations/local-llm/mcp/server.mjs",
+        "--project", "/ABSOLUTE/PATH/TO/your-project/designer-project.json",
+        "--init"
+      ],
+      "env": { "AUD_MCP_MAX_CHARS": "5000" }
+    }
+  }
+}

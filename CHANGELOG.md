@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.29.0 · Local LLM agents and restored canvas tools
+
+**Local LLM integration** (`integrations/local-llm/`, guide in its README)
+- New compact MCP server with 16 tools (catalog, outline, inspect, page, add, update, remove, move, wire, variable, batch, events, check, simulate, export, undo) in about 5.6 KB of schemas. Text results are capped; arguments accept common aliases; errors suggest the closest valid type, id or page.
+  - **`batch`** applies many ops atomically, and later ops can refer to earlier ones with `$refs`.
+  - **`undo`** restores from a ring of 20 backups.
+  - **`simulate`** runs a whole click/input sequence in one call.
+- **Agent runner** (`npm run agent`): a zero-dependency bridge between any OpenAI-compatible local server and the MCP server (default `qwen3.8-27b` at LM Studio's `http://127.0.0.1:1234/v1`).
+  - It accepts tool calls as native `tool_calls`, `<tool_call>` text or JSON code blocks, and repairs malformed arguments.
+  - It keeps `<think>` reasoning out of the history, trims history to a character budget, and guards against repeated calls and endless loops.
+- A **skill** (`SKILL.md` + recipes + event reference), a short system prompt, and client configs for LM Studio `mcp.json`, Qwen-Agent, Open WebUI (`mcpo`) and generic MCP clients.
+- **Agent link** in the designer (Sync → Toggle Agent Link): two-way live sync with `designer-project.json` in the open workspace, with conflict protection. The agent's edits appear on the canvas, and yours flow back to the agent.
+- "Import existing project" accepts a folder that only contains `designer-project.json`. A new `/api/workspace/stat` endpoint was added (token-protected).
+- In both the simulator and the export runtime, input/change actions now receive the field value as `{{event.value}}`.
+- The validator no longer reports navigate-by-page targets as missing (`ACT03`).
+
+**Restored canvas tools** (dropped by `759ff76`)
+- Context menus for an element and for the empty canvas; copy/paste format; quick insert (double-click empty canvas); extract as component; grid and snap toggles; Ctrl+wheel zoom anchored at the cursor; middle-button / Space panning; cursor coordinates in the status bar; Workspaces panel (saved dock layouts).
+
+Tests: `local-llm.test.mjs` (real agent ↔ mock LLM ↔ real MCP server) and `workspaces.test.mjs`; E2E scenario `canvasTools`. 62 suites in total.
+
 ## 2.28.0 · Import/export restored, lossless live edit, cross-page events
 
 **Import / export / live edit** (details: `docs/IMPORT_EXPORT_AUDIT_2_28.md`)

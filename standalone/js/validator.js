@@ -63,7 +63,7 @@ export function validateProject(project) {
     }
   }
   const finalIds=new Set(collectProjectNodes(project).map(x=>x.node.id));
-  for(const {node,owner} of collectProjectNodes(project)) for(const action of node.actions||[]) if(action.target && !finalIds.has(action.target)) add('error','ACT03',`Action target does not exist: ${action.target}`,node.id,owner.id);
+  for(const {node,owner} of collectProjectNodes(project)) for(const action of node.actions||[]) if(action.target && !finalIds.has(action.target) && !(action.type==='navigate'&&(project.pages||[]).some(p=>p.id===action.target))) add('error','ACT03',`Action target does not exist: ${action.target}`,node.id,owner.id);
   for(const comp of project.components||[]){
     const variants=new Set();for(const v of comp.variants||[]){if(variants.has(v.name))add('warning','CMP20',`Component ${comp.name} has duplicate variant ${v.name}.`,comp.root?.id,comp.id);variants.add(v.name)}
     const storyNames=new Set();for(const st of comp.stories||[]){if(storyNames.has(st.name))add('warning','TST01',`Component ${comp.name} has duplicate story ${st.name}.`,comp.root?.id,comp.id);storyNames.add(st.name)}

@@ -5,6 +5,7 @@ export async function browseWorkspace(initialPath=''){return api('workspace/brow
 export async function rescanWorkspace(){return api('workspace/rescan',{});}
 export async function readWorkspaceFile(relativePath){return api('workspace/read',{relativePath});}
 export async function writeWorkspaceFile(relativePath,content){return api('workspace/write',{relativePath,content});}
+export async function statWorkspaceFile(relativePath){return api('workspace/stat',{relativePath});}
 export async function gitStatus(){return api('git/status',{});}
 export async function gitDiff(relativePath=''){return api('git/diff',{relativePath});}
 export async function gitStage(relativePath=''){return api('git/stage',{relativePath});}

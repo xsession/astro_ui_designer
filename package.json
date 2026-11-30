@@ -1,6 +1,6 @@
 {
   "name": "astro-ui-designer-pro",
-  "version": "2.28.0",
+  "version": "2.29.0",
   "private": true,
   "type": "module",
   "description": "Astro-native Qt-style visual IDE with dense clean progressive-disclosure UI, bundled Draw.io-derived reference projects, Penpot-like advanced multi-selection/manual editing, deterministic page/project simulation, semantic MCP tools, project-folder adapter detection/import, Qt Quick/QML and hardened multi-framework round-trip editing, functional workbenches, editable hotkeys, safe page entities, relocatable docks, Draw.io interchange and VS Code integration",
@@ -15,6 +15,8 @@
     "test:vscode": "node vscode-extension/test/run-tests.mjs",
     "package:vscode": "node vscode-extension/scripts/package-vsix.mjs",
     "mcp": "node integrations/hermes/mcp/server.mjs",
+    "mcp:local": "node integrations/local-llm/mcp/server.mjs",
+    "agent": "node integrations/local-llm/agent.mjs",
     "test:hermes": "node tests/hermes-mcp.test.mjs && node tests/hermes-skill.test.mjs",
     "hermes:install": "node integrations/hermes/install.mjs",
     "test:roundtrip": "node tests/roundtrip-engine.test.mjs && node tests/roundtrip-adapter-sdk.test.mjs && node tests/roundtrip-neutral-ir.test.mjs && node tests/roundtrip-history.test.mjs && node tests/roundtrip-ui.test.mjs && node tests/roundtrip-node.test.mjs && node tests/roundtrip-conversion.test.mjs && node tests/roundtrip-plugin.test.mjs && node tests/roundtrip-app-bridge.test.mjs && node tests/roundtrip-pwtk.test.mjs && node tests/workspace-roundtrip-files.test.mjs && node tests/roundtrip-qml.test.mjs",

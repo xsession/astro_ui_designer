@@ -1,6 +1,11 @@
-# Universal UI Designer 2.28.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
+# Universal UI Designer 2.29.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
 
 A visual IDE for Astro and multi-framework UI work, in the style of Qt Creator / Qt Designer. It offers source round-trip, direct manipulation, deterministic UI simulation, relocatable workbenches and semantic MCP automation, all in a modern shell with dark and light themes.
+
+## 2.29 highlights
+
+- **Local LLM agents:** a compact MCP server, a skill and a zero-dependency agent runner for locally hosted models (e.g. `qwen3.8-27b` in LM Studio). **Agent link** shows the agent's edits live in the designer. See `integrations/local-llm/README.md`.
+- Canvas context menus, copy/paste format, quick insert, grid/snap toggles, wheel zoom, panning and saved workspaces are back.
 
 ## 2.28 highlights
 

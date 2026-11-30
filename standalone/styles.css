@@ -809,3 +809,4 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .palette-icon-mini{font:700 8.5px var(--font-mono);color:var(--accent-strong)}
 .status-cursor{font-family:var(--font-mono);color:var(--n10);white-space:nowrap}
 .data-table tr.active-row td{background:var(--accent-soft)}
+#sync-status.sync-agent .sync-label::before{content:'⚡ ';color:var(--accent-strong)}

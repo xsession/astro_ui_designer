@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "universal-ui-designer": {
+      "command": "node",
+      "args": ["integrations/local-llm/mcp/server.mjs", "--project", "./designer-project.json", "--init"],
+      "env": { "AUD_MCP_MAX_CHARS": "6000" }
+    }
+  }
+}
