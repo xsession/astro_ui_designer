@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.28.0 · Import/export restored, lossless live edit, cross-page events
+
+**Import / export / live edit** (details: `docs/IMPORT_EXPORT_AUDIT_2_28.md`)
+- Restored the full Astro exporter, `platform-io`, `validator` and `zip`, which commit `060c7b9` had replaced with stubs. The export is back to a complete 21-file Astro project with layout, global CSS, runtime, tokens, i18n and source map.
+- **Lossless round trip**: refreshing from unchanged source no longer rewrites designer types, names, styles or props, because parser defaults no longer win. The parser also maps `type`, `required`, `disabled`, `rows`, `value`, constraints, `target` and `for`.
+- **Import existing project** brings in every page under `src/pages/`, unwraps layout components, and reuses an embedded `designer-project.json` (lossless) with later source edits merged on top.
+- The generated class is no longer duplicated on each cycle; there is no false "Design changed" status after import; and a live-sync conflict raises a notification with **Review**.
+- `npm test` now also runs 17 suites that existed but were never wired in (60 suites in total).
+
+**Multi-page interaction through events** (details: `docs/MULTI_PAGE_EVENTS.md`)
+- New `page-events.js` model shared by the simulator, the exported runtime, the editor and the validator.
+- **Page enter / Page leave** triggers; **custom events** with payload and delivery to this page, the next page, or both; listeners read `{{event.*}}` and `{{query.*}}`.
+- **Navigate to a page** by id: resolved to the current route at export, so route renames are safe.
+- The exported runtime keeps shared state across pages (`sessionStorage`), queues events for the next page, and runs page hooks. It was checked in a real browser with a two-page export.
+- Actions panel redesigned (trigger groups, page picker, emit payload/delivery, readable summaries); new **Events** panel (event map, navigations, hooks, problems); event problems also appear in **Problems**.
+- Tests: `page-events.test.mjs` and the E2E scenario `pageEvents`.
+
 ## 2.27.1 · End-to-end test layer
 
 - New `tests/e2e/scenarios.js`: 16 in-page scenarios (boot, API security, menus and keyboard, all panels, command sweep, flow group/align, Layers, History/Undo, dialogs, auto layout, unit/token fields, palette, start screen, responsive shell, theme contrast).

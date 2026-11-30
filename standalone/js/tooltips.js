@@ -102,6 +102,7 @@ export const DOCK_PANEL_TOOLTIPS = Object.freeze({
   integrations:'Integrations — run installed plugin providers and adapters.',
   roundtrip:'Round-trip — source graph, reviewed patching, conversion, history and conflict tools.',
   hotkeys:'Hotkeys — view, customize, clear and reset keyboard shortcuts with conflict detection.',
+  events:'Events — cross-page event map: who emits each event, who listens, page navigations and lifecycle hooks, with problems.',
   history:'History — every undoable step with labels; click a step to jump back or forward.',
   console:'Console — runtime log output.'
 });

@@ -1,6 +1,11 @@
-# Universal UI Designer 2.27.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
+# Universal UI Designer 2.28.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
 
 A visual IDE for Astro and multi-framework UI work, in the style of Qt Creator / Qt Designer. It offers source round-trip, direct manipulation, deterministic UI simulation, relocatable workbenches and semantic MCP automation, all in a modern shell with dark and light themes.
+
+## 2.28 highlights
+
+- The full Astro export is back, the export → import round trip is lossless, **Import existing project** brings in every page, and the live loop has been tested against a real folder.
+- **Cross-page events:** page enter/leave hooks, custom events with payloads delivered to this page or the next, navigation by page, and shared state across pages — the same in Simulate mode and in the exported site. See `docs/MULTI_PAGE_EVENTS.md`.
 
 ## 2.27 highlights
 

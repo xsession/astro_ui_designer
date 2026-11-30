@@ -10,7 +10,8 @@ import { importFilesToNeutral,generateNeutralBackend } from './roundtrip-neutral
 import { generateAstroProject } from './astro-exporter.js';
 import { validateGeneratedOutput } from './roundtrip-runnability.js';
 import { neutralToDesignerProject,designerProjectToNeutral,replaceDesignerProjectContents } from './roundtrip-conversion.js';
-import { findProjectNode, allNodes, routeToFilename } from './model.js';
+import { findProjectNode, allNodes, routeToFilename, createNode } from './model.js';
+import { COMPONENTS } from './registry.js';
 import { roundTripAdapterManifest,resolveRoundTripAdapter } from './roundtrip-adapter-sdk.js';
 import './roundtrip-builtins.js';
 
@@ -44,14 +45,45 @@ function pageForSourceFile(project,filename=''){
   })||null;
 }
 function sourceNodeId(node){return String(node?.meta?.sourceNodeId||node?.meta?.domId||'').trim();}
-function unwrapImportedChildren(root,backend=''){
+function findBySourceId(node,id){if(!node||!id)return null;if(sourceNodeId(node)===id)return node;for(const c of node.children||[]){const hit=findBySourceId(c,id);if(hit)return hit}return null}
+const LAYOUT_WRAPPER=/^[A-Z][A-Za-z0-9]*(Layout|Shell|Page|Frame|Wrapper)$/;
+function isImportArtifact(node){const name=String(node?.name||'').toLowerCase();if(['script','style','head','meta','link','title','frontmatter'].includes(name))return true;const text=String(node?.props?.text||'').trim();return node?.type==='text'&&(!name||name==='text')&&(/^---[\s\S]*---$/.test(text)||/^import\s.+from\s/m.test(text))}
+export function unwrapImportedChildren(root,backend='',pageRootId=''){
+  const anchored=findBySourceId(root,String(pageRootId||''));
+  if(anchored&&anchored!==root)return [...(anchored.children||[])];
   let children=[...(root?.children||[])];
   if(backend==='astro'){
     const html=children.find(node=>String(node.name||'').toLowerCase()==='html');
     const body=html?.children?.find(node=>String(node.name||'').toLowerCase()==='body');
     if(body)children=[...(body.children||[])];
+    for(let guard=0;guard<4;guard++){const real=children.filter(n=>!isImportArtifact(n));const wrapper=real.length===1&&LAYOUT_WRAPPER.test(String(real[0].name||''))?real[0]:null;if(!wrapper)break;children=[...(wrapper.children||[])]}
+    children=children.filter(n=>!isImportArtifact(n));
+    if(children.length===1&&String(children[0].name||'').toLowerCase()==='main'&&!sourceNodeId(children[0]))children=[...(children[0].children||[])];
   }
   return children;
+}
+/** Route for an Astro page file: src/pages/index.astro → /, about.astro → /about, blog/index.astro → /blog. */
+export function astroRouteForFile(filename=''){const rel=String(filename).replace(/\\/g,'/').replace(/^.*?src\/pages\//,'').replace(/\.(astro|md|mdx|html)$/i,'');const parts=rel.split('/').filter(Boolean);if(parts[parts.length-1]==='index')parts.pop();return '/'+parts.join('/')}
+export function astroPageFiles(files=[]){return files.map(f=>f.filename||f.relativePath||'').filter(f=>/(^|\/)src\/pages\/.+\.astro$/i.test(f)).sort((a,b)=>astroRouteForFile(a).length-astroRouteForFile(b).length||a.localeCompare(b))}
+/** Strip the document shell around page content in a neutral (source-level) tree. */
+export function unwrapNeutralPage(root){let node=root;for(let guard=0;guard<6;guard++){const kids=(node.children||[]).filter(c=>!['script','style','head','meta','link','title'].includes(String(c.tag||'').toLowerCase())&&!(c.type==='text'&&/^\s*(---|import\s)/.test(String(c.text||''))));const html=kids.find(c=>String(c.tag||'').toLowerCase()==='html');if(html){node=html.children?.find(c=>String(c.tag||'').toLowerCase()==='body')||html;continue}if(kids.length===1&&(kids[0].type==='component'||/^[A-Z]/.test(String(kids[0].tag||'')))&&LAYOUT_WRAPPER.test(String(kids[0].tag||kids[0].name||''))){node=kids[0];continue}if(kids.length===1&&String(kids[0].tag||'').toLowerCase()==='main'){return {...root,children:kids[0].children||[],pageSourceId:kids[0].attrs?.['data-ui-id']||''}}return {...root,children:kids}}return root}
+/** A designer project embedded by this tool's own exporter, if present and valid. */
+export function embeddedDesignerProject(files=[]){const f=files.find(x=>/(^|\/)designer-project\.json$/i.test(x.filename||x.relativePath||''));if(!f)return null;try{const v=JSON.parse(String(f.source??f.content??''));return Array.isArray(v?.pages)&&v.pages.length&&v.pages.every(pg=>pg?.root?.type==='page')?v:null}catch{return null}}
+const TYPE_TAGS={page:'main',section:'section',container:'div',row:'div',column:'div',grid:'div',stack:'div',card:'article',group:'div',freeform:'div',header:'header',footer:'footer',nav:'nav',heading:'h',text:'p',button:'button',link:'a',image:'img',form:'form',label:'label',input:'input',textarea:'textarea',select:'select',checkbox:'input',radio:'input',spacer:'div',badge:'span',divider:'hr',video:'video',audio:'audio',iframe:'iframe',canvas:'canvas',list:'ul',listItem:'li'};
+const HTML_TAG=/^(a|abbr|article|aside|audio|b|blockquote|br|button|canvas|code|dd|div|dl|dt|em|fieldset|figure|footer|form|h[1-6]|header|hr|i|iframe|img|input|label|legend|li|main|nav|ol|option|p|pre|section|select|small|span|strong|sub|sup|table|tbody|td|textarea|th|thead|tr|ul|video|svg|path)$/i;
+function tagOfType(type){return TYPE_TAGS[type]||''}
+function sameElement(current,incoming){const tag=String(incoming?.name||'').toLowerCase(),want=tagOfType(current?.type);if(!tag||!HTML_TAG.test(tag))return current?.type===incoming?.type;if(want==='h')return /^h[1-6]$/.test(tag);return !want||want===tag||current?.type===incoming?.type}
+function parserDefaults(type,bp='base'){try{return createNode(type).style?.[bp]||{}}catch{return {}}}
+/** Merge source-derived values onto an existing designer node without letting parser defaults or tag names overwrite designer intent. */
+export function mergeImportedNode(current,incoming){
+  const keepType=sameElement(current,incoming);
+  const name=String(incoming?.name||'');const keepName=!name||HTML_TAG.test(name)||name===incoming?.type;
+  const defaults=parserDefaults(incoming?.type),incomingBase=incoming?.style?.base||{},style={...(current.style||{})};
+  const explicit=Object.fromEntries(Object.entries(incomingBase).filter(([k,v])=>String(defaults[k]??'')!==String(v??'')));
+  if(Object.keys(explicit).length)style.base={...(current.style?.base||{}),...explicit};
+  for(const [bp,v] of Object.entries(incoming?.style||{})){if(bp==='base'||!v)continue;const d=parserDefaults(incoming?.type,bp),own=Object.fromEntries(Object.entries(v).filter(([k,val])=>String(d[k]??'')!==String(val??'')));if(Object.keys(own).length)style[bp]={...(style[bp]||{}),...own}}
+  const props={...(current.props||{})};for(const [k,v] of Object.entries(incoming?.props||{})){if(v===''&&!(k in props))continue;props[k]=v}
+  return {type:keepType?current.type:incoming.type,name:keepName?current.name:name,style,props};
 }
 function mergeLocalSourceIntoPage(project,page,doc,{relativePath='',backend='astro',source=''}={}){
   if(!page?.root)return [];
@@ -64,11 +96,11 @@ function mergeLocalSourceIntoPage(project,page,doc,{relativePath='',backend='ast
     if(!current){updated.push(incoming.id);return incoming;}
     const preserved={design:current.design,actions:current.actions,bindings:current.bindings,timeline:current.timeline,visibilityCondition:current.visibilityCondition,dataContext:current.dataContext,variant:current.variant,componentState:current.componentState,states:current.states,containerRules:current.containerRules};
     const oldChildren=current.children||[];
-    Object.assign(current,incoming,{id:current.id,...preserved,meta:{...current.meta,...(incoming.meta||{}),sourceNodeId:sourceId||current.meta?.sourceNodeId||''}});
+    const kept=mergeImportedNode(current,incoming);Object.assign(current,incoming,{id:current.id,...preserved,...kept,meta:{...current.meta,...(incoming.meta||{}),sourceNodeId:sourceId||current.meta?.sourceNodeId||''}});
     current.children=(incoming.children||[]).map((child,index)=>merge(child,oldChildren[index]||null));
     updated.push(current.id);return current;
   };
-  let incomingChildren=unwrapImportedChildren(doc?.root,backend);
+  let incomingChildren=unwrapImportedChildren(doc?.root,backend,String(page.root.id));
   if(incomingChildren.length===1&&sourceNodeId(incomingChildren[0])===String(page.root.id))incomingChildren=[...(incomingChildren[0].children||[])];
   const oldChildren=page.root.children||[];
   page.root.children=incomingChildren.map((node,index)=>merge(node,oldChildren[index]||null));
@@ -101,7 +133,10 @@ export function installRoundTripAppBridge(ctx={}){
   async function analyzeFiles(files,options={}){return analyzeFileSet(files,options)}
   async function detectWorkspace(preferred=''){const p=project();if(!p)throw new Error('Project is unavailable.');const seed={backend:preferred||'',reachableFiles:(p.workspace?.files||[]).map(f=>f.filename||f.relativePath||f.path).filter(Boolean)},files=await loadWorkspaceFiles(p,seed,{allForImport:true}),analysis=analyzeFileSet(files,{preferred,projectPath:p.workspace?.rootPath||''});if(!analysis.ok)throw new Error(analysis.message);const rt=ensureRoundTripProject(p);rt.backend=analysis.backend;rt.lastGraph=analysis.graph;for(const f of files)updateWorkspaceSnapshot(p,f.filename,f.content);recordRoundTripAudit(p,'workspace-detected',{backend:analysis.backend,entryFile:analysis.entryFile,files:files.length});touch({render:false});return analysis}
   function preserveEditorPreferences(from,to){to.editor??={};if(from?.editor?.dockLayout)to.editor.dockLayout=JSON.parse(JSON.stringify(from.editor.dockLayout));if(from?.editor?.hotkeys)to.editor.hotkeys=JSON.parse(JSON.stringify(from.editor.hotkeys));return to}
-  async function importFiles(files,{backend='',entryFile='',name='Imported UI',rootPath=''}={}){const p=project();if(!p)throw new Error('Project is unavailable.');const normalized=normalizeImportFiles(files),analysis=analyzeFileSet(normalized,{preferred:backend,projectPath:rootPath,entryFile});if(!analysis.ok)throw new Error(analysis.message);const doc=importFilesToNeutral(normalized,{backend:analysis.backend,entryFile:entryFile||analysis.entryFile}),imported=neutralToDesignerProject(doc,{name:name||'Imported UI',sourceFiles:normalized});preserveEditorPreferences(p,imported);imported.workspace.rootPath=rootPath||'';const irt=ensureRoundTripProject(imported);irt.backend=analysis.backend;irt.lastGraph=buildRoundTripGraph(normalized,{backend:analysis.backend,projectPath:rootPath||'',entryFile:entryFile||analysis.entryFile});irt.conversion.lastImport={at:new Date().toISOString(),backend:analysis.backend,files:normalized.length,mode:rootPath?'live-workspace':'snapshot'};suppressDesign=true;try{replaceDesignerProjectContents(p,imported);ctx.onProjectReplaced?.(p)}finally{suppressDesign=false;lastDesignHash=hashDesign(p)}recordRoundTripAudit(p,'project-import',{backend:analysis.backend,entryFile:analysis.entryFile,files:normalized.length,mode:rootPath?'live-workspace':'snapshot'});touch();return {ok:true,backend:analysis.backend,label:analysis.label,entryFile:analysis.entryFile,files:normalized.length,nodes:doc.root?.children?.length||0,diagnostics:doc.diagnostics||[],mode:rootPath?'live-workspace':'snapshot'}}
+  async function importFiles(files,{backend='',entryFile='',name='Imported UI',rootPath=''}={}){const p=project();if(!p)throw new Error('Project is unavailable.');const normalized=normalizeImportFiles(files),analysis=analyzeFileSet(normalized,{preferred:backend,projectPath:rootPath,entryFile});if(!analysis.ok)throw new Error(analysis.message);const doc=importFilesToNeutral(normalized,{backend:analysis.backend,entryFile:entryFile||analysis.entryFile});let imported,importMode='source',pagesImported=1;
+      const embedded=analysis.backend==='astro'?embeddedDesignerProject(normalized):null;
+      if(embedded){imported=JSON.parse(JSON.stringify(embedded));imported.workspace={...(imported.workspace||{}),files:normalized.map(f=>({filename:f.filename,source:String(f.source??f.content??''),content:String(f.content??f.source??'')}))};for(const page of imported.pages){const file=normalized.find(f=>astroRouteForFile(f.filename)===(page.route||'/')&&/src\/pages\//.test(f.filename));if(!file)continue;try{const pdoc=importFilesToNeutral([file],{backend:'astro',entryFile:file.filename});const pseudo={root:{children:[neutralToDesignerProject({...pdoc,root:unwrapNeutralPage(pdoc.root)},{name:page.name}).pages[0].root]}};mergeLocalSourceIntoPage(imported,page,{root:{children:pseudo.root.children[0].children}},{relativePath:file.filename,backend:'astro'})}catch(e){(doc.diagnostics??=[]).push({level:'warning',message:`${file.filename}: ${e.message}`})}}importMode='designer-project';pagesImported=imported.pages.length}
+      else{const pageFiles=analysis.backend==='astro'?astroPageFiles(normalized):[];if(pageFiles.length>1){let base=null;for(const file of pageFiles){const pdoc=importFilesToNeutral(normalized,{backend:'astro',entryFile:file});const route=astroRouteForFile(file),label=route==='/'?(name||'Home'):route.split('/').filter(Boolean).pop().replace(/[-_]/g,' ').replace(/^./,c=>c.toUpperCase());const one=neutralToDesignerProject({...pdoc,root:unwrapNeutralPage(pdoc.root)},{name:label,route,sourceFiles:normalized});if(!base)base=one;else base.pages.push(...one.pages)}base.name=name||base.name;imported=base;pagesImported=pageFiles.length}else imported=neutralToDesignerProject(analysis.backend==='astro'?{...doc,root:unwrapNeutralPage(doc.root)}:doc,{name:name||'Imported UI',sourceFiles:normalized})}preserveEditorPreferences(p,imported);imported.workspace.rootPath=rootPath||'';const irt=ensureRoundTripProject(imported);irt.backend=analysis.backend;irt.lastGraph=buildRoundTripGraph(normalized,{backend:analysis.backend,projectPath:rootPath||'',entryFile:entryFile||analysis.entryFile});irt.conversion.lastImport={at:new Date().toISOString(),backend:analysis.backend,files:normalized.length,mode:rootPath?'live-workspace':'snapshot',source:importMode,pages:pagesImported};irt.designDirty=false;irt.sourceDirtyFiles=[];suppressDesign=true;try{replaceDesignerProjectContents(p,imported);ctx.onProjectReplaced?.(p)}finally{suppressDesign=false;lastDesignHash=hashDesign(p)}recordRoundTripAudit(p,'project-import',{backend:analysis.backend,entryFile:analysis.entryFile,files:normalized.length,mode:rootPath?'live-workspace':'snapshot'});touch();lastDesignHash='';setRoundTripDesignDirty(p,false);return {ok:true,backend:analysis.backend,label:analysis.label,entryFile:analysis.entryFile,files:normalized.length,pages:pagesImported,source:importMode,nodes:doc.root?.children?.length||0,diagnostics:doc.diagnostics||[],mode:rootPath?'live-workspace':'snapshot'}}
   async function importWorkspace(options={}){const p=project(),analysis=await detectWorkspace(options.backend||''),files=await loadWorkspaceFiles(p,analysis.graph,{allForImport:true});return importFiles(files,{backend:analysis.backend,entryFile:options.entryFile||analysis.entryFile,name:options.name||p.name||'Imported UI',rootPath:p.workspace?.rootPath||''})}
   async function exportBackend(backend){const p=project(),doc=designerProjectToNeutral(p),files=generateNeutralBackend(doc,backend,{componentName:'ImportedUI'}),validation=validateGeneratedOutput(backend,files),rt=ensureRoundTripProject(p);rt.conversion.lastExport={at:new Date().toISOString(),backend,files:Object.keys(files),validation};recordRoundTripAudit(p,'cross-framework-export',{backend,files:Object.keys(files),validation});touch({render:false});return {ok:validation.ok,backend,files,validation}}
   async function verifyExport(backend){const p=project(),doc=designerProjectToNeutral(p),files=generateNeutralBackend(doc,backend,{componentName:'ImportedUI'}),validation=validateGeneratedOutput(backend,files),rows=Object.entries(files).map(([filename,content])=>({filename,content})),imported=importFilesToNeutral(normalizeImportFiles(rows),{backend,entryFile:validation.entryFile}),diagnostics=imported.diagnostics||[];return {ok:validation.ok&&!diagnostics.length,backend,validation,import:{ok:!diagnostics.length,nodes:imported.root?.children?.length||0,diagnostics}}}

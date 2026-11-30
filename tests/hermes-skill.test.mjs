@@ -1,1 +1,1 @@
-import assert from 'node:assert/strict';import fs from 'node:fs';const s=fs.readFileSync('integrations/hermes/skill-src/astro-ui-designer/skill.md','utf8');assert.match(s,/Round-trip Studio/);assert.match(s,/project_summary/);console.log('hermes-skill.test.mjs passed');
+import assert from 'node:assert/strict';import fs from 'node:fs';const s=fs.readFileSync('integrations/hermes/skill-src/astro-ui-designer/SKILL.md','utf8');assert.match(s,/Round-trip Studio/);assert.match(s,/project_summary/);console.log('hermes-skill.test.mjs passed');

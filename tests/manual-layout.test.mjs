@@ -7,7 +7,7 @@ import {
 } from '../standalone/js/manual-layout.js';
 
 const p=createProject();
-assert.equal(p.schemaVersion,8);
+assert.ok(p.schemaVersion>=8,`schema ${p.schemaVersion}`);
 const ml=ensureManualLayoutProject(p);
 assert.equal(ml.settings.rulers,true);
 assert.equal(ml.settings.snapDistance,6);

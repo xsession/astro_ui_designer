@@ -10,7 +10,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const tick = (ms = 60) => new Promise(r => setTimeout(r, ms));
-  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  // rAF never fires in hidden pages; fall back to a short timeout.
+  const frame = () => new Promise(r => { let done = false; const finish = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(finish); setTimeout(finish, 50); });
   class AssertionError extends Error {}
   const assert = (cond, msg) => { if (!cond) throw new AssertionError(msg); };
   const eq = (a, b, msg) => assert(Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b), `${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
@@ -248,6 +249,32 @@
       }
       const art = $('#artboard');
       eq(art.offsetWidth, api().viewState().breakpoint === 'base' ? 1280 : art.offsetWidth, 'artboard keeps the breakpoint width');
+    },
+
+    async pageEvents() {
+      await freshSample();
+      const p = api().getProject(), home = p.pages[0], contact = p.pages[1];
+      const btn = allNodes(home.root).find(n => n.type === 'button');
+      btn.actions = [
+        { id: 'e2e-emit', event: 'click', type: 'emit', value: 'hello', payload: 'who=E2E', deliver: 'next' },
+        { id: 'e2e-nav', event: 'click', type: 'navigate', target: contact.id, value: '?src=home' },
+      ];
+      contact.root.actions = [
+        { id: 'e2e-enter', event: 'pageEnter', type: 'setState', value: 'entered={{query.src}}' },
+        { id: 'e2e-hear', event: 'on:hello', type: 'setState', value: 'greeted={{event.who}}' },
+      ];
+      api().loadProjectObject(p); await tick(80);
+      api().startSimulation({ pageId: home.id }); await tick(80);
+      api().simulationEvent(btn.id, 'click'); await tick(80);
+      const sim = api().simulationState();
+      eq(sim.pageId, contact.id, 'simulation navigates to the target page');
+      eq(sim.state.entered, 'home', 'pageEnter sees the query string');
+      eq(sim.state.greeted, 'E2E', 'event emitted on Home is delivered on Contact with its payload');
+      api().setMode('design');
+      api().activateDockPanel('bottom:events'); await tick();
+      assert($('#bottom-content .event-name')?.textContent.includes('hello'), 'Events panel lists the event');
+      const runtime = api().exportAstro()['src/scripts/ui-runtime.ts'];
+      assert(/aud:pending-events/.test(runtime) && /pageEnter/.test(runtime), 'export carries the same event runtime');
     },
 
     async themes() {

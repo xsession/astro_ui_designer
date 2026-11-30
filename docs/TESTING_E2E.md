@@ -13,7 +13,7 @@ The browser is `$CHROME_PATH` or the first of chromium / google-chrome / microso
 
 ## Scenarios
 
-boot · security · menus · panels · commands · groupFlow · alignFlow · layers · history · dialogs · autoLayout · fields · palette · startScreen · responsive · themes
+boot · security · menus · panels · commands · groupFlow · alignFlow · layers · history · dialogs · autoLayout · fields · palette · startScreen · responsive · pageEvents · themes
 
 Each scenario starts from a fresh sample project. Together they cover:
 
@@ -27,6 +27,7 @@ Each scenario starts from a fresh sample project. Together they cover:
 - accessible dialogs;
 - auto-layout controls, unit and token fields, and palette prefixes;
 - the start screen;
+- the cross-page event flow: emit on one page, navigate by page, then `pageEnter` and `{{query.*}}`/`{{event.*}}` on the next page, plus the Events panel;
 - toolbar and dock overflow at the current width;
 - chrome text contrast in the dark, light and high-contrast themes.
 
