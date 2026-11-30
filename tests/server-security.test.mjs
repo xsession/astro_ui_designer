@@ -44,6 +44,14 @@ try {
   }
   assert.equal((await request('GET', '/', { headers: { Host: `evil.example:${port}` } })).status, 403, 'static files refuse foreign Host');
 
+  assert.equal((await request('POST', '/api/agent/models', { headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 403, 'agent routes require a token');
+  assert.equal((await request('POST', '/api/agent/context', { headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 403, 'agent instructions require a token');
+  const unrelatedRoot = await request('POST', '/api/agent/context', { headers: good, body: JSON.stringify({ workspaceRoot: root }) });
+  assert.equal(JSON.parse(unrelatedRoot.body).projectAttached, false, 'a context request cannot open an unrelated folder');
+  const unconfiguredAgent = await request('POST', '/api/agent/models', { headers: good, body: JSON.stringify({ baseUrl: 'https://unconfigured.invalid/v1' }) });
+  assert.equal(unconfiguredAgent.status, 400, 'agent URL override requires a loopback or configured endpoint');
+  assert.match(unconfiguredAgent.body, /configure LLM_BASE_URL/);
+
   const info = await request('GET', '/api/workspace/info', { headers: { 'X-AUD-Token': token } });
   assert.equal(info.status, 200, 'same-origin page with token can read workspace info');
   const health = await request('POST', '/api/roundtrip/health', { headers: good, body: '{}' });

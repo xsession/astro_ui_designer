@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { safeRoot, safeJoin, scanWorkspace, readFile, writeFile, git } from './workspace-tools.mjs';
 import { createRoundTripNodeRuntime } from './roundtrip-node.mjs';
+import { requestAgentProvider } from './vscode-extension/lib/agent-provider.mjs';
+import { workspaceAgentContext } from './vscode-extension/lib/agent-context.mjs';
+import { findPreviewLiterals, planPreviewLiteral } from './vscode-extension/lib/preview-literals.mjs';
+import { startPreviewProxy } from './vscode-extension/lib/preview-proxy.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.join(here,'standalone');
@@ -29,7 +33,7 @@ function apiRequestProblem(req,{token=apiToken,hosts=allowedHosts}={}){
   return '';
 }
 const securityHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'};
-let workspaceRoot=''; let previewProc=null; let previewPort=4321;
+let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewProxy=null;
 const roundTripRuntime=createRoundTripNodeRuntime();
 
 function resolveStatic(raw){let pathname='/';try{pathname=decodeURIComponent(new URL(raw,url).pathname)}catch{}if(pathname==='/')pathname='/index.html';const fp=path.resolve(root,'.'+pathname);return fp.startsWith(path.resolve(root)+path.sep)||fp===path.resolve(root)?fp:null;}
@@ -60,6 +64,19 @@ async function handleApi(req,res,pathname){
     if(req.method!=='POST')return json(res,405,{error:'POST required'});const data=await body(req);
     if(pathname==='/api/workspace/open'){workspaceRoot=safeRoot(data.rootPath);const scan=await scanWorkspace(workspaceRoot);return json(res,200,scan)}
     if(pathname==='/api/workspace/browse'){const selected=browseFolderNative(data.initialPath||workspaceRoot||'');if(!selected)return json(res,200,{canceled:true});workspaceRoot=safeRoot(selected);const scan=await scanWorkspace(workspaceRoot);return json(res,200,{...scan,rootPath:workspaceRoot,browsed:true})}
+    if(pathname==='/api/agent/context')return json(res,200,await workspaceAgentContext(data,workspaceRoot));
+    if(pathname==='/api/agent/chat'||pathname==='/api/agent/models'){
+      const controller=new AbortController();
+      const cancel=()=>controller.abort();
+      res.once('close',cancel);
+      try{
+        const result=await requestAgentProvider(pathname.slice(5),data,{signal:controller.signal});
+        if(!res.destroyed)return json(res,200,result);
+      }catch(error){
+        if(!res.destroyed)throw error;
+      }finally{res.off('close',cancel)}
+      return;
+    }
     if(pathname==='/api/roundtrip/health')return json(res,200,await roundTripRuntime.handle(pathname,data,workspaceRoot));
     const wr=requireWorkspace();
     if(pathname.startsWith('/api/roundtrip/'))return json(res,200,await roundTripRuntime.handle(pathname,data,wr));
@@ -71,6 +88,10 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/git/diff'){const args=['diff','--'];if(data.relativePath)args.push(data.relativePath);return json(res,200,{text:git(wr,args)});}
     if(pathname==='/api/git/stage'){git(wr,['add',data.relativePath||'.']);return json(res,200,{ok:true});}
     if(pathname==='/api/git/commit'){if(!String(data.message||'').trim())throw new Error('Commit message is required');const text=git(wr,['commit','-m',String(data.message)]);return json(res,200,{ok:true,text});}
+    if(pathname==='/api/preview/literals')return json(res,200,await findPreviewLiterals({...data,root:wr}));
+    if(pathname==='/api/preview/literal-plan')return json(res,200,await planPreviewLiteral({...data,root:wr}));
+    if(pathname==='/api/preview/connect'){const next=await startPreviewProxy({target:data.url,workspaceRoot:wr});previewProxy?.stop();previewProxy=next;return json(res,200,{url:previewProxy.url,token:previewProxy.token});}
+    if(pathname==='/api/preview/disconnect'){previewProxy?.stop();previewProxy=null;return json(res,200,{ok:true});}
     if(pathname==='/api/preview/start'){
       stopPreview(); previewPort=Number(data.port||4321); const pc=previewCommand(wr); previewProc=spawn(pc.cmd,pc.args,{cwd:wr,env:{...process.env,NO_COLOR:'1'},stdio:['ignore','pipe','pipe']}); let output='';previewProc.stdout?.on('data',d=>output+=String(d).slice(-20000));previewProc.stderr?.on('data',d=>output+=String(d).slice(-20000));previewProc.on('exit',()=>previewProc=null);return json(res,200,{running:true,url:`http://127.0.0.1:${previewPort}`,command:[pc.cmd,...pc.args].join(' '),note:'The dev server may take a moment to become reachable.',output});
     }
@@ -87,4 +108,4 @@ const server=http.createServer(async(req,res)=>{
 
 function openWindow(){if(process.argv.includes('--no-browser'))return;try{if(process.platform==='win32'){spawn('cmd',['/c','start','',url],{detached:true,stdio:'ignore'}).unref();return}if(process.platform==='darwin'){spawn('open',[url],{detached:true,stdio:'ignore'}).unref();return}for(const cmd of ['chromium','chromium-browser','google-chrome','google-chrome-stable'])if(commandExists(cmd)){spawn(cmd,[`--app=${url}`,'--new-window'],{detached:true,stdio:'ignore'}).unref();return}if(commandExists('xdg-open'))spawn('xdg-open',[url],{detached:true,stdio:'ignore'}).unref();}catch(e){console.warn(`Could not open browser automatically: ${e.message}`)}}
 server.listen(port,host,()=>{const version=(()=>{try{return fs.readFileSync(path.join(here,'VERSION'),'utf8').trim()}catch{return'dev'}})();console.log(`Universal UI Designer ${version} is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
-for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();roundTripRuntime.dispose();server.close(()=>process.exit(0))});
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();previewProxy?.stop();roundTripRuntime.dispose();server.close(()=>process.exit(0))});

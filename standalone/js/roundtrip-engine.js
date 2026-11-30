@@ -129,19 +129,22 @@ export function sourceFingerprint(content='') {
 
 export function detectRoundTripBackend(files=[]) {
   const items=(files||[]).map(f=>({name:fileName(f),extension:ext(fileName(f)),content:fileContent(f)}));
-  const joined=items.map(x=>x.content).join('\n');
+  // Inspect likely source files separately. Concatenating an entire workspace
+  // makes frontmatter detection scan through generated bundles and documents.
+  const sources=items.filter(x=>!['.json','.md','.map'].includes(x.extension));
+  const contains=re=>sources.some(x=>re.test(x.content));
   const extensions=new Set(items.map(x=>x.extension));
-  if(extensions.has('.astro')||/---[\s\S]*?---\s*<[A-Za-z]/m.test(joined))return 'astro';
-  if(extensions.has('.vue')||/<template[\s>]/i.test(joined)&&/<script(?:\s+setup)?[\s>]/i.test(joined))return 'vue';
-  if(extensions.has('.svelte')||/<svelte:(?:head|window|component)\b/i.test(joined))return 'svelte';
-  if(extensions.has('.tsx')||extensions.has('.jsx')||/\bfrom\s+["']react["']|\bimport\s+React\b|\bReact\.createElement\b/.test(joined))return 'react';
-  if(extensions.has('.qml')||extensions.has('.qmlproject')||/\bimport\s+QtQuick(?:\.|\s|$)/m.test(joined)||/\b(?:ApplicationWindow|Window|Item|Rectangle)\s*\{/m.test(joined)&&/\bimport\s+Qt/m.test(joined))return 'qml';
-  if(/\bfrom\s+pwtk\s+import\b/.test(joined)||/\bimport\s+pwtk\b/.test(joined)||/set_block_container\s*\(/.test(joined)||/class\s+\w+\s*\(\s*(?:pwtk\.)?App\s*\)/.test(joined)||/\(\s*pwtk\.(?:Block|BundleBlock)\s*\)/.test(joined))return 'pwtk';
+  if(extensions.has('.astro')||contains(/^\s*---[^]*?---\s*<[A-Za-z]/))return 'astro';
+  if(extensions.has('.vue')||sources.some(x=>/<template[\s>]/i.test(x.content)&&/<script(?:\s+setup)?[\s>]/i.test(x.content)))return 'vue';
+  if(extensions.has('.svelte')||contains(/<svelte:(?:head|window|component)\b/i))return 'svelte';
+  if(extensions.has('.tsx')||extensions.has('.jsx')||contains(/\bfrom\s+["']react["']|\bimport\s+React\b|\bReact\.createElement\b/))return 'react';
+  if(extensions.has('.qml')||extensions.has('.qmlproject')||contains(/\bimport\s+QtQuick(?:\.|\s|$)/m)||sources.some(x=>/\b(?:ApplicationWindow|Window|Item|Rectangle)\s*\{/m.test(x.content)&&/\bimport\s+Qt/m.test(x.content)))return 'qml';
+  if(contains(/\bfrom\s+pwtk\s+import\b|\bimport\s+pwtk\b|set_block_container\s*\(|class\s+\w+\s*\(\s*(?:pwtk\.)?App\s*\)|\(\s*pwtk\.(?:Block|BundleBlock)\s*\)/))return 'pwtk';
   if(extensions.has('.py')){
-    if(/\b(?:from\s+nicegui\s+import|import\s+nicegui)\b/.test(joined))return 'nicegui';
-    if(/\b(?:import\s+tkinter|from\s+tkinter\s+import)\b/.test(joined))return 'tkinter';
+    if(contains(/\b(?:from\s+nicegui\s+import|import\s+nicegui)\b/))return 'nicegui';
+    if(contains(/\b(?:import\s+tkinter|from\s+tkinter\s+import)\b/))return 'tkinter';
   }
-  if([...extensions].some(x=>['.c','.h','.cpp','.hpp'].includes(x))&&/\blv_(?:obj|label|btn|style|screen|display)_/.test(joined))return 'lvgl';
+  if([...extensions].some(x=>['.c','.h','.cpp','.hpp'].includes(x))&&contains(/\blv_(?:obj|label|btn|style|screen|display)_/))return 'lvgl';
   if(extensions.has('.html')||extensions.has('.htm'))return extensions.has('.ts')?'vanilla-ts':'vanilla-js';
   return null;
 }
@@ -149,11 +152,11 @@ export function detectRoundTripBackend(files=[]) {
 function importSpecifiers(source=''){
   const out=[];
   const patterns=[
-    /\bimport(?:[\s\S]*?from\s*)?["']([^"']+)["']/g,
+    /\bimport\s*(?:\(\s*["']([^"']+)["']\s*\)|["']([^"']+)["']|(?:[\w$*\s,]+|[\w$*\s,]*\{[^}]*\})\s+from\s*["']([^"']+)["'])/g,
     /\brequire\(\s*["']([^"']+)["']\s*\)/g,
     /\bfrom\s+["']([^"']+)["']/g
   ];
-  for(const re of patterns){let m;while((m=re.exec(source)))out.push(m[1]);}
+  for(const re of patterns){let m;while((m=re.exec(source)))out.push(m[1]||m[2]||m[3]);}
   return [...new Set(out)];
 }
 function pythonImportSpecifiers(source=''){
@@ -489,7 +492,7 @@ function projectNode(project,id){let found=null;const visit=n=>{if(!n||found)ret
 export function reconcileDesignFromAst(project,{relativePath='',inspection=null,source=''}={}){
   const rt=ensureRoundTripProject(project),path=normalizeSourcePath(relativePath),nodes=inspection?.nodes||[],updated=[];rt.astIndex[path]={...structured(inspection||{}),sourceFingerprint:sourceFingerprint(source),updatedAt:new Date().toISOString()};
   for(const mapping of rt.mappings.filter(m=>m.relativeFilePath===path)){
-    const visual=projectNode(project,mapping.nodeId);if(!visual)continue;const src=nodes.find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)continue;
+    const visual=projectNode(project,mapping.nodeId);if(!visual)continue;if(String(mapping.symbolPath||'').startsWith('jsx@')&&mapping.sourceFingerprint!==sourceFingerprint(source))continue;const src=nodes.find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)continue;
     if(src.text!=null&&visual.props&&Object.prototype.hasOwnProperty.call(visual.props,'text'))visual.props.text=src.text;
     if(src.style&&typeof src.style==='object'){visual.style??={};visual.style.base??={};Object.assign(visual.style.base,src.style);}
     if(src.attributes&&visual.props){const aliases=rt.backend==='qml'?{placeholderText:'placeholder',source:'src',checked:'checked'}:{};for(const [k,v] of Object.entries(src.attributes)){const target=aliases[k]||k;if(target in visual.props&&typeof v!=='object'&&v!==undefined)visual.props[target]=v;}}
@@ -497,4 +500,4 @@ export function reconcileDesignFromAst(project,{relativePath='',inspection=null,
   }
   if(updated.length){clearRoundTripSourceDirty(project,[path]);recordRoundTripAudit(project,'source-to-design',{relativePath:path,nodeIds:updated,parser:inspection?.parser||'portable'});}return {updatedNodeIds:updated,inspection:rt.astIndex[path]};
 }
-export function changesFromDesignAgainstInspection(project,nodeId,inspection){const rt=ensureRoundTripProject(project),mapping=rt.mappings.find(m=>m.nodeId===nodeId),visual=projectNode(project,nodeId);if(!mapping||!visual)return [];const src=(inspection?.nodes||[]).find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)return [];const changes=[];if(visual.props?.text!=null&&src.text!=null&&String(visual.props.text)!==String(src.text))changes.push({id:`text:${nodeId}`,domain:'text',property:'text',previousValue:src.text,value:visual.props.text});for(const [k,v] of Object.entries(visual.style?.base||{})){const old=src.style?.[k];if(v!=null&&String(v)!==String(old??''))changes.push({id:`style:${k}`,domain:'style',property:k,previousValue:old??null,value:v});}if(rt.backend==='qml'&&src.attributes&&visual.props){const attrs=[['checked','checked'],['placeholder','placeholderText'],['src','source']];for(const [prop,sourceProp] of attrs){if(!Object.prototype.hasOwnProperty.call(visual.props,prop))continue;const v=visual.props[prop],old=src.attributes[sourceProp];if(v!=null&&String(v)!==String(old??''))changes.push({id:`attribute:${prop}`,domain:'attribute',property:sourceProp,previousValue:old??null,value:v});}}return changes;}
+export function changesFromDesignAgainstInspection(project,nodeId,inspection){const rt=ensureRoundTripProject(project),mapping=rt.mappings.find(m=>m.nodeId===nodeId),visual=projectNode(project,nodeId);if(!mapping||!visual)return [];const src=(inspection?.nodes||[]).find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)return [];const changes=[];if(visual.props?.text!=null&&src.text!=null&&String(visual.props.text)!==String(src.text))changes.push({id:`text:${nodeId}`,domain:'text',property:'text',previousValue:src.text,value:visual.props.text});for(const [k,v] of Object.entries(visual.style?.base||{})){const old=src.style?.[k];if(String(mapping.symbolPath||'').startsWith('jsx@')&&String(v)===String(visual.meta?.sourceInitialStyle?.[k]??''))continue;if(v!=null&&String(v)!==String(old??''))changes.push({id:`style:${k}`,domain:'style',property:k,previousValue:old??null,value:v});}if(rt.backend==='qml'&&src.attributes&&visual.props){const attrs=[['checked','checked'],['placeholder','placeholderText'],['src','source']];for(const [prop,sourceProp] of attrs){if(!Object.prototype.hasOwnProperty.call(visual.props,prop))continue;const v=visual.props[prop],old=src.attributes[sourceProp];if(v!=null&&String(v)!==String(old??''))changes.push({id:`attribute:${prop}`,domain:'attribute',property:sourceProp,previousValue:old??null,value:v});}}return changes;}

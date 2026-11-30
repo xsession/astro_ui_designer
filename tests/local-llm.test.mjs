@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createProject, allNodes } from '../standalone/js/model.js';
+import { createProject, createNode, allNodes } from '../standalone/js/model.js';
+import { AgentDraft } from '../standalone/js/agent-draft.js';
+import { AGENT_SYSTEM_PROMPT, runAgentLoop } from '../standalone/js/agent-core.js';
+import { loadAgentContext } from '../vscode-extension/lib/agent-context.mjs';
 import * as ops from '../integrations/local-llm/mcp/ops.mjs';
 import { repairJson, textToolCalls, stripThinking, compactHistory, toOpenAiTools } from '../integrations/local-llm/agent.mjs';
 
@@ -66,11 +69,77 @@ const hist = [{ role: 'system', content: 's' }, { role: 'user', content: 'u' }, 
 compactHistory(hist, 12000);
 assert.ok(hist.filter(m => /trimmed/.test(m.content)).length >= 4, 'old tool results are trimmed first');
 assert.equal(toOpenAiTools([{ name: 'a', description: 'd', inputSchema: { type: 'object', properties: {} } }])[0].function.name, 'a');
+assert.equal(AGENT_SYSTEM_PROMPT, fs.readFileSync(path.join(root, 'integrations/local-llm/prompts/system.md'), 'utf8').trim());
+const multipleTurns = [
+  { role: 'system', content: 'system' },
+  { role: 'user', content: 'x'.repeat(100) },
+  { role: 'user', content: 'y'.repeat(100) },
+  { role: 'user', content: 'latest' },
+];
+compactHistory(multipleTurns, 24);
+assert.deepEqual(multipleTurns.map(message => message.content), ['system', 'latest']);
+
+// The in-editor tool loop only works on a copy and cancels before executing a late reply.
+const draftBase = JSON.stringify(p);
+const draft = new AgentDraft(p, { pageId: p.pages[1].id });
+assert.match(draft.call('outline').text, /^# page Cart/);
+assert.equal(draft.call('batch', { ops: [{ op: 'add', type: 'heading', text: 'Draft only' }] }).isError, false);
+assert.ok(draft.diff().some(change => change.docId === p.pages[1].id && change.details.includes('Draft only')));
+assert.equal(draft.call('batch', { ops: [{ op: 'add', type: 'button' }, { op: 'add', type: 'invalid' }] }).isError, true);
+assert.equal(draft.call('export').isError, true);
+assert.equal(draft.call('undo').isError, false, 'failed calls do not pop earlier successful changes');
+assert.equal(draft.changed, false);
+assert.equal(JSON.stringify(p), draftBase);
+
+const componentRoot = createNode('section');
+const componentProject = { ...p, components: [{ id: 'component', name: 'Widget', root: componentRoot }] };
+const componentDraft = new AgentDraft(componentProject, { rootId: componentRoot.id });
+assert.match(componentDraft.call('outline').text, new RegExp(componentRoot.id));
+assert.equal(componentDraft.call('add', { type: 'text', text: 'Component draft' }).isError, false);
+assert.ok(componentDraft.diff().some(change => change.docId === 'component'));
+assert.equal(componentDraft.matches({ ...componentProject, name: 'Changed elsewhere' }), false);
+const workspaceDraft = new AgentDraft({ ...p, workspace: { rootPath: '/workspace' } });
+assert.ok(workspaceDraft.matches({ ...p, workspace: { rootPath: '/workspace', roundTrip: { watcher: { token: 1 } } } }));
+assert.equal(workspaceDraft.matches({ ...p, workspace: { rootPath: '/other' } }), false);
+assert.equal(componentDraft.call('add', { type: 'rawSvg', props: { markup: '<svg></svg>' } }).isError, true);
+
+let stopped = false, toolInvoked = false;
+await runAgentLoop({
+  chat: async () => { stopped = true; return { tool_calls: [{ function: { name: 'add', arguments: '{}' } }] }; },
+  callTool: () => { toolInvoked = true; },
+  messages: [], task: 'Add an item', shouldStop: () => stopped,
+});
+assert.equal(toolInvoked, false, 'a reply that arrives after stopping executes no tools');
 
 // ---------------------------------------------------------------- agent ↔ mock LLM ↔ MCP server
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aud-llm-'));
 const projectFile = path.join(dir, 'designer-project.json');
 fs.writeFileSync(projectFile, JSON.stringify(createProject(), null, 2));
+const personal = path.join(dir, 'personal');
+const env = { ...process.env, AUD_AGENT_HOME: personal };
+const writeSkill = (root, id, source) => {
+  const folder = path.join(root, id);
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'SKILL.md'), source);
+};
+writeSkill(path.join(personal, 'skills'), 'tone', '---\ndescription: "A personal skill"\n---\nPersonal tone guidance.');
+writeSkill(path.join(personal, 'skills'), 'brand', 'Private default brand.');
+writeSkill(path.join(dir, '.agents', 'skills'), 'brand', '---\ndescription: >-\n  Project brand\n  guidance\n---\nUse the project brand.');
+writeSkill(path.join(dir, '.agents', 'skills'), 'unselected', 'UNSELECTED BODY');
+writeSkill(path.join(dir, '.agents', 'skills'), 'long', 'x'.repeat(5000));
+fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'Project instructions.');
+fs.writeFileSync(path.join(personal, 'AGENTS.md'), 'Personal instructions.');
+const loaded = await loadAgentContext({ projectRoot: dir, selected: ['brand', 'tone'], env });
+assert.deepEqual(loaded.instructions.map(item => item.content), ['Personal instructions.', 'Project instructions.']);
+assert.deepEqual(loaded.skills.map(item => item.content), ['Personal tone guidance.', 'Use the project brand.']);
+assert.deepEqual(loaded.catalog.find(item => item.id === 'brand'), { id: 'brand', description: 'Project brand guidance', scope: 'project' });
+assert.equal((await loadAgentContext({ env })).catalog.find(item => item.id === 'brand').scope, 'personal');
+const long = await loadAgentContext({ projectRoot: dir, selected: ['long'], env });
+assert.equal(long.skills[0].content.length, 4000);
+assert.match(long.notices[0], /shortened/);
+await assert.rejects(loadAgentContext({ projectRoot: dir, selected: ['../brand'], env }), /folder names/);
+await assert.rejects(loadAgentContext({ projectRoot: dir, selected: ['missing'], env }), /unavailable/);
+
 const requests = [];
 const script = [
   () => ({ tool_calls: [{ id: 'c1', type: 'function', function: { name: 'outline', arguments: '{}' } }] }),
@@ -89,7 +158,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
 const out = await new Promise((resolve, reject) => {
-  const child = spawn(process.execPath, [path.join(root, 'integrations/local-llm/agent.mjs'), '--project', projectFile, '--base-url', baseUrl, '--model', 'qwen3.8-27b', '--task', 'Add a heading and an About page'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [path.join(root, 'integrations/local-llm/agent.mjs'), '--project', projectFile, '--base-url', baseUrl, '--model', 'qwen3.8-27b', '--skill', 'brand', '--skill', 'tone', '--task', 'Add a heading and an About page'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let text = ''; child.stdout.on('data', d => text += d); child.stderr.on('data', d => text += d);
   const timer = setTimeout(() => { child.kill(); reject(new Error(`agent timed out:\n${text}`)); }, 30000);
   child.on('exit', code => { clearTimeout(timer); code === 0 ? resolve(text) : reject(new Error(`agent exited ${code}:\n${text}`)); });
@@ -98,6 +167,11 @@ server.close();
 const saved = JSON.parse(fs.readFileSync(projectFile, 'utf8'));
 assert.equal(requests.length, 5, 'one LLM request per step');
 assert.equal(requests[0].model, 'qwen3.8-27b');
+const system = requests[0].messages[0].content;
+for (const phrase of ['Project instructions.', 'Personal instructions.', 'Use the project brand.', 'Personal tone guidance.']) {
+  assert.ok(system.includes(phrase), `system prompt includes ${phrase}`);
+}
+assert.doesNotMatch(system, /UNSELECTED BODY|Private default brand/);
 assert.equal(requests[0].tools.length, 16, 'all compact tools offered');
 assert.ok(JSON.stringify(requests[0].tools).length < 7000, 'tool schemas stay compact');
 assert.ok(allNodes(saved.pages[0].root).some(n => n.props?.text === 'Hello local model'), 'text-encoded tool call with trailing commas was executed');

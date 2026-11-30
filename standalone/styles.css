@@ -810,3 +810,54 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .status-cursor{font-family:var(--font-mono);color:var(--n10);white-space:nowrap}
 .data-table tr.active-row td{background:var(--accent-soft)}
 #sync-status.sync-agent .sync-label::before{content:'⚡ ';color:var(--accent-strong)}
+
+/* The agent sits over the inspector so the canvas stays selectable. */
+.workspace:has(> .agent-panel:not([hidden])){position:relative}
+.agent-panel{
+  position:absolute;z-index:12;inset:0 0 0 auto;width:min(100%,max(310px,var(--right-dock-width)));
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  background:var(--n3);border-left:1px solid var(--n7);box-shadow:var(--shadow-md);color:var(--text)
+}
+.agent-panel[hidden],.agent-panel [hidden],.agent-visual-dialog [hidden]{display:none!important}
+.agent-panel-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--n7)}
+.agent-panel-header button{font-size:16px;min-width:28px}
+.agent-panel-scroll{overflow:auto;overscroll-behavior:contain;padding:12px;min-width:0}
+.agent-connection{background:var(--n4);border:1px solid var(--n7);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:12px}
+.agent-connection summary{cursor:pointer;font-weight:600}
+.agent-connection label{display:grid;gap:4px;margin:8px 0}
+.agent-connection p{margin:6px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.agent-connection p:empty{display:none}
+.agent-sources label{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:7px}
+.agent-sources input[type=checkbox]{margin:2px 0 0}
+.agent-sources small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.agent-sources [data-agent-skills]{margin:8px 0}
+.agent-transcript{display:grid;gap:8px}
+.agent-message{padding:8px 10px;margin:0;border-radius:var(--radius-sm);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--n4)}
+.agent-message-user{background:var(--accent-soft);margin-left:16px}
+.agent-message-error{border-left:2px solid var(--danger)}
+.agent-review{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--n7)}
+.agent-review ul{list-style:none;display:grid;gap:6px;padding:0;margin:0}
+.agent-review li{display:grid;gap:3px;padding:7px 8px;border-left:3px solid var(--accent);background:var(--n4);overflow-wrap:anywhere}
+.agent-review li[data-change-kind=added]{border-color:var(--ok)}
+.agent-review li[data-change-kind=removed]{border-color:var(--danger)}
+.agent-review li span{color:var(--muted);font-size:11px;white-space:pre-wrap}
+.agent-stale{margin:0;color:var(--warn)}
+.agent-composer{display:grid;gap:6px;padding:10px 12px;border-top:1px solid var(--n7)}
+.agent-composer label{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-composer textarea{width:100%;min-height:60px;resize:vertical;max-height:140px;padding:7px 8px}
+.agent-buttons{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.agent-buttons span{margin-right:auto;color:var(--muted);font-size:11px}
+.agent-status-launcher[hidden]{display:none}
+.agent-visual-dialog{
+  border:1px solid var(--n7);padding:0;border-radius:var(--radius-lg);background:var(--n3);color:var(--text);
+  width:min(95vw,1360px);height:min(88vh,900px);max-width:none;max-height:none;box-shadow:var(--shadow-lg)
+}
+.agent-visual-dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.agent-visual-dialog::backdrop{background:#0008}
+.agent-visual-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px}
+.agent-visual-controls button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong)}
+.agent-visual-stage{position:relative;overflow:hidden;background:var(--n1);margin:0 12px 12px}
+.agent-visual-stage iframe{display:block;border:0;transform-origin:top left}
+.agent-visual-stage p{padding:12px;color:var(--muted)}
+
+.live-preview-pane .source-pane-toolbar{overflow-x:auto;white-space:nowrap}.live-preview-pane .source-pane-toolbar > *{flex:none}

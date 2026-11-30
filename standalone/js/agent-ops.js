@@ -161,12 +161,12 @@ export function addNode(project, args, refs = {}) {
 export function updateNode(project, args, refs = {}) {
   const a = normalizeArgs(args), { node } = nodeHit(project, a.id, refs);
   if (a.name != null) node.name = String(a.name);
-  node.props ??= {};
-  Object.assign(node.props, objectArg(a.props, 'props'));
+  node.props = { ...node.props, ...objectArg(a.props, 'props') };
   if (a.text != null) node.props.text = String(a.text);
   if (a.href != null) node.props.href = String(a.href);
   if (a.src != null) node.props.src = String(a.src);
   const bp = String(a.breakpoint || 'base');
+  if (Object.hasOwn(Object.prototype, bp)) fail(`Invalid breakpoint "${bp}".`);
   const st = styleArg(a.style);
   if (Object.keys(st).length) { node.style ??= {}; node.style[bp] = { ...(node.style[bp] || {}) }; for (const [k, v] of Object.entries(st)) { if (v === '' || v === 'unset') delete node.style[bp][k]; else node.style[bp][k] = v; } }
   return { id: node.id, text: `updated ${line(node)}` };
@@ -242,15 +242,17 @@ export function setVariable(project, args) {
 
 const BATCH_OPS = { add: addNode, update: updateNode, remove: removeNode, move: moveNode, wire };
 /** Run many write ops in one call; "as" names a created node, "$name" refers to it later. */
-export function batch(project, args) {
+export function batch(project, args, { defaultAdd } = {}) {
   const ops = Array.isArray(args?.ops) ? args.ops : typeof args?.ops === 'string' ? JSON.parse(args.ops) : fail('batch needs "ops": [{"op":"add",...}, ...].');
   if (!ops.length) fail('batch "ops" is empty.');
   if (ops.length > 60) fail('batch is limited to 60 ops per call.');
-  const refs = {}, lines = [];
+  const refs = Object.create(null), lines = [];
   ops.forEach((raw, i) => {
     const op = String(raw.op || raw.tool || raw.action || '').toLowerCase();
-    const fn = BATCH_OPS[op] || fail(`op ${i + 1}: unknown op "${op}". Use add|update|remove|move|wire.`);
-    try { lines.push(fn(project, raw, refs).text); } catch (e) { throw new ToolError(`op ${i + 1} (${op}) failed: ${e.message} — nothing was saved.`); }
+    if (!Object.hasOwn(BATCH_OPS, op)) fail(`op ${i + 1}: unknown op "${op}". Use add|update|remove|move|wire.`);
+    const target = op === 'add' && defaultAdd ? normalizeArgs(raw) : null;
+    const input = target && !target.page && !target.parent ? { ...raw, ...defaultAdd } : raw;
+    try { lines.push(BATCH_OPS[op](project, input, refs).text); } catch (e) { throw new ToolError(`op ${i + 1} (${op}) failed: ${e.message} — nothing was saved.`); }
   });
   return { text: `${ops.length} ops applied:\n${lines.join('\n')}${Object.keys(refs).length ? `\nrefs: ${Object.entries(refs).map(([k, v]) => `$${k}=${v}`).join(' ')}` : ''}` };
 }

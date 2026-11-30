@@ -9,6 +9,8 @@ import { createSampleProject, createProject, migrateProject } from '../../../sta
 import { generateAstroProject } from '../../../standalone/js/astro-exporter.js';
 import { exportReact, exportVue, exportSvelte, exportStaticHtml } from '../../../standalone/js/platform-io.js';
 import * as ops from './ops.mjs';
+import { TOOLS } from '../../../standalone/js/agent-core.js';
+export { TOOLS };
 
 const VERSION = '1.0.0';
 const BACKUPS = 20;
@@ -70,28 +72,6 @@ function exportTo({ target = 'astro', dir = '' } = {}) {
   for (const [rel, content] of Object.entries(files)) { const p = path.join(out, rel); if (!p.startsWith(out)) continue; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof content === 'string' ? content : Buffer.from(content)); }
   return `exported ${Object.keys(files).length} file${Object.keys(files).length === 1 ? '' : 's'} (${t}) to ${path.relative(projectDir, out) || '.'}/ (inside the project folder)`;
 }
-
-const S = (props, required = []) => ({ type: 'object', properties: props, required });
-const str = d => ({ type: 'string', description: d });
-const obj = d => ({ type: 'object', description: d, additionalProperties: true });
-export const TOOLS = [
-  { name: 'catalog', description: 'List component types, events and actions you can use. Call once at the start.', inputSchema: S({}) },
-  { name: 'outline', description: 'Show the page tree as "id type name text" lines. Use before editing to get ids.', inputSchema: S({ page: str('page name/route (default: all)'), id: str('show only this subtree'), depth: { type: 'number' } }) },
-  { name: 'inspect', description: 'Show one node: props, style, actions.', inputSchema: S({ id: str('node id') }, ['id']) },
-  { name: 'page', description: 'Pages: op=list|create|rename|delete.', inputSchema: S({ op: { type: 'string', enum: ['list', 'create', 'rename', 'delete'] }, page: str('page name/route/id'), name: str('name'), route: str('route like /about'), new_name: str('for rename'), new_route: str('for rename') }, ['op']) },
-  { name: 'add', description: 'Add a node. parent = container id (default: page root). Returns the new id.', inputSchema: S({ parent: str('container node id'), page: str('page if no parent'), type: str('component type, see catalog'), text: str('text for heading/text/button/link'), name: str('layer name'), props: obj('extra props'), style: obj('CSS, e.g. {"padding":"24px","display":"flex"}'), index: { type: 'number' } }, ['type']) },
-  { name: 'update', description: 'Change text, name, props or style of a node (style merges; "" removes a key).', inputSchema: S({ id: str('node id'), text: str(''), name: str(''), props: obj(''), style: obj('CSS properties'), breakpoint: str('base|tablet|mobile (default base)') }, ['id']) },
-  { name: 'remove', description: 'Delete a node and its children.', inputSchema: S({ id: str('node id') }, ['id']) },
-  { name: 'move', description: 'Move a node into another container.', inputSchema: S({ id: str('node id'), parent: str('target container id'), index: { type: 'number' } }, ['id', 'parent']) },
-  { name: 'wire', description: 'Add behavior: when=click|input|change|submit|pageEnter|pageLeave|on:<event>; do=navigate|emit|setState|toggleState|setText|show|hide|...', inputSchema: S({ id: str('node id (use the page root for pageEnter)'), when: str('trigger'), do: str('action'), to: str('navigate: page name/route, may include ?query'), target: str('node id for setText/show/hide'), value: str('text, "name=value" for setState, event name for emit'), payload: str('emit: "key=value; k2={{state.x}}"'), deliver: { type: 'string', enum: ['here', 'next', 'both'] }, condition: str('e.g. state.loggedIn == true') }, ['id', 'when', 'do']) },
-  { name: 'variable', description: 'Create/set a shared state variable (persists across pages).', inputSchema: S({ name: str('variable name'), initial: str('initial value') }, ['name']) },
-  { name: 'batch', description: 'Run many add/update/remove/move/wire ops in ONE call (atomic). Give add ops "as":"name" and refer to them later as "$name".', inputSchema: S({ ops: { type: 'array', items: { type: 'object', additionalProperties: true }, description: 'e.g. [{"op":"add","type":"section","as":"hero"},{"op":"add","parent":"$hero","type":"heading","text":"Hi"}]' } }, ['ops']) },
-  { name: 'events', description: 'Show the cross-page event map: emitters, listeners, navigations, page hooks.', inputSchema: S({}) },
-  { name: 'check', description: 'Validate the project; returns error/warning list.', inputSchema: S({}) },
-  { name: 'simulate', description: 'Run interactions without a browser: steps like [{"click":"button-id"},{"input":"field-id","value":"x"}]. Returns page, state, changed text.', inputSchema: S({ page: str('start page'), steps: { type: 'array', items: { type: 'object', additionalProperties: true } } }) },
-  { name: 'export', description: 'Write code into a folder inside the project: target=astro|react|vue|svelte|html.', inputSchema: S({ target: { type: 'string', enum: ['astro', 'react', 'vue', 'svelte', 'html'] }, dir: str('relative folder') }) },
-  { name: 'undo', description: 'Restore the project from before the last change.', inputSchema: S({}) },
-];
 
 export function callTool(name, rawArgs = {}) {
   const args = ops.normalizeArgs(rawArgs);

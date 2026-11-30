@@ -1,3 +1,44 @@
-const path=require('path');
-function designerHtml(extensionPath,webview,vscodeUri){const root=vscodeUri.file(path.join(extensionPath,'designer')),index=webview.asWebviewUri(vscodeUri.joinPath(root,'index.html')),styles=webview.asWebviewUri(vscodeUri.joinPath(root,'styles.css')),app=webview.asWebviewUri(vscodeUri.joinPath(root,'js','app.js')),base=webview.asWebviewUri(root);return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${base}/"><link rel="stylesheet" href="${styles}"></head><body><div id="host"></div><script>window.__ASTRO_UI_VSCODE__={request:(path,body)=>new Promise((resolve,reject)=>{const id='r'+Math.random();window.__rtq??=new Map();window.__rtq.set(id,{resolve,reject});acquireVsCodeApi().postMessage({type:'workspaceRequest',id,path,body});})};window.addEventListener('message',e=>{const m=e.data;if(m.type==='workspaceResponse'){const q=window.__rtq?.get(m.id);if(q){window.__rtq.delete(m.id);m.ok?q.resolve(m.value):q.reject(new Error(m.error))}}});</script><script type="module" src="${app}"></script></body></html>`}
-module.exports={designerHtml};
+const fs = require('node:fs');
+const path = require('node:path');
+
+const workspaceBridge = `<script>
+  const vscodeApi = acquireVsCodeApi();
+  const pendingWorkspaceRequests = new Map();
+  let requestSequence = 0;
+  window.__ASTRO_UI_VSCODE__ = {
+    request(path, body, signal) {
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(signal.reason);
+        const id = String(++requestSequence);
+        const abort = () => {
+          pendingWorkspaceRequests.delete(id);
+          vscodeApi.postMessage({ type: 'cancelWorkspaceRequest', id });
+          reject(signal.reason);
+        };
+        signal?.addEventListener('abort', abort, { once: true });
+        pendingWorkspaceRequests.set(id, { resolve, reject, cleanup: () => signal?.removeEventListener('abort', abort) });
+        vscodeApi.postMessage({ type: 'workspaceRequest', id, path, body });
+      });
+    },
+  };
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (message?.type !== 'workspaceResponse') return;
+    const request = pendingWorkspaceRequests.get(message.id);
+    if (!request) return;
+    pendingWorkspaceRequests.delete(message.id);
+    request.cleanup();
+    if (message.ok) request.resolve(message.value);
+    else request.reject(new Error(message.error));
+  });
+</script>`;
+
+function designerHtml(extensionPath, webview, vscodeUri) {
+  const designerPath = path.join(extensionPath, 'designer');
+  const base = webview.asWebviewUri(vscodeUri.file(designerPath));
+  const html = fs.readFileSync(path.join(designerPath, 'index.html'), 'utf8');
+  return html.replace('<head>', () => `<head><base href="${base}/">`)
+    .replace('</head>', () => `${workspaceBridge}</head>`);
+}
+
+module.exports = { designerHtml };

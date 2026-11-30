@@ -4,5 +4,30 @@ const astro=await inspectSourceAst({backend:'astro',source:'<div data-ui-id="her
 const py=await inspectSourceAst({backend:'tkinter',source:"import tkinter as tk\nroot=tk.Tk()\nlabel=tk.Label(root,text='Hi')",relativePath:'main.py'});assert.ok(py.nodes.some(x=>x.symbolPath==='label'));assert.ok(['python-ast','python-lexical'].includes(py.parser));if(py.astValidated){const pp=await buildSyntaxPatchPlan({backend:'tkinter',source:"import tkinter as tk\nroot=tk.Tk()\nlabel=tk.Label(root,text='Hi')",relativePath:'main.py',sourceIdentity:{symbolPath:'label'},changes:[{id:'t',domain:'text',property:'text',value:'Bye'}]});assert.equal(pp.ok,true);assert.match(pp.plan.nextSource,/text=\"Bye\"/);assert.equal(pp.plan.resolution.strategy,'ast-exact-symbol');}
 const lv=await inspectSourceAst({backend:'lvgl',source:'lv_obj_t * label = lv_label_create(parent);',relativePath:'ui.c'});assert.ok(lv.nodes.some(x=>x.symbolPath==='label'));
 const avail=await parserAvailability();assert.equal(typeof avail.python,'boolean');assert.equal(typeof avail['@astrojs/compiler-rs'],'boolean');assert.equal(avail.qmlStructural,true);assert.equal(typeof avail.qmlRuntime,'boolean');
+if(avail.typescript){
+  const source=`type Item = {name: string};
+export default function App({items}:{items:Item[]}) {
+  return <main><button title="Open menu" onClick={() => items.map(x => x.name)}>Open</button>{items.map(item => <div key={item.name}>{item.name}</div>)}</main>;
+}`;
+  const inspected=await inspectSourceAst({backend:'react',source,relativePath:'src/App.tsx'});
+  assert.equal(inspected.parser,'typescript');
+  assert.equal(inspected.astValidated,true);
+  assert.equal(inspected.tree[0].tag,'main');
+  assert.equal(inspected.tree[0].children[0].attributes.title,'Open menu');
+  assert.equal(inspected.tree[0].children[1].tag,'div');
+  const button=inspected.nodes.find(node=>node.tag==='button');
+  const identity={symbolPath:button.symbolPath,sourceFingerprint:inspected.fingerprint};
+  const edit=await buildSyntaxPatchPlan({backend:'react',source,relativePath:'src/App.tsx',sourceIdentity:identity,changes:[{domain:'text',property:'text',value:'Show menu'}]});
+  assert.equal(edit.ok,true);
+  assert.match(edit.plan.nextSource,/>Show menu<\/button>/);
+  assert.match(edit.plan.nextSource,/onClick=\{\(\) => items\.map/);
+  const stale=await buildSyntaxPatchPlan({backend:'react',source:'// changed\n'+source,relativePath:'src/App.tsx',sourceIdentity:identity,changes:[{domain:'text',property:'text',value:'Wrong target'}]});
+  assert.equal(stale.ok,false);
+  assert.match(stale.message,/Reimport/);
+  const route=await inspectSourceAst({backend:'react',source:'export default () => <Route element={<Dialog title="Details"><button>Close</button></Dialog>} onClick={() => <Other/>}/>;',relativePath:'src/Routes.tsx'});
+  assert.equal(route.tree[0].children[0].tag,'Dialog');
+  assert.equal(route.tree[0].children[0].children[0].text,'Close');
+  assert.ok(!route.nodes.some(node=>node.tag==='Other'));
+}
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rt-watch-'));fs.mkdirSync(path.join(dir,'src'));fs.writeFileSync(path.join(dir,'src','a.astro'),'<div/>');const rt=createRoundTripNodeRuntime();let start=await rt.handle('roundtrip/watch/start',{},dir);fs.appendFileSync(path.join(dir,'src','a.astro'),'\n<span/>');await new Promise(r=>setTimeout(r,120));let poll=await rt.handle('roundtrip/watch/poll',{after:start.token},dir);assert.ok(poll.events.some(e=>e.relativePath==='src/a.astro'));const before=fs.readFileSync(path.join(dir,'src','a.astro'),'utf8');const fp=(await rt.handle('roundtrip/inspect',{backend:'astro',relativePath:'src/a.astro'},dir)).fingerprint;await rt.handle('roundtrip/apply',{relativePath:'src/a.astro',baselineFingerprint:fp,nextSource:before+'\n<!-- applied -->'},dir);assert.match(fs.readFileSync(path.join(dir,'src','a.astro'),'utf8'),/applied/);await assert.rejects(()=>rt.handle('roundtrip/apply',{relativePath:'src/a.astro',baselineFingerprint:fp,nextSource:'stale'},dir),/Stale source/);rt.dispose();fs.rmSync(dir,{recursive:true,force:true});
 console.log('roundtrip-node.test.mjs passed');

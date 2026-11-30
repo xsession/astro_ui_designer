@@ -77,7 +77,7 @@ assert.match(app, /astro-ui-designer-bottom-expanded/, 'bottom dock expansion pe
 // P1-5 / P1-6
 assert.match(workbenches, /if\(!state\.project\.workspace\?\.rootPath\)\{host\.innerHTML=empty\(/, 'git panel does not call the API without a workspace');
 assert.match(read('standalone/js/roundtrip-app-bridge.js'), /if\(watchStarted\)\{watchStarted=false;try\{await roundTripWatchStop\(\)\}catch\{\}\}/);
-assert.match(app, /state\.mode==='live'&&next!=='live'&&state\.livePreviewUrl\)\{stopPreview\(\)/, 'leaving Live mode stops the preview server');
+assert.match(app, /state\.mode==='live'&&next!=='live'&&state\.livePreviewUrl\)\{const owned=state\.livePreviewOwned;if\(owned\)stopPreview\(\)/, 'leaving Live mode stops an owned preview server');
 
 // Version: one source of truth.
 const version = read('VERSION').trim();

@@ -58,6 +58,7 @@ export function parseCssRules(source = '', { filename = '' } = {}) {
   return rules;
 }
 
+const parsedFileRules = new WeakMap();
 function sourceRules(project) {
   const out = [];
   const explicit = [
@@ -74,7 +75,13 @@ function sourceRules(project) {
   for (const file of project?.workspace?.files || []) {
     const filename = text(file.filename || file.relativePath);
     if (!/\.(?:css|scss|sass|less|astro|svelte|vue|html?)$/i.test(filename)) continue;
-    out.push(...parseCssRules(file.source ?? file.content ?? '', { filename }));
+    const source = file.source ?? file.content ?? '';
+    let cached = parsedFileRules.get(file);
+    if (!cached || cached.source !== source || cached.filename !== filename) {
+      cached = { source, filename, rules: parseCssRules(source, { filename }) };
+      parsedFileRules.set(file, cached);
+    }
+    out.push(...cached.rules);
   }
   return out;
 }

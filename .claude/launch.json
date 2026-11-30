@@ -1,0 +1,37 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "designer",
+   "runtimeExecutable": "node",
+   "runtimeArgs": [
+    "launch-designer.mjs",
+    "--no-browser"
+   ],
+   "port": 8766
+  },
+  {
+   "name": "designer-e2e",
+   "runtimeExecutable": "node",
+   "runtimeArgs": [
+    "launch-designer.mjs",
+    "--no-browser"
+   ],
+   "env": {
+    "ASTRO_UI_DESIGNER_E2E": "1",
+    "ASTRO_UI_DESIGNER_PORT": "8767"
+   },
+   "port": 8767
+  },
+  {
+   "name": "export-site",
+   "runtimeExecutable": "node",
+   "runtimeArgs": [
+    "/tmp/claude-1000/-home-riko--claude-spares-spare-wSVecn/c25b0edc-a4a1-4ed1-b4fd-836d44df5707/scratchpad/static.mjs",
+    "/tmp/claude-1000/-home-riko--claude-spares-spare-wSVecn/c25b0edc-a4a1-4ed1-b4fd-836d44df5707/scratchpad/site",
+    "8790"
+   ],
+   "port": 8790
+  }
+ ]
+}

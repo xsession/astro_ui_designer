@@ -23,7 +23,46 @@ Run it without `--task` for an interactive session (`ui>` prompt; `exit` to quit
 
 **Ollama** instead: `LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_MODEL=<your tag> npm run agent -- …`. **llama.cpp** / **vLLM**: point `LLM_BASE_URL` at their `/v1` endpoint.
 
-### Watch the agent work in the designer (Agent link)
+### Review a draft in the designer
+
+1. Start a local OpenAI-compatible model server and load a model. Open the designer from its launcher or from VS Code.
+2. Select an element and choose **Ask Design Agent…** from its context menu, or open the panel from **View → Open Design Agent**.
+3. In **Model connection**, leave the URL blank for the server default (`http://127.0.0.1:1234/v1`, or `LLM_BASE_URL`). For Ollama enter `http://127.0.0.1:11434/v1`. Use **Find models** to discover model IDs. Set any API key through `LLM_API_KEY` in the launch environment.
+4. Send a request. Use the change list to review properties and **Visual comparison** to switch between Before and After for affected pages or components. You can send a follow-up before applying the draft.
+5. Choose **Apply changes** to add one Undo step, or **Discard** to clear the draft. If you edit the live project while a draft is open, discard the stale draft and send a new request.
+
+The editor sends the prompt, document and selection identifiers, and the model's tool results to the configured server. The visual comparison uses a sandbox and omits network-loaded assets.
+
+### Project and personal instructions and skills
+
+| Scope | Instructions loaded on every request | Skills you can select |
+|---|---|---|
+| Project | `AGENTS.md` at the connected workspace root | `.agents/skills/<id>/SKILL.md` |
+| Personal | `~/.config/astro-ui-designer/AGENTS.md` | `~/.config/astro-ui-designer/skills/<id>/SKILL.md` |
+
+Set `AUD_AGENT_HOME` to use a different personal folder. The default follows `XDG_CONFIG_HOME` when set. The CLI uses the folder containing the `--project` file as its project root. Project guidance takes precedence over personal guidance, and a project skill replaces a personal skill with the same folder name.
+
+Use **Instructions and skills** in the Design Agent to see which instruction files are active and select up to four skills. The Design Agent reloads the files when you send a request. The selected Markdown and both instruction files are included in the prompt sent to the configured model.
+
+For example, put a brief design convention such as “Use the project color tokens for interactive controls” in `AGENTS.md`. To make a reusable skill, save this as `.agents/skills/review-forms/SKILL.md`:
+
+```markdown
+---
+name: review-forms
+description: Check labels, focus order, and validation feedback.
+---
+Inspect the selected form. Check that every input has a visible label.
+Keep the submission behavior and verify it with the simulator.
+```
+
+For personal skills, use the same file layout under the personal `skills` directory. Use lowercase letters, numbers, and hyphens in skill folder names. Skill bodies and instruction files are limited to 4,000 characters each. The agent skips symbolic links inside these directories and reads only the named Markdown files.
+
+```bash
+npm run agent -- --project ./my-ui/designer-project.json --list-skills
+npm run agent -- --project ./my-ui/designer-project.json --skill review-forms --task "Review the checkout form"
+```
+
+### Watch an external agent work (Agent Link)
 
 1. `npm start`, then **Sync → Open workspace by path…** and choose the folder that contains `designer-project.json`.
 2. **Sync → Toggle Agent Link**. The Sync chip shows **⚡ Agent**.

@@ -4,7 +4,7 @@ A visual IDE for Astro and multi-framework UI work, in the style of Qt Creator /
 
 ## 2.29 highlights
 
-- **Local LLM agents:** a compact MCP server, a skill and a zero-dependency agent runner for locally hosted models (e.g. `qwen3.8-27b` in LM Studio). **Agent link** shows the agent's edits live in the designer. See `integrations/local-llm/README.md`.
+- **Local LLM agents:** use **View → Open Design Agent** to prompt from the canvas selection and review a draft before applying it. The compact MCP server, skill, CLI runner, and Agent Link support external clients. See [Local LLM integration](integrations/local-llm/README.md).
 - Canvas context menus, copy/paste format, quick insert, grid/snap toggles, wheel zoom, panning and saved workspaces are back.
 
 ## 2.28 highlights

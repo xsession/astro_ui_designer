@@ -45,6 +45,10 @@ project.design.cssRules.push({selector:'.card:hover',style:{color:'hotpink'}});
 assert.equal(resolveCanvasStyle(project,card,{breakpoint:'base'}).color,'#123456');
 assert.equal(resolveCanvasStyle(project,card,{breakpoint:'base',pseudo:'hover'}).color,'hotpink');
 assert.equal(parseCssRules('.title { font-weight: 700; }')[0].style.fontWeight,'700');
+const title={type:'text',meta:{className:'title'},props:{},style:{base:{}}};
+assert.equal(resolveCanvasStyle(project,title,{ancestors:[card]}).fontWeight,'700');
+project.workspace.files[0].source='.card > .title { font-weight: 400; }';
+assert.equal(resolveCanvasStyle(project,title,{ancestors:[card]}).fontWeight,'400','stylesheet changes invalidate cached rules');
 assert.ok(styleRuleSpecificity('.grid .card')>styleRuleSpecificity('.card'));
 
 for (const [type,spec] of Object.entries(COMPONENTS)) {
@@ -57,6 +61,7 @@ for (const [type,spec] of Object.entries(COMPONENTS)) {
 assert.match(app,/function beginFlowReorderDrag\(/);
 assert.match(app,/preservesFlow\(flowDragParentStyle\(parent\)/);
 assert.match(app,/reorderFlowChildren\(parent\.children/);
-assert.match(app,/resolveCanvasStyle\(state\.project,n/);
+assert.match(app,/function canvasStyle\(n,ancestors=\[\],project=state\.project\)/);
+assert.match(app,/resolveCanvasStyle\(project,n/);
 assert.match(app,/el\.dataset\.uiType=n\.type/);
 console.log('canvas-layout-interaction.test.mjs passed');

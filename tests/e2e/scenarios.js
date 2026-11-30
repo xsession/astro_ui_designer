@@ -29,6 +29,8 @@
     $('#popover-layer') && ($('#popover-layer').innerHTML = '');
     $$('.start-backdrop').forEach(x => x.remove());
     $$('.toolbar-menu[open]').forEach(x => x.removeAttribute('open'));
+    $('.agent-visual-dialog[open] [data-agent-visual-close]')?.click();
+    $('#agent-panel:not([hidden]) [data-agent-close]')?.click();
     await tick(20);
   }
   async function confirmDialog() { const b = $('.ui-dialog [data-dialog-confirm]'); if (b) { b.click(); await tick(120); } }
@@ -41,6 +43,14 @@
     $('#toast-layer')?.replaceChildren();
   }
   const lastToast = () => $$('#toast-layer .toast-message').pop()?.textContent || '';
+  async function until(check, description) {
+    const end = performance.now() + 5000;
+    while (performance.now() < end) {
+      if (check()) return;
+      await tick(50);
+    }
+    throw new AssertionError(`Timed out waiting for ${description}`);
+  }
 
   const scenarios = {
     async boot() {
@@ -56,6 +66,20 @@
       eq(noToken.status, 403, 'API call without token is rejected');
       const textPlain = await fetch('/api/workspace/open', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-AUD-Token': $('meta[name="aud-api-token"]').content }, body: '{"rootPath":"/"}' });
       eq(textPlain.status, 403, 'non-JSON POST is rejected');
+    },
+
+    async connectPreview() {
+      await freshSample();
+      api().executeCommand('workspace.connectPreview');
+      await until(() => $('.ui-dialog input'), 'preview URL dialog');
+      $('.ui-dialog input').value = location.origin + '/?nostart';
+      $('.ui-dialog [data-dialog-confirm]').click();
+      await until(() => $('#live-preview-frame').src.startsWith(location.origin), 'connected preview');
+      assert($('#editor-stage').dataset.mode === 'live', 'the running preview occupies the canvas');
+      api().setMode('design');
+      assert($('#live-preview-frame').src === 'about:blank', 'leaving preview disconnects the frame');
+      const response = await fetch('/', { cache: 'no-store' });
+      assert(response.ok, 'disconnecting leaves the existing server running');
     },
 
     async menus() {
@@ -306,6 +330,59 @@
       assert(api().viewState().zoom > z, 'Ctrl+wheel zooms in');
       api().activateDockPanel('bottom:workspaces'); await tick();
       assert($('#bottom-content [data-ws-save]'), 'Workspaces panel renders');
+    },
+
+    async designAgent() {
+      await freshSample();
+      await api().openWorkspacePath(window.__AUD_E2E_AGENT_WORKSPACE);
+      const heading = nodes().find(node => node.type === 'heading');
+      const liveHeading = () => $(`#artboard [data-node-id="${heading.id}"]`);
+      const previous = heading.props.text;
+      const proposed = 'A reviewed heading';
+      liveHeading().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 480, clientY: 190 }));
+      $('[data-ctx="agent.open"]').click();
+      const panel = $('#agent-panel');
+      assert(!panel.hidden, 'context entry opens the Design Agent');
+      assert($('[data-agent-context]').textContent.includes(heading.name), 'selected element is shown in the prompt context');
+      $('.agent-connection').open = true;
+      $('[data-agent-models]').click();
+      await until(() => $('[data-agent-model]').value === 'designer-test', 'model discovery');
+      $('.agent-connection').open = false;
+      $('.agent-sources').open = true;
+      const skill = () => $('[data-agent-skills] input[value="typography"]');
+      await until(skill, 'the project skill');
+      assert($('[data-agent-source-status]').textContent.includes('personal AGENTS.md and project AGENTS.md'), 'both instruction scopes are active');
+      assert(skill().parentElement.textContent.includes('typography · project'), 'project skill takes precedence');
+      skill().click();
+      const send = async text => {
+        $('#agent-prompt').value = text;
+        $('[data-agent-send]').click();
+        assert(!$('[data-agent-stop]').hidden, 'agent shows its working state');
+        await until(() => !$('.agent-review').hidden && $('[data-agent-stop]').hidden, 'the draft');
+      };
+      await send(proposed);
+      assert($('[data-agent-changes]').textContent.includes(proposed), 'property diff shows the targeted update');
+      eq(byId(heading.id).props.text, previous, 'the active design is unchanged during review');
+      $('[data-agent-preview]').click();
+      const iframe = $('.agent-visual-dialog iframe');
+      assert(iframe.hasAttribute('sandbox') && iframe.srcdoc.includes(proposed), 'visual comparison contains the proposed design');
+      $('[data-side="before"]').click();
+      assert(iframe.srcdoc.includes(previous) && !iframe.srcdoc.includes(proposed), 'before view contains the original design');
+      $('[data-agent-visual-close]').click();
+      await until(() => !$('.agent-visual-dialog'), 'comparison to close');
+      $('[data-agent-apply]').click();
+      eq(byId(heading.id).props.text, proposed, 'applying updates the selected heading');
+      assert(liveHeading().textContent.includes(proposed), 'the new heading is present on the canvas');
+      api().executeCommand('edit.undo');
+      eq(byId(heading.id).props.text, previous, 'one undo reverts the draft');
+      skill().click();
+      await send('An unapplied heading');
+      api().executeCommand('edit.duplicate');
+      assert($('[data-agent-apply]').disabled && !$('.agent-stale').hidden, 'a concurrent edit disables draft apply');
+      $('[data-agent-discard]').click();
+      eq(byId(heading.id).props.text, previous, 'discard keeps the original heading');
+      assert($('.agent-review').hidden, 'draft review closes after discard');
+      $('[data-agent-close]').click();
     },
 
     async themes() {

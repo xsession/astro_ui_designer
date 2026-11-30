@@ -5,7 +5,7 @@ import {
   createVariant, createNodeState, createContainerRule, createTimelineTrack, inferFreeformLayout,
   dtcgFromTheme, importDtcgTokens, addContentCollection, addCollectionEntry, addDataSource,
   setTranslation, getTranslation, responsiveAudit, accessibilityAudit, createStory, createRecordedTest,
-  addTestStep, summarizeResearchFeatures, evaluateExpression, seoAudit, performanceAudit, contrastAudit,
+  addTestStep, summarizeResearchFeatures, evaluateExpression, seoAudit, performanceAudit, contrastAudit, designTokenAudit,
 } from '../standalone/js/research-features.js';
 
 const p=createProject(); ensureResearchModel(p);
@@ -58,6 +58,22 @@ assert.ok(accessibilityAudit(p).some(x=>x.code==='A11Y_ALT'));
 assert.ok(responsiveAudit(p,[375]).some(x=>x.code==='RESP_OVERFLOW'));
 p.pages[0].seo={title:'',description:''};p.pages[0].root.props.title='';p.pages[0].root.props.description='';p.pages[0].name='';assert.ok(seoAudit(p).some(x=>x.code==='SEO_DESCRIPTION'));
 const contrastNode=createNode('text',{props:{text:'Low contrast'},style:{base:{color:'#777777',background:'#888888'}}});p.pages[0].root.children.push(contrastNode);assert.ok(contrastAudit(p).some(x=>x.code==='A11Y_CONTRAST'));
+const tokenProject = createProject();
+tokenProject.theme.themes.default.tokens['brand'] = '#123456';
+tokenProject.theme.themes.default.tokens['space-4'] = '16px';
+const audited = createNode('text', { style: {
+  base: { color: '#123456', background: 'var(--brand)' },
+  mobile: { borderColor: 'rgb(10, 20, 30)', color: 'rebeccapurple', gap: '16px' },
+} });
+tokenProject.pages[0].root.children.push(audited);
+tokenProject.components.push({ id: 'audit-component', name: 'Audit component', root: createNode('text', { style: { base: { color: '#abcdef' } } }) });
+const tokenFindings = designTokenAudit(tokenProject).filter(issue => issue.nodeId === audited.id);
+assert.equal(tokenFindings.length, 4);
+assert.match(tokenFindings[0].message, /var\(--brand\)/);
+assert.match(tokenFindings[1].message, /mobile/);
+assert.ok(tokenFindings.some(issue => issue.code === 'TOKEN_SPACING' && issue.message.includes('var(--space-4)')));
+assert.ok(designTokenAudit(tokenProject).some(issue => issue.pageId === 'audit-component'));
+
 p.assets.push({id:'big',filename:'big.bin',size:3000000});assert.ok(performanceAudit(p).some(x=>x.code==='PERF_ASSET_SIZE')); 
 const sum=summarizeResearchFeatures(p);
 assert.equal(sum.externalComponents,1); assert.equal(sum.collections,1); assert.equal(sum.dataSources,1); assert.equal(sum.states,1); assert.equal(sum.containerRules,1); assert.equal(sum.timelineTracks,1); assert.equal(sum.tests,1); assert.equal(sum.stories,1);

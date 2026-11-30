@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { installRoundTripAppBridge } from '../standalone/js/roundtrip-app-bridge.js';
 import { createSampleProject, allNodes } from '../standalone/js/model.js';
 import { generateAstroProject } from '../standalone/js/astro-exporter.js';
+import { inspectSourceAst, parserAvailability } from '../roundtrip-node.mjs';
 const project={pages:[],components:[],workspace:{rootPath:'',files:[],sourceMappings:[]}};const api=installRoundTripAppBridge({getProject:()=>project,getSelected:()=>null});assert.equal(typeof api.summary,'function');const summary=await api.summary();assert.equal(summary.dirtyState,'clean');assert.ok((await api.adapters()).some(x=>x.id==='astro'));assert.ok((await api.adapters()).some(x=>x.id==='qml'));const analysis=await api.analyzeFiles([{filename:'Main.qml',content:'import QtQuick\nItem { id: root; width: 100; height: 80 }'}]);assert.equal(analysis.backend,'qml');const imported=await api.importFiles([{filename:'Main.qml',content:'import QtQuick\nItem {\n  id: root\n  width: 100\n  height: 80\n}'}],{backend:'qml',name:'QML Test'});assert.equal(imported.backend,'qml');assert.equal(project.workspace.roundTrip.backend,'qml');assert.equal(project.pages.length,1);const verified=await api.verifyExport('tkinter');assert.equal(verified.ok,true);assert.equal(verified.import.ok,true);assert.ok(Number.isInteger(verified.import.nodes));await api.dispose();console.log('roundtrip-app-bridge.test.mjs passed');
 
 const localProject=createSampleProject();
@@ -17,3 +18,38 @@ assert.ok(localProject.pages[0].root.children.some(node=>node.type==='header'));
 assert.equal(localProject.pages[1].root.children[0].type,'section');
 await localApi.dispose();
 console.log('roundtrip-app-bridge local source refresh passed');
+
+const sourceProject=createSampleProject();
+sourceProject.workspace.rootPath='/tmp/source-backed-project';
+sourceProject.workspace.roundTrip={conversion:{lastImport:{source:'source'}}};
+const sourceApi=installRoundTripAppBridge({getProject:()=>sourceProject,getSelected:()=>null,markDirty(){},render(){}});
+await assert.rejects(sourceApi.exportToWorkspace(),/reviewed node patches/);
+await assert.rejects(sourceApi.setLiveLoop({enabled:true,mode:'bidirectional-auto'}),/reviewed node patches/);
+await sourceApi.dispose();
+
+if((await parserAvailability()).typescript){
+  const files=[
+    {filename:'src/App.tsx',content:'export default function App(){return <main><button title="Open">Open</button></main>}'},
+    {filename:'src/pages/settings.tsx',content:'export default function Settings(){return <section><h1>Settings</h1></section>}'},
+    {filename:'src/components/Menu.tsx',content:'export default function Menu(){return <nav><button>Close</button></nav>}'},
+  ];
+  globalThis.window={setInterval,clearInterval,addEventListener(){},__ASTRO_UI_VSCODE__:{request:async(route,body)=>{
+    if(route==='roundtrip/inspect'){
+      const file=files.find(item=>item.filename===body.relativePath);
+      if(!file)throw new Error('Missing fixture');
+      return inspectSourceAst({backend:body.backend,source:file.content,relativePath:file.filename});
+    }
+    throw new Error(`Unexpected route ${route}`);
+  }}};
+  const reactProject=createSampleProject();
+  const reactApi=installRoundTripAppBridge({getProject:()=>reactProject,getSelected:()=>null,markDirty(){},render(){}});
+  const result=await reactApi.importFiles(files,{backend:'react',entryFile:'src/App.tsx',name:'App',rootPath:'/mock'});
+  assert.equal(result.pages,2);
+  assert.ok(reactProject.pages.some(page=>page.route==='/settings'));
+  const button=allNodes(reactProject.pages[0].root).find(node=>node.type==='button');
+  assert.equal(button.props.text,'Open');
+  assert.equal(button.meta.title,'Open');
+  assert.match(reactProject.workspace.roundTrip.mappings.find(mapping=>mapping.nodeId===button.id).symbolPath,/^jsx@/);
+  await reactApi.dispose();
+  delete globalThis.window;
+}

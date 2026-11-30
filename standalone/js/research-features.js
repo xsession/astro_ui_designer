@@ -30,6 +30,53 @@ function tokenResolved(project,value){const m=String(value||'').match(/^var\(--(
 export function seoAudit(project){ensureResearchModel(project);const issues=[];for(const page of project.pages||[]){const title=String(page.seo?.title||page.root?.props?.title||page.name||'').trim(),description=String(page.seo?.description||page.root?.props?.description||'').trim();if(!title)issues.push({severity:'error',code:'SEO_TITLE',pageId:page.id,nodeId:page.root?.id,message:`${page.name} has no page title.`});else if(title.length>60)issues.push({severity:'warning',code:'SEO_TITLE_LEN',pageId:page.id,nodeId:page.root?.id,message:`${page.name} title is ${title.length} characters; consider keeping it near 60 or fewer.`});if(!description)issues.push({severity:'warning',code:'SEO_DESCRIPTION',pageId:page.id,nodeId:page.root?.id,message:`${page.name} has no meta description.`});else if(description.length>170)issues.push({severity:'warning',code:'SEO_DESCRIPTION_LEN',pageId:page.id,nodeId:page.root?.id,message:`${page.name} meta description is ${description.length} characters.`});if(page.route!=='/'&&!page.seo?.canonical)issues.push({severity:'info',code:'SEO_CANONICAL',pageId:page.id,nodeId:page.root?.id,message:`${page.name} has no explicit canonical URL.`})}return issues;}
 export function performanceAudit(project){ensureResearchModel(project);const issues=[];for(const asset of project.assets||[]){const size=Number(asset.size)||0;if(size>2_000_000)issues.push({severity:'warning',code:'PERF_ASSET_SIZE',message:`Asset ${asset.filename||asset.name} is ${(size/1_000_000).toFixed(1)} MB.`})}for(const page of project.pages||[])walk(page.root,n=>{if(n.type==='image'&&n.props?.loading==='eager'&&!n.props?.width&&!n.style?.base?.width)issues.push({severity:'info',code:'PERF_EAGER_IMAGE',pageId:page.id,nodeId:n.id,message:`${n.name} is eager-loaded without an explicit width.`});if(n.type==='video'&&n.props?.autoplay)issues.push({severity:'warning',code:'PERF_AUTOPLAY_VIDEO',pageId:page.id,nodeId:n.id,message:`${n.name} autoplays video; verify bandwidth and reduced-motion behavior.`})});return issues;}
 export function contrastAudit(project){ensureResearchModel(project);const issues=[];for(const page of project.pages||[])walk(page.root,n=>{const st=n.style?.base||{},fg=tokenResolved(project,st.color),bg=tokenResolved(project,st.background||st.backgroundColor);if(!fg||!bg)return;const ratio=contrast(fg,bg);if(ratio!=null&&ratio<4.5)issues.push({severity:'warning',code:'A11Y_CONTRAST',pageId:page.id,nodeId:n.id,message:`${n.name} text contrast is ${ratio.toFixed(2)}:1; normal text generally needs 4.5:1.`})});return issues;}
+// Report authored literal colors without changing the design.
+export function designTokenAudit(project) {
+  const issues = [];
+  const tokens = project.theme?.themes?.[project.theme.active]?.tokens || {};
+  const colorPattern = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/gi;
+  const colorProperties = /(?:color|background|border|outline|shadow|fill|stroke|decoration|caret)/i;
+  const spacingProperties = /^(?:gap|rowGap|columnGap|padding(?:Top|Right|Bottom|Left)?|margin(?:Top|Right|Bottom|Left)?)$/;
+  const spacingTokens = Object.entries(tokens).filter(([name, value]) =>
+    /(?:^|[-_])(?:space|spacing|gap)(?:$|[-_])/i.test(name) && typeof value === 'string');
+  const owners = [...(project.pages || []), ...(project.components || [])];
+  for (const owner of owners) {
+    if (!owner.root) continue;
+    walk(owner.root, node => {
+      for (const [breakpoint, styles] of Object.entries(node.style || {})) {
+        if (!styles || typeof styles !== 'object' || Array.isArray(styles)) continue;
+        for (const [property, value] of Object.entries(styles)) {
+          if (typeof value !== 'string') continue;
+          if (spacingTokens.length && spacingProperties.test(property) && /^-?(?:\d+|\d*\.\d+)(?:px|rem|em)$/i.test(value.trim())) {
+            const match = spacingTokens.find(([, token]) => token.trim().toLowerCase() === value.trim().toLowerCase());
+            const suggestion = match ? ` Consider var(--${match[0]}).` : '';
+            issues.push({
+              severity: 'info', code: 'TOKEN_SPACING', pageId: owner.id, nodeId: node.id,
+              message: `${node.name} uses literal ${value.trim()} in ${property} (${breakpoint}).${suggestion}`,
+            });
+          }
+          if (!colorProperties.test(property)) continue;
+          const withoutTokens = value.replace(/var\([^()]*\)/gi, '');
+          const literals = withoutTokens.match(colorPattern) || [];
+          // CSS-wide keywords and currentColor describe inheritance, not authored colors.
+          if (/^(?:color|backgroundColor|borderColor|outlineColor|fill|stroke|caretColor|textDecorationColor)$/i.test(property)) {
+            const keyword = withoutTokens.trim();
+            if (/^(?:black|silver|gray|white|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|orange|rebeccapurple)$/i.test(keyword)) literals.push(keyword);
+          }
+          for (const literal of new Set(literals)) {
+            const match = Object.entries(tokens).find(([, token]) => typeof token === 'string' && token.trim().toLowerCase() === literal.toLowerCase());
+            const suggestion = match ? ` Consider var(--${match[0]}).` : '';
+            issues.push({
+              severity: 'info', code: 'TOKEN_COLOR', pageId: owner.id, nodeId: node.id,
+              message: `${node.name} uses literal ${literal} in ${property} (${breakpoint}).${suggestion}`,
+            });
+          }
+        }
+      }
+    });
+  }
+  return issues;
+}
 export function createStory(component,name='Default'){component.stories??=[];const s={id:makeId('story'),name,props:{},viewport:1280,theme:'default',locale:'en',state:'default'};component.stories.push(s);return s}
 export function createRecordedTest(project,name='Interaction test'){ensureResearchModel(project);const t={id:makeId('test'),name,pageId:project.pages?.[0]?.id||'',steps:[],assertions:[]};project.recordedTests.push(t);return t}
 export function addTestStep(test,type='click',target='',value=''){const step={id:makeId('step'),type,target,value};test.steps.push(step);return step}
