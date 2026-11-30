@@ -1,5 +1,5 @@
-const jsonHeaders={'Content-Type':'application/json'};
-async function api(path, body=null){if(window.__ASTRO_UI_VSCODE__?.request)return window.__ASTRO_UI_VSCODE__.request(path,body);const init=body==null?{}:{method:'POST',headers:jsonHeaders,body:JSON.stringify(body)};const r=await fetch(`/api/${path}`,init);if(!r.ok)throw new Error((await r.text())||`${r.status} ${r.statusText}`);return r.json();}
+const apiToken=()=>globalThis.document?.querySelector?.('meta[name="aud-api-token"]')?.content||'';
+async function api(path, body=null){if(window.__ASTRO_UI_VSCODE__?.request)return window.__ASTRO_UI_VSCODE__.request(path,body);const headers={'X-AUD-Token':apiToken()};const init=body==null?{headers}:{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)};const r=await fetch(`/api/${path}`,init);if(!r.ok)throw new Error((await r.text())||`${r.status} ${r.statusText}`);return r.json();}
 export async function openWorkspace(rootPath){return api('workspace/open',{rootPath});}
 export async function browseWorkspace(initialPath=''){return api('workspace/browse',{initialPath});}
 export async function rescanWorkspace(){return api('workspace/rescan',{});}

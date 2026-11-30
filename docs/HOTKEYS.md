@@ -2,6 +2,22 @@
 
 Astro UI Designer 2.16 treats keyboard shortcuts as command bindings rather than hard-coded `keydown` branches.
 
+## Mode keys (2.25)
+
+Function keys follow the order of the mode switch in the toolbar:
+
+| Key | Mode | Before 2.25 |
+|---|---|---|
+| F2 | Design | F2 |
+| F3 | Prototype | (none) |
+| F4 | Split | F3 |
+| F5 | Code | F4 |
+| F6 | Preview | F5 |
+| F7 | Simulate | F7 |
+| F8 | Lab | F6 |
+
+Custom overrides saved in the Hotkeys workbench keep working. **F10** moves focus to the menu bar. Arrow keys, Home/End and typing a letter move through menu items, and Escape closes a menu.
+
 ## Open the editor
 
 Use **Ctrl+Alt+K** by default, select **Hotkeys** from the relocatable bottom workbench, or run **Hotkey Editor** from the command palette.

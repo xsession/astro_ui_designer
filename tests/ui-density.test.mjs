@@ -13,7 +13,7 @@ for(const name of ['edit','arrange','tools']) assert.match(html,new RegExp(`data
 for(const id of ['cut-btn','copy-btn','paste-btn','duplicate-btn','delete-btn','wrap-row-btn','wrap-col-btn','align-left-btn','dist-v-btn','workspace-btn','live-preview-btn','dock-layout-btn']) assert.match(html,new RegExp(`id="${id}"`),`${id} must remain reachable after toolbar refactor`);
 assert.match(html,/id="import-project-btn"[^>]*>Import</,'project import stays directly discoverable');
 assert.match(html,/class="tool-group mode-switch"/,'editor modes use a compact segmented switch');
-assert.match(html,/2\.20 Reference Projects/,'product title should be concise and release-specific');
+assert.match(html,/class="product-title"/,'header keeps a concise product/framework line (version now comes from VERSION via the status bar)');
 assert.match(css,/\/\* 2\.20 Reference Projects/);
 assert.match(css,/\.dock-tabs button\.active::after/,'dock tabs use a quiet active indicator');
 assert.match(css,/\.toolbar-menu-panel/,'toolbar menus are styled as compact overlays');

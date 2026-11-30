@@ -96,3 +96,48 @@ export function flowDragPreview(items = [], movingIds = [], startPoint = { x: 0,
   return { index, point: { x: n(startPoint.x) + n(delta.x), y: n(startPoint.y) + n(delta.y) } };
 }
 
+
+const FLOW_GROUP_PROPS = ['display', 'flexDirection', 'flexWrap', 'gap', 'rowGap', 'columnGap', 'alignItems', 'justifyContent'];
+
+/**
+ * Style for a wrapper that groups flow siblings without changing how they
+ * are laid out: a flex parent's arrangement is mirrored; grid cells become a
+ * row that keeps the grid gap. Freeform/absolute groups are handled elsewhere.
+ */
+export function flowGroupStyle(parentStyle = {}, parentType = '') {
+  const mode = layoutMode(parentStyle, parentType);
+  const out = { position: 'relative', minWidth: '0', minHeight: '0' };
+  if (mode === 'flex') {
+    for (const key of FLOW_GROUP_PROPS) if (parentStyle[key] != null && parentStyle[key] !== '') out[key] = parentStyle[key];
+    out.display = 'flex';
+  } else if (mode === 'grid') {
+    out.display = 'flex';
+    out.flexDirection = 'row';
+    out.gap = parentStyle.columnGap || parentStyle.gap || '0';
+    out.alignItems = 'stretch';
+  }
+  return out;
+}
+
+const ALIGN_VALUES = { left: 'start', hcenter: 'center', right: 'end', top: 'start', vcenter: 'center', bottom: 'end' };
+
+/**
+ * Align for children that stay in CSS flow. Returns the per-child declaration
+ * that realises the alignment (align-self / justify-self), or a reason why the
+ * requested axis is controlled by the parent instead.
+ */
+export function flowAlignDeclaration(alignMode = '', parentStyle = {}, parentType = '') {
+  const mode = layoutMode(parentStyle, parentType);
+  const value = ALIGN_VALUES[alignMode];
+  if (!value) return { ok: false, reason: `Unknown alignment “${alignMode}”.` };
+  const horizontal = ['left', 'hcenter', 'right'].includes(alignMode);
+  if (mode === 'grid') return { ok: true, declaration: { [horizontal ? 'justifySelf' : 'alignSelf']: value } };
+  if (mode === 'flex') {
+    const direction = String(parentStyle.flexDirection || 'row').toLowerCase();
+    const column = direction.startsWith('column');
+    const crossIsHorizontal = column;
+    if (horizontal === crossIsHorizontal) return { ok: true, declaration: { alignSelf: value === 'start' ? 'flex-start' : value === 'end' ? 'flex-end' : 'center' } };
+    return { ok: false, reason: `These objects are laid out in a flex ${column ? 'column' : 'row'}; ${horizontal ? 'horizontal' : 'vertical'} alignment is set on the parent (Justify content).` };
+  }
+  return { ok: false, reason: 'Alignment of objects in normal flow is controlled by the parent layout.' };
+}

@@ -1,6 +1,15 @@
-# Astro UI Designer Pro 2.24.0 — Penpot-informed live prototype workflow + Dense Clean UI
+# Universal UI Designer 2.25.0 — modern multi-framework visual editor (formerly Astro UI Designer Pro)
 
-A dense **Qt Creator / Qt Designer-style visual IDE for Astro and multi-framework UI work** with a cleaner progressive-disclosure shell, source round-trip, advanced direct manipulation, deterministic UI simulation, relocatable workbenches, and semantic MCP automation.
+A visual IDE for Astro and multi-framework UI work, in the style of Qt Creator / Qt Designer. It offers source round-trip, direct manipulation, deterministic UI simulation, relocatable workbenches and semantic MCP automation, all in a modern shell with dark and light themes.
+
+## 2.25 highlights
+
+- **Modern, themeable shell:** dark and light themes (title-bar toggle or `View → Toggle Dark / Light Theme`). Every chrome color comes from shared theme tokens.
+- **Responsive at any width:** toolbar items collapse into a **⋯ More** menu, and each dock shows a **+N** chip with a searchable, grouped list of all its panels.
+- **No more blocking browser dialogs:** toasts and in-app keyboard-accessible forms replace `alert`/`confirm`/`prompt`, so page create/edit also works inside VS Code.
+- **Safer editing:** grouping flex/grid children keeps them in flow, align/distribute respect flex/grid layout, and failed edits roll back automatically.
+- **Hardened local server:** API calls need the same origin, a JSON body and a per-launch token. Foreign hosts and cross-site requests are rejected.
+- Full audit and fix plan: `docs/UI_UX_AUDIT_2_25.md`.
 
 ## 2.24 highlights
 
@@ -64,6 +73,7 @@ npm run test:roundtrip
 npm run test:drawio
 npm run test:tooltips
 npm run test:visual
+npm run test:hardening
 npm run test:vscode
 npm run test:hermes
 npm run test:mprog

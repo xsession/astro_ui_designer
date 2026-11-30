@@ -27,4 +27,5 @@ export function isEditableTarget(target){const tag=String(target?.tagName||'').t
 export function shouldHandleHotkey(event,command){if(!command)return false;if(command.allowInEditable)return true;return !isEditableTarget(event.target);}
 export function setHotkeyOverride(overrides,commandId,bindings){const next={...(overrides||{})};next[commandId]=(Array.isArray(bindings)?bindings:[bindings]).map(normalizeHotkey).filter(Boolean);return next;}
 export function clearHotkeyOverride(overrides,commandId){const next={...(overrides||{})};delete next[commandId];return next;}
-export function hotkeyLabel(binding,navigatorPlatform=''){const b=normalizeHotkey(binding);if(!/mac/i.test(navigatorPlatform))return b;return b.replace(/Meta/g,'⌘').replace(/Ctrl/g,'⌃').replace(/Alt/g,'⌥').replace(/Shift/g,'⇧').replace(/\+/g,'');}
+const KEY_GLYPHS={BracketLeft:'[',BracketRight:']',Equal:'=',Minus:'−',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Delete:'Del',Backspace:'⌫',Escape:'Esc',Comma:',',Period:'.',Slash:'/',Backquote:'`',Semicolon:';',Quote:"'",Backslash:'\\'};
+export function hotkeyLabel(binding,navigatorPlatform=''){const b=normalizeHotkey(binding).split('+').map(k=>KEY_GLYPHS[k]||k).join('+');if(!/mac/i.test(navigatorPlatform))return b;return b.replace(/Meta/g,'⌘').replace(/Ctrl/g,'⌃').replace(/Alt/g,'⌥').replace(/Shift/g,'⇧').replace(/\+/g,'');}

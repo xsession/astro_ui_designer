@@ -21,7 +21,7 @@ try {
     api:window.AstroUIDesigner?.version,
     errors:window.__designerErrors
   })`));
-  assert.equal(boot.title, 'Astro UI Designer Pro');
+  assert.match(boot.title, /Universal UI Designer$/);
   assert.equal(boot.api, '2.10.0-color-pickers');
   assert.ok(boot.palette.length >= 30);
   assert.deepEqual(boot.errors, []);

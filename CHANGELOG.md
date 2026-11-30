@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.25.0 · Universal modern UI, stability and reachability
+
+**Look and theming**
+- Rebranded the shell as **Universal UI Designer** with a modern design layer: 36/46/26 px shell rhythm, rounded controls, a segmented mode switch, quieter tabs, a dotted canvas and soft artboard shadow.
+- Every chrome color now comes from shared theme tokens (a 14-step neutral ramp plus accent colors). Added **dark and light themes** with a title-bar toggle and a `View → Toggle Dark / Light Theme` command. The theme follows the system or VS Code theme until you choose one, and your choice is remembered.
+
+**Fixes (from `docs/UI_UX_AUDIT_2_25.md`)**
+- P0-1: Layout Tools no longer crashes (`ensureManualLayoutProject()` result was dereferenced twice). Every dock panel now renders behind an error boundary with Retry / fallback, so one broken panel can no longer stop the whole UI from rendering.
+- P0-2: **Group no longer deletes flow siblings.** Grouping flex/grid children creates a wrapper in normal flow that keeps the parent's arrangement and the original order. Freeform grouping writes geometry before detaching the nodes.
+- P0-3: `mutate()` is transactional. A failed edit restores the project, history and selection, then reports the error.
+- P0-4: The local API now rejects foreign `Host` headers (DNS rebinding), foreign `Origin`, cross-site `Sec-Fetch-Site`, non-JSON bodies and requests without the per-launch `X-AUD-Token` that is added to the served `index.html`. Static files are served with `nosniff`, `X-Frame-Options` and a `no-referrer` policy.
+- P1-1: Responsive command bar. Lower-priority toolbar items move into a **⋯ More** menu as the window narrows, so Export, Tools and the command palette stay reachable at any width.
+- P1-2: Docks show a **+N** chip when tabs overflow. It opens a searchable panel list grouped as Inspect / Logic / Source / Build / Project / Diagnose / Design / Data / Flow / Source & sync. Edge fades, wheel-to-horizontal scrolling and auto-scrolling to the active tab were added.
+- P1-3: The bottom dock toggle no longer takes up the panel's height. Tooltip positioning now uses zero-specificity `:where()`. Whether the bottom dock is expanded is remembered between sessions.
+- P1-4: All 60 native `alert` / `confirm` / `prompt` calls were replaced by non-blocking toasts and themed, keyboard-accessible dialogs (`role="dialog"`, focus trap, Esc/Enter, focus return). Two-step prompts are now single forms. Page create/edit now works inside VS Code webviews.
+- P1-5 / P1-6: No git or round-trip watch calls are made without a workspace. Leaving Live mode stops the preview server.
+- Align on flex/grid children uses `align-self` / `justify-self`, or explains which parent setting controls that axis. Distribute and Tidy on flow children adjust the parent's `gap` instead of writing positions that have no effect.
+- Uncaught errors appear as toasts. A `beforeunload` guard protects unsaved work. About is now a dialog. A single `2.25.0` version is shown in the runtime, launcher and status bar.
+
+**Information architecture (audit Phase 3)**
+- New menu bar where each command appears in exactly one menu: **File · Edit · Object · Arrange · Page · View · Sync · Check · Help**, with section headings, shortcuts, check marks for the active mode and toggles, and every palette command reachable from a menu. It works as a full keyboard menubar: F10 to focus, arrow keys between and within menus, Home/End, typing a letter to jump, Escape to close, and hovering switches between open menus.
+- **Sync hub:** one toolbar menu replaces the separate Import, Round-trip and Tools → Workspace / Live Loop / Live Preview buttons. Its chip shows the connected folder and state (Not connected / In sync / Source changed / Design changed / Both changed, plus Live). New commands: Sync Source → Design and Sync Design → Source.
+- Mode keys follow the toolbar order: F2 Design, **F3 Prototype (new)**, F4 Split, F5 Code, F6 Preview, F7 Simulate, F8 Lab (see `docs/HOTKEYS.md`). Shortcut labels are shown as symbols (`Ctrl+]`, `⌥↑`).
+- The window title shows the page, project and unsaved state (`● Home — my-site · Universal UI Designer`).
+- **The canvas now uses the real breakpoint width:** the artboard was a shrinkable flex item, so a 1280 px breakpoint could actually be laid out at about 800 px. Zoom compensates its own scroll area. The canvas auto-fits on load, resize and breakpoint change (never above 100 %) until you zoom by hand, and the zoom percentage opens a menu (Auto / Fit / 50–200 %). `AstroUIDesigner.viewState()` and `setZoom()` were added for automation.
+- Polish: palette category counts are shown as badges, **New** is back in the toolbar, and Round-trip Studio follows the theme.
+
+**Tests**
+- New `ui-hardening.test.mjs` (flow group/align helpers, error boundary, rollback, no-native-dialog guard, toolbar priorities, bottom-dock CSS) and `server-security.test.mjs` (starts the real launcher and checks that six attack shapes get 403 and valid calls get 200). `npm test`: 41 suites.
+
 ## 2.24.0 · Penpot prototype workflow and live round-trip loop
 
 - Added a first-class Prototype mode with Penpot-informed hotspot wires, flow badges, destination labels, multi-page connection graphing, and named starting-point flows.

@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Astro UI Designer Pro</title>
+  <title>Universal UI Designer</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
 <div class="app bottom-minimized" id="app">
-  <div class="menubar">
-    <button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="form">Form</button><button data-menu="layout">Layout</button><button data-menu="view">View</button><button data-menu="project">Project</button><button data-menu="build">Build</button><button data-menu="help">Help</button>
-    <span class="menu-spacer"></span><span class="product-title">Astro UI Designer Pro · 2.20 Reference Projects</span>
+  <div class="menubar" role="menubar" aria-label="Main menu">
+    <span class="brand" aria-label="Universal UI Designer"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Universal UI Designer</span></span>
+    <button data-menu="file" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="0">File</button><button data-menu="edit" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Edit</button><button data-menu="object" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Object</button><button data-menu="arrange" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Arrange</button><button data-menu="page" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Page</button><button data-menu="view" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">View</button><button data-menu="sync" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Sync</button><button data-menu="check" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Check</button><button data-menu="help" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Help</button>
+    <span class="menu-spacer"></span><span class="product-title" id="product-title">Astro · React · Vue · Svelte · QML · LVGL</span><button id="theme-toggle-btn" class="theme-toggle" type="button" title="Switch between dark and light theme" aria-label="Toggle color theme" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true"></span></button>
   </div>
   <div class="toolbar" aria-label="Designer command bar">
-    <div class="tool-group file-tools toolbar-core"><button id="new-btn">New</button><button id="open-btn">Open</button><button id="save-btn">Save</button></div>
-    <div class="tool-group history-tools toolbar-icon-group"><button id="undo-btn" aria-label="Undo">↶</button><button id="redo-btn" aria-label="Redo">↷</button></div>
+    <div class="tool-group file-tools toolbar-core" data-priority="2" data-overflow-label="File"><button id="new-btn">New</button><button id="open-btn">Open</button><button id="save-btn">Save</button></div>
+    <div class="tool-group history-tools toolbar-icon-group" data-priority="1"><button id="undo-btn" aria-label="Undo">↶</button><button id="redo-btn" aria-label="Redo">↷</button></div>
 
-    <details class="toolbar-menu" data-toolbar-menu="edit">
+    <details class="toolbar-menu" data-toolbar-menu="edit" data-priority="3" data-overflow-label="Edit">
       <summary title="Editing commands">Edit <span aria-hidden="true">⌄</span></summary>
       <div class="toolbar-menu-panel">
         <div class="toolbar-menu-label">Clipboard</div>
@@ -26,7 +27,7 @@
       </div>
     </details>
 
-    <details class="toolbar-menu" data-toolbar-menu="arrange">
+    <details class="toolbar-menu" data-toolbar-menu="arrange" data-priority="3" data-overflow-label="Arrange">
       <summary title="Layout and arrangement commands">Arrange <span aria-hidden="true">⌄</span></summary>
       <div class="toolbar-menu-panel toolbar-menu-grid">
         <div class="toolbar-menu-label full">Structure</div>
@@ -41,30 +42,44 @@
     </details>
 
     <div class="spacer"></div>
-    <div class="breakpoint-cluster"><select id="breakpoint-select" title="Responsive breakpoint"></select><button id="breakpoints-btn" aria-label="Manage breakpoints">…</button></div>
-    <div class="tool-group mode-switch" aria-label="Editor mode"><button id="design-mode-btn" class="active">Design</button><button id="prototype-mode-btn" title="Show Penpot-style interaction wires and flows">Prototype</button><button id="split-mode-btn">Split</button><button id="code-mode-btn">Code</button><button id="preview-mode-btn">Preview</button><button id="simulation-mode-btn" title="Run page/project interaction simulation">Simulate</button><button id="component-lab-mode-btn">Lab</button></div>
-    <div class="tool-group zoom-tools toolbar-icon-group"><button id="zoom-out-btn" aria-label="Zoom out">−</button><button id="fit-btn">Fit</button><button id="zoom-in-btn" aria-label="Zoom in">+</button></div>
+    <div class="breakpoint-cluster" data-priority="1"><select id="breakpoint-select" title="Responsive breakpoint"></select><button id="breakpoints-btn" aria-label="Manage breakpoints">…</button></div>
+    <div class="tool-group mode-switch" aria-label="Editor mode" data-priority="1"><button id="design-mode-btn" class="active">Design</button><button id="prototype-mode-btn" title="Show Penpot-style interaction wires and flows">Prototype</button><button id="split-mode-btn">Split</button><button id="code-mode-btn">Code</button><button id="preview-mode-btn">Preview</button><button id="simulation-mode-btn" title="Run page/project interaction simulation">Simulate</button><button id="component-lab-mode-btn">Lab</button></div>
+    <div class="tool-group zoom-tools toolbar-icon-group" data-priority="2" data-overflow-label="Zoom"><button id="zoom-out-btn" aria-label="Zoom out">−</button><button id="fit-btn">Fit</button><button id="zoom-in-btn" aria-label="Zoom in">+</button></div>
 
-    <button id="import-project-btn" class="toolbar-emphasis" title="Browse a project folder, detect a supported adapter, and import it">Import</button>
-    <details class="toolbar-menu toolbar-tools-menu" data-toolbar-menu="tools">
-      <summary title="Workspace and layout tools">Tools <span aria-hidden="true">⌄</span></summary>
-      <div class="toolbar-menu-panel toolbar-tools-panel">
-        <button id="workspace-btn" title="Open a live source workspace by path">Workspace</button>
-        <button id="live-roundtrip-btn" title="Keep source import and design export synchronized">Live Loop</button>
+    <details class="toolbar-menu sync-menu" data-toolbar-menu="sync" data-priority="2" data-overflow-label="Sync">
+      <summary id="sync-status" title="Source workspace connection and sync" aria-label="Sync: not connected"><span class="sync-dot" aria-hidden="true"></span><span class="sync-label">Not connected</span> <span aria-hidden="true">⌄</span></summary>
+      <div class="toolbar-menu-panel sync-panel">
+        <div class="sync-summary" id="sync-summary">Connect a project folder to edit its source visually.</div>
+        <div class="toolbar-menu-label">Connect</div>
+        <button id="import-project-btn" class="toolbar-emphasis" title="Browse a project folder, detect a supported adapter, and import it">Import<span class="menu-hint"> existing project…</span></button>
+        <button id="workspace-btn" title="Open a live source workspace by path">Open workspace by path…</button>
+        <button data-run-command="workspace.rescan">Rescan workspace</button>
+        <div class="toolbar-menu-label">Synchronize</div>
+        <button data-run-command="sync.sourceToDesign">Source → design</button>
+        <button data-run-command="sync.designToSource">Design → source</button>
+        <button id="live-roundtrip-btn" title="Keep source import and design export synchronized">Live Loop…</button>
+        <div class="toolbar-menu-label">Review</div>
+        <button id="roundtrip-btn">Round-trip Studio</button>
         <button id="live-preview-btn">Live Preview</button>
+        <button data-run-command="panel.bottom.git">Git</button>
+      </div>
+    </details>
+    <details class="toolbar-menu toolbar-tools-menu" data-toolbar-menu="tools" data-priority="3" data-overflow-label="Tools">
+      <summary title="Docks, focus and guidance">Tools <span aria-hidden="true">⌄</span></summary>
+      <div class="toolbar-menu-panel toolbar-tools-panel">
         <button id="dock-layout-btn" title="Relocatable dock layout">Dock Layout</button>
         <button id="panel-navigator-btn" title="Find any relocatable panel">Panels…</button>
         <button id="focus-mode-btn" title="Hide docks and focus the canvas" aria-pressed="false">Focus</button>
         <button id="guided-mode-btn" title="Show one clear next action in the status bar" aria-pressed="true">Guide: On</button>
       </div>
     </details>
-    <button id="roundtrip-btn">Round-trip</button><button id="command-btn" class="command-launcher" aria-label="Command palette">⌘</button><button class="primary" id="export-btn">Export</button>
+    <details class="toolbar-menu toolbar-overflow-menu" data-toolbar-menu="more" data-priority="0" hidden><summary title="More commands" aria-label="More commands">⋯</summary><div class="toolbar-menu-panel toolbar-overflow-panel" id="toolbar-overflow-panel"></div></details><button id="command-btn" class="command-launcher" aria-label="Command palette" data-priority="1">⌘</button><button class="primary" id="export-btn" data-priority="1">Export</button>
     <input class="file-hidden" id="file-open" type="file" accept=".json,.astro-ui.json" />
   </div>
   <div class="workspace">
     <aside class="left-dock"><div class="dock-tabs" id="left-tabs"><button class="active" data-left-tab="palette">Palette</button><button data-left-tab="project">Project</button><button data-left-tab="components">Components</button><button data-left-tab="assets">Assets</button><button data-left-tab="sources">Sources</button></div><div id="left-content" class="dock-content"></div></aside>
     <div class="dock-splitter vertical" id="left-splitter"></div>
-    <main class="canvas-area"><div class="canvas-head"><div class="doc-tabs" id="doc-tabs"></div><div id="selection-toolbar" class="selection-toolbar"></div><div class="canvas-head-right"><span id="viewport-label"></span><span id="zoom-label">100%</span></div></div>
+    <main class="canvas-area"><div class="canvas-head"><div class="doc-tabs" id="doc-tabs"></div><div id="selection-toolbar" class="selection-toolbar"></div><div class="canvas-head-right"><span id="viewport-label"></span><button id="zoom-label" class="zoom-menu-btn" type="button" aria-haspopup="menu" title="Zoom options">100%</button></div></div>
       <div class="editor-stage" id="editor-stage"><div class="artboard-shell" id="artboard-shell"><div class="artboard" id="artboard"></div></div>
         <section class="source-pane" id="source-pane"><div class="source-pane-toolbar"><select id="source-file-select"></select><span id="source-ownership-badge">HYBRID</span><button id="source-reload-btn" title="Reload the selected source buffer without changing the visual model">Reload</button><button id="source-refresh-design-btn" title="Apply source edits and refresh the visual model">Refresh Canvas</button><button id="source-sync-btn">Sync Selection</button><button id="source-apply-btn">Save Source</button></div><textarea id="source-editor" spellcheck="false"></textarea></section>
         <section class="live-preview-pane" id="live-preview-pane"><div class="source-pane-toolbar"><span>Real preview</span><button id="live-open-external">Open browser</button></div><iframe id="live-preview-frame"></iframe></section>

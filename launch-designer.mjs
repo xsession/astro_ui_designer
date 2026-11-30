@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { safeRoot, safeJoin, scanWorkspace, readFile, writeFile, git } from './workspace-tools.mjs';
 import { createRoundTripNodeRuntime } from './roundtrip-node.mjs';
 
@@ -12,6 +13,22 @@ const port=Number(process.env.ASTRO_UI_DESIGNER_PORT||8766);
 const host=process.env.ASTRO_UI_DESIGNER_HOST||'127.0.0.1';
 const url=`http://${host}:${port}`;
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon'};
+// Local API protection: only this page (same origin, per-launch token) may call /api/*.
+const apiToken=process.env.ASTRO_UI_DESIGNER_TOKEN||crypto.randomBytes(24).toString('hex');
+const allowedHosts=new Set([`127.0.0.1:${port}`,`localhost:${port}`,`[::1]:${port}`,`${host}:${port}`]);
+function apiRequestProblem(req,{token=apiToken,hosts=allowedHosts}={}){
+  const hostHeader=String(req.headers.host||'').toLowerCase();
+  if(!hosts.has(hostHeader))return 'Host not allowed';
+  const origin=req.headers.origin;
+  if(origin&&!hosts.has(String(origin).replace(/^https?:\/\//i,'').toLowerCase()))return 'Cross-origin request blocked';
+  const site=req.headers['sec-fetch-site'];
+  if(site&&!['same-origin','none'].includes(String(site)))return 'Cross-site request blocked';
+  if(req.method==='POST'&&!/^application\/json\b/i.test(String(req.headers['content-type']||'')))return 'JSON body required';
+  const given=String(req.headers['x-aud-token']||'');
+  if(given.length!==token.length||!crypto.timingSafeEqual(Buffer.from(given),Buffer.from(token)))return 'Missing or invalid API token';
+  return '';
+}
+const securityHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'};
 let workspaceRoot=''; let previewProc=null; let previewPort=4321;
 const roundTripRuntime=createRoundTripNodeRuntime();
 
@@ -37,6 +54,7 @@ function browseFolderNative(initialPath=''){
 }
 
 async function handleApi(req,res,pathname){
+  const problem=apiRequestProblem(req);if(problem)return json(res,403,{error:problem});
   try{
     if(pathname==='/api/workspace/info')return json(res,200,{available:true,rootPath:workspaceRoot,preview:{running:Boolean(previewProc),url:previewProc?`http://127.0.0.1:${previewPort}`:''}});
     if(req.method!=='POST')return json(res,405,{error:'POST required'});const data=await body(req);
@@ -62,10 +80,10 @@ async function handleApi(req,res,pathname){
 
 const server=http.createServer(async(req,res)=>{
   const parsed=new URL(req.url||'/',url);if(parsed.pathname.startsWith('/api/'))return handleApi(req,res,parsed.pathname);
-  const fp=resolveStatic(req.url||'/');if(!fp)return void res.writeHead(403).end('Forbidden');
-  fs.stat(fp,(err,st)=>{if(err||!st.isFile())return void res.writeHead(404).end('Not found');res.writeHead(200,{'Content-Type':mime[path.extname(fp).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(fp).pipe(res);});
+  if(!allowedHosts.has(String(req.headers.host||'').toLowerCase()))return void res.writeHead(403,securityHeaders).end('Host not allowed');const fp=resolveStatic(req.url||'/');if(!fp)return void res.writeHead(403,securityHeaders).end('Forbidden');
+  fs.stat(fp,(err,st)=>{if(err||!st.isFile())return void res.writeHead(404,securityHeaders).end('Not found');const headers={...securityHeaders,'Content-Type':mime[path.extname(fp).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'};if(path.basename(fp)==='index.html'&&path.dirname(fp)===root){const html=fs.readFileSync(fp,'utf8').replace('</head>',`  <meta name="aud-api-token" content="${apiToken}" />\n</head>`);res.writeHead(200,headers);return void res.end(html)}res.writeHead(200,headers);fs.createReadStream(fp).pipe(res);});
 });
 
 function openWindow(){if(process.argv.includes('--no-browser'))return;try{if(process.platform==='win32'){spawn('cmd',['/c','start','',url],{detached:true,stdio:'ignore'}).unref();return}if(process.platform==='darwin'){spawn('open',[url],{detached:true,stdio:'ignore'}).unref();return}for(const cmd of ['chromium','chromium-browser','google-chrome','google-chrome-stable'])if(commandExists(cmd)){spawn(cmd,[`--app=${url}`,'--new-window'],{detached:true,stdio:'ignore'}).unref();return}if(commandExists('xdg-open'))spawn('xdg-open',[url],{detached:true,stdio:'ignore'}).unref();}catch(e){console.warn(`Could not open browser automatically: ${e.message}`)}}
-server.listen(port,host,()=>{console.log(`Astro UI Designer Pro 2.20 Draw.io Reference Projects + Dense Clean UI + Advanced Editing + Simulation + MCP is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
+server.listen(port,host,()=>{const version=(()=>{try{return fs.readFileSync(path.join(here,'VERSION'),'utf8').trim()}catch{return'dev'}})();console.log(`Universal UI Designer ${version} is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();roundTripRuntime.dispose();server.close(()=>process.exit(0))});
