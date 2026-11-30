@@ -8,7 +8,8 @@ import { safeRoot, safeJoin, scanWorkspace, readFile, writeFile, git } from './w
 import { createRoundTripNodeRuntime } from './roundtrip-node.mjs';
 import { requestAgentProvider } from './vscode-extension/lib/agent-provider.mjs';
 import { workspaceAgentContext } from './vscode-extension/lib/agent-context.mjs';
-import { findPreviewLiterals, planPreviewLiteral } from './vscode-extension/lib/preview-literals.mjs';
+import { findPreviewLiterals, planPreviewLiteral, planRuntimeExpression } from './vscode-extension/lib/preview-literals.mjs';
+import { planGeneratedExpression } from './vscode-extension/lib/preview-generated.mjs';
 import { startPreviewProxy } from './vscode-extension/lib/preview-proxy.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -89,6 +90,8 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/git/stage'){git(wr,['add',data.relativePath||'.']);return json(res,200,{ok:true});}
     if(pathname==='/api/git/commit'){if(!String(data.message||'').trim())throw new Error('Commit message is required');const text=git(wr,['commit','-m',String(data.message)]);return json(res,200,{ok:true,text});}
     if(pathname==='/api/preview/literals')return json(res,200,await findPreviewLiterals({...data,root:wr}));
+    if(pathname==='/api/preview/generated-plan')return json(res,200,await planGeneratedExpression({...data,root:wr}));
+    if(pathname==='/api/preview/runtime-plan')return json(res,200,await planRuntimeExpression({...data,root:wr}));
     if(pathname==='/api/preview/literal-plan')return json(res,200,await planPreviewLiteral({...data,root:wr}));
     if(pathname==='/api/preview/connect'){const next=await startPreviewProxy({target:data.url,workspaceRoot:wr});previewProxy?.stop();previewProxy=next;return json(res,200,{url:previewProxy.url,token:previewProxy.token});}
     if(pathname==='/api/preview/disconnect'){previewProxy?.stop();previewProxy=null;return json(res,200,{ok:true});}

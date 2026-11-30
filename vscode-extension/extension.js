@@ -50,7 +50,8 @@ class WebviewSession{constructor(panel,uri){this.panel=panel;this.uri=uri;this.f
     if (route === 'roundtrip/health') { const rt = await getRoundTripRuntime(); return rt.handle(route, body, currentRoot || this.fallbackRoot || ''); }
     const root = isAllowedRoot(currentRoot, this.fallbackRoot);
     if (!root) throw new Error('Open or browse a project folder first.');
-    if(route==='preview/literals'||route==='preview/literal-plan'){const literal=await import('./lib/preview-literals.mjs');return route==='preview/literals'?literal.findPreviewLiterals({...body,root}):literal.planPreviewLiteral({...body,root})}
+    if(['preview/literals','preview/literal-plan','preview/runtime-plan'].includes(route)){const literal=await import('./lib/preview-literals.mjs');return route==='preview/literals'?literal.findPreviewLiterals({...body,root}):route==='preview/runtime-plan'?literal.planRuntimeExpression({...body,root}):literal.planPreviewLiteral({...body,root})}
+    if(route==='preview/generated-plan'){const {planGeneratedExpression}=await import('./lib/preview-generated.mjs');return planGeneratedExpression({...body,root})}
     if(route==='preview/connect'){const {startPreviewProxy}=await import('./lib/preview-proxy.mjs');const next=await startPreviewProxy({target:body.url,workspaceRoot:root});this.previewProxy?.stop();this.previewProxy=next;return {url:this.previewProxy.url,token:this.previewProxy.token}}
     if(route==='preview/disconnect'){this.previewProxy?.stop();this.previewProxy=null;return {ok:true}}
     if (route.startsWith('roundtrip/')) {

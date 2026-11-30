@@ -6,7 +6,7 @@ import { downloadZip } from './zip.js';
 import { validateProject } from './validator.js';
 import { getDesignerPlugins, getDesignerContributions } from './plugin-api.js';
 import { ensureResearchModel, addSourceSnapshot, patchAstroNodeByUiId, summarizeResearchFeatures } from './research-features.js';
-import { openWorkspace, browseWorkspace, rescanWorkspace, readWorkspaceFile, writeWorkspaceFile, statWorkspaceFile, startPreview, stopPreview, connectPreview, disconnectPreview, roundTripInspectSource, roundTripApplySource, findPreviewLiterals, planPreviewLiteral, isWorkspaceApiAvailable } from './workspace-client.js';
+import { openWorkspace, browseWorkspace, rescanWorkspace, readWorkspaceFile, writeWorkspaceFile, statWorkspaceFile, startPreview, stopPreview, connectPreview, disconnectPreview, roundTripInspectSource, roundTripApplySource, findPreviewLiterals, planPreviewLiteral, planRuntimeExpression, planGeneratedExpression, isWorkspaceApiAvailable } from './workspace-client.js';
 import { ensureAnimation, applyAnimationPreset, ANIMATION_PRESETS } from './animation.js';
 import { ensureDesignProject, ensureDesignNode, inspectNode, prototypeSummary } from './penpot-cleanroom.js';
 import { ensureStorybookProject, ensureComponentStories, createComponentStory, inferControls, setStoryArg, materializeStoryComponent, storyViewport, storyBackground, createStoryResult, setStoryResult, saveVisualBaseline, compareVisualBaseline, storybookSummary, STORY_VIEWPORTS, STORY_BACKGROUNDS } from './storybook-cleanroom.js';
@@ -545,13 +545,18 @@ async function connectRunningPreview(){
 function updateLiveSelection(){
   const button=$('#live-select-btn'),bridge=state.livePreviewBridge;
   const review=$('#live-review-btn');if(review)review.disabled=!bridge||!state.liveMapped;
+  const previewText=$('#live-runtime-text-btn'),previewTooltip=$('#live-runtime-tooltip-btn'),reset=$('#live-runtime-reset-btn');
+  const saveText=$('#live-runtime-save-text-btn'),saveTooltip=$('#live-runtime-save-tooltip-btn');
+  if(saveText)saveText.disabled=!bridge||!state.liveTarget?.source||!state.liveTarget?.textOnly||!state.liveTarget?.previewKinds?.text;if(saveTooltip)saveTooltip.disabled=!bridge||!state.liveTarget?.tooltipSource||!state.liveTarget?.previewKinds?.tooltip;
+  if(previewText)previewText.disabled=!bridge||!state.liveTarget?.textOnly;if(previewTooltip)previewTooltip.disabled=!bridge||!state.liveTarget?.tooltip;if(reset)reset.disabled=!bridge||!state.liveTarget;
   for(const [id,key] of [['#live-text-btn','text'],['#live-tooltip-btn','tooltip']]){const control=$(id);if(control)control.disabled=!state.livePreviewBridge||!state.liveTarget?.[key]}
   if(button){button.setAttribute('aria-pressed',String(state.liveSelecting));button.textContent=state.liveSelecting?'Selecting…':'Select element'}
   if(bridge)$('#live-preview-frame')?.contentWindow?.postMessage({type:'aud-select-mode',token:bridge.token,active:state.liveSelecting},bridge.origin);
 }
 async function selectLiveSource(source,target){
   let location;try{location=JSON.parse(source)}catch{}
-  if(!Array.isArray(location)||location.length!==3||typeof location[0]!=='string'||!Number.isInteger(location[1])||!Number.isInteger(location[2]))return notifyUser('warn','This element has no supported source location.');
+  if(Array.isArray(location)&&location.length===5&&location[4]==='js-template')return notifyUser('info','Selected generated text. Preview a value, then save the expression edit.');
+  if(!Array.isArray(location)||location.length!==3||typeof location[0]!=='string'||!Number.isInteger(location[1])||!Number.isInteger(location[2]))return notifyUser('info','Selected a live element. Preview it or edit a matching source literal.');
   const [filename,line,column]=location;
   try{
     const inspection=await roundTripInspectSource(filename,'react');
@@ -570,10 +575,53 @@ async function selectLiveSource(source,target){
 window.addEventListener('message',event=>{
   const bridge=state.livePreviewBridge;
   if(!bridge||event.source!==$('#live-preview-frame')?.contentWindow||event.origin!==bridge.origin||event.data?.token!==bridge.token)return;
-  if(event.data.type==='aud-preview-ready')updateLiveSelection();
-  if(event.data.type==='aud-preview-select'&&state.liveSelecting){state.liveSelecting=false;state.liveMapped=false;state.liveTarget={text:typeof event.data.text==='string'?event.data.text.slice(0,1000):'',tooltip:typeof event.data.tooltip==='string'?event.data.tooltip.slice(0,1000):''};updateLiveSelection();selectLiveSource(event.data.source,state.liveTarget)}
+  if(event.data.type==='aud-preview-ready'){state.liveTarget=null;state.liveMapped=false;updateLiveSelection()}
+  if(event.data.type==='aud-preview-override-result'){if(event.data.selectionId!==state.liveTarget?.selectionId)return;if(!event.data.ok)notifyUser('warn',event.data.message||'Preview override failed.');else if(event.data.reset){if(state.liveTarget){state.liveTarget.text=event.data.text||'';state.liveTarget.tooltip=event.data.tooltip||'';state.liveTarget.previewKinds={}}notifyUser('info',event.data.count?'Preview values reset.':'No preview values to reset for this element.');}else{if(state.liveTarget&&['text','tooltip'].includes(event.data.kind)){state.liveTarget[event.data.kind]=event.data.value;state.liveTarget.previewKinds[event.data.kind]=true;}notifyUser('success','Preview-only value applied; source and application data are unchanged.')}updateLiveSelection()}
+  if(event.data.type==='aud-preview-override-lost')notifyUser('warn','A preview override was removed because its element changed.');
+  if(event.data.type==='aud-preview-select'&&state.liveSelecting){state.liveSelecting=false;state.liveMapped=false;state.liveTarget={previewKinds:{},selectionId:event.data.selectionId,textOnly:event.data.textOnly===true,source:event.data.source,tooltipSource:event.data.tooltipSource,locale:typeof event.data.locale==='string'?event.data.locale.slice(0,100):'',text:typeof event.data.rawText==='string'&&event.data.textOnly?event.data.rawText.slice(0,1000):typeof event.data.text==='string'?event.data.text.slice(0,1000):'',tooltip:typeof event.data.tooltip==='string'?event.data.tooltip.slice(0,1000):''};state.liveTarget.originalText=state.liveTarget.text;state.liveTarget.originalTooltip=state.liveTarget.tooltip;updateLiveSelection();selectLiveSource(event.data.source,state.liveTarget)}
 });
 
+
+async function editLiveRuntime(kind){
+  const target=state.liveTarget,bridge=state.livePreviewBridge;if(!target||!bridge)return;
+  const value=await uiPrompt(kind==='text'?'Preview text':'Preview tooltip',target[kind]||'',{title:'Preview-only value',hint:'Temporary visual override. Application data and source code remain unchanged; resets when the element is removed or preview closes.'});
+  if(value==null||target!==state.liveTarget||bridge!==state.livePreviewBridge)return;
+  $('#live-preview-frame').contentWindow.postMessage({type:'aud-preview-override',token:bridge.token,selectionId:target.selectionId,kind,value},bridge.origin);
+}
+function resetLiveRuntime(){const target=state.liveTarget,bridge=state.livePreviewBridge;if(target&&bridge)$('#live-preview-frame').contentWindow.postMessage({type:'aud-preview-reset',token:bridge.token,selectionId:target.selectionId},bridge.origin)}
+
+
+function getLiveOverride(target,bridge,kind){return new Promise((resolve,reject)=>{
+  const requestId=`${Date.now()}-${Math.random()}`,frame=$('#live-preview-frame');
+  const timer=setTimeout(()=>{window.removeEventListener('message',onMessage);reject(new Error('Preview did not respond. Select the element again.'))},5000);
+  function onMessage(event){if(event.source!==frame?.contentWindow||event.origin!==bridge.origin||event.data?.token!==bridge.token||event.data?.type!=='aud-preview-override-snapshot'||event.data.requestId!==requestId)return;clearTimeout(timer);window.removeEventListener('message',onMessage);if(!event.data.ok||event.data.selectionId!==target.selectionId)reject(new Error('The preview value is no longer available.'));else resolve(event.data)}
+  window.addEventListener('message',onMessage);frame.contentWindow.postMessage({type:'aud-preview-get-override',token:bridge.token,selectionId:target.selectionId,kind,requestId},bridge.origin);
+})}
+async function saveLiveRuntime(kind){
+  const target=state.liveTarget,bridge=state.livePreviewBridge;if(!target||!bridge)return;
+  try{
+    const source=kind==='tooltip'?target.tooltipSource:target.source;let location;try{location=JSON.parse(source)}catch{}
+    if(!Array.isArray(location)||typeof location[0]!=='string'||!Number.isInteger(location[1])||!Number.isInteger(location[2]))throw new Error('This value has no supported source location.');
+    const [relativePath,line,column]=location,snapshot=await getLiveOverride(target,bridge,kind);
+    if(target!==state.liveTarget||bridge!==state.livePreviewBridge)throw new Error('Selection changed. Select the element again.');
+    if(typeof snapshot.original!=='string'||typeof snapshot.value!=='string')throw new Error('The current application value cannot be saved as text.');
+    const expected=snapshot.original,nextValue=snapshot.value;let plan,changeId;
+    if(location.length===5&&location[4]==='js-template'&&kind==='text'){
+      plan=await planGeneratedExpression({relativePath,line,column,baselineFingerprint:location[3],expected,nextValue,locale:target.locale});changeId='generated-expression';
+    }else{
+      if(location.length!==3)throw new Error('This value has no supported JSX source location.');
+      const inspection=await roundTripInspectSource(relativePath,'react');
+      if(target!==state.liveTarget||bridge!==state.livePreviewBridge)throw new Error('Selection changed. Select the element again.');
+      const nodes=(inspection.nodes||[]).filter(n=>n.line===line&&n.column===column);
+      if(nodes.length!==1)throw new Error('Source location is no longer unique. Reimport the project.');
+      const mapping=(state.project.workspace?.roundTrip?.mappings||[]).find(m=>m.relativeFilePath===relativePath&&m.symbolPath===nodes[0].symbolPath);
+      if(!mapping||mapping.sourceFingerprint!==inspection.fingerprint)throw new Error('The source mapping is missing or stale. Reimport the project.');
+      plan=await planRuntimeExpression({relativePath,line,column,baselineFingerprint:mapping.sourceFingerprint,kind,expected,nextValue,locale:target.locale});changeId='runtime-expression';
+    }
+    const review=await openRoundTripReviewDialog({plan,title:'Save runtime presentation edit',onApply:async p=>roundTripApplySource({relativePath:p.relativePath,baselineFingerprint:p.baselineFingerprint,nextSource:p.nextSource,backend:p.backend}),onReplan:async(base,ids)=>ids.includes(changeId)?{ok:true,plan:base}:{ok:false}});
+    if(review?.action==='apply'){state.liveTarget=null;state.liveMapped=false;updateLiveSelection();notifyUser('success','Saved to source. Reload the preview before further mapped edits.');}
+  }catch(error){uiAlert(`Cannot save runtime edit: ${error.message}`,'warn')}
+}
 async function editLiveLiteral(kind){
   const value=state.liveTarget?.[kind];if(!value)return notifyUser('warn','Select an element with a displayed value first.');
   try{
@@ -611,7 +659,7 @@ function bindStaticEvents(){
   $('#new-btn').onclick=()=>executeCommand('project.new');$('#save-btn').onclick=sourceAwareSave;$('#open-btn').onclick=()=>$('#file-open').click();$('#file-open').onchange=async e=>{const f=e.target.files?.[0];if(f)try{loadProjectObject(JSON.parse(await f.text()));rememberRecentProject()}catch(err){uiAlert(`Open failed: ${err.message}`,'error')}e.target.value=''};
   $('#undo-btn').onclick=undoProject;$('#redo-btn').onclick=redoProject;$('#copy-btn').onclick=copySelected;$('#cut-btn').onclick=cutSelected;$('#paste-btn').onclick=pasteSelected;$('#duplicate-btn').onclick=duplicateSelected;$('#delete-btn').onclick=deleteSelected;
   $('#wrap-row-btn').onclick=()=>wrapSelected('row');$('#wrap-col-btn').onclick=()=>wrapSelected('column');$('#move-up-btn').onclick=()=>moveSibling(-1);$('#move-down-btn').onclick=()=>moveSibling(1);$('#align-left-btn').onclick=()=>alignSelection('left');$('#align-hcenter-btn').onclick=()=>alignSelection('hcenter');$('#align-right-btn').onclick=()=>alignSelection('right');$('#align-top-btn').onclick=()=>alignSelection('top');$('#align-vcenter-btn').onclick=()=>alignSelection('vcenter');$('#align-bottom-btn').onclick=()=>alignSelection('bottom');$('#dist-h-btn').onclick=()=>distributeSelection('h');$('#dist-v-btn').onclick=()=>distributeSelection('v');
-  $('#export-btn').onclick=()=>executeCommand('project.exportAstro');$('#import-project-btn').onclick=importExistingProject;$('#workspace-btn').onclick=openWorkspaceDialog;$('#live-preview-btn').onclick=async()=>{try{if(state.livePreviewUrl){setMode('design')}else{const r=await startPreview();state.livePreviewOwned=true;try{const bridge=await connectPreview(r.url);state.livePreviewBridge={origin:new URL(bridge.url).origin,token:bridge.token};state.liveSelecting=false;state.liveMapped=false;state.liveTarget=null;updateLiveSelection();state.livePreviewUrl=r.url;$('#live-preview-frame').src=bridge.url;setMode('live')}catch(error){await stopPreview();state.livePreviewOwned=false;throw error}}}catch(e){uiAlert(`Live preview failed: ${e.message}`,'error')}};$('#live-connect-btn').onclick=connectRunningPreview;$('#live-select-btn').onclick=()=>{if(!state.livePreviewBridge)return notifyUser('warn','Import a live workspace and connect its running preview to select elements.');state.liveSelecting=!state.liveSelecting;updateLiveSelection()};$('#live-text-btn').onclick=()=>editLiveLiteral('text');$('#live-tooltip-btn').onclick=()=>editLiveLiteral('tooltip');$('#live-review-btn').onclick=async()=>{try{await window.AstroUIDesignerRoundTrip.reviewSelected()}catch(error){uiAlert(`Cannot review edit: ${error.message}`,'warn')}};$('#live-open-external').onclick=()=>{if(state.livePreviewUrl){window.open(state.livePreviewUrl,'_blank','noopener,noreferrer')}else uiAlert('Start Live Preview first (Tools → Live Preview).','warn')};
+  $('#export-btn').onclick=()=>executeCommand('project.exportAstro');$('#import-project-btn').onclick=importExistingProject;$('#workspace-btn').onclick=openWorkspaceDialog;$('#live-preview-btn').onclick=async()=>{try{if(state.livePreviewUrl){setMode('design')}else{const r=await startPreview();state.livePreviewOwned=true;try{const bridge=await connectPreview(r.url);state.livePreviewBridge={origin:new URL(bridge.url).origin,token:bridge.token};state.liveSelecting=false;state.liveMapped=false;state.liveTarget=null;updateLiveSelection();state.livePreviewUrl=r.url;$('#live-preview-frame').src=bridge.url;setMode('live')}catch(error){await stopPreview();state.livePreviewOwned=false;throw error}}}catch(e){uiAlert(`Live preview failed: ${e.message}`,'error')}};$('#live-connect-btn').onclick=connectRunningPreview;$('#live-select-btn').onclick=()=>{if(!state.livePreviewBridge)return notifyUser('warn','Import a live workspace and connect its running preview to select elements.');state.liveSelecting=!state.liveSelecting;updateLiveSelection()};$('#live-runtime-text-btn').onclick=()=>editLiveRuntime('text');$('#live-runtime-tooltip-btn').onclick=()=>editLiveRuntime('tooltip');$('#live-runtime-reset-btn').onclick=resetLiveRuntime;$('#live-runtime-save-text-btn').onclick=()=>saveLiveRuntime('text');$('#live-runtime-save-tooltip-btn').onclick=()=>saveLiveRuntime('tooltip');$('#live-text-btn').onclick=()=>editLiveLiteral('text');$('#live-tooltip-btn').onclick=()=>editLiveLiteral('tooltip');$('#live-review-btn').onclick=async()=>{try{await window.AstroUIDesignerRoundTrip.reviewSelected()}catch(error){uiAlert(`Cannot review edit: ${error.message}`,'warn')}};$('#live-open-external').onclick=()=>{if(state.livePreviewUrl){window.open(state.livePreviewUrl,'_blank','noopener,noreferrer')}else uiAlert('Start Live Preview first (Tools → Live Preview).','warn')};
   $('#dock-layout-btn').onclick=e=>showDockLayoutMenu(e);$('#panel-navigator-btn').onclick=panelNavigator;$('#focus-mode-btn').onclick=toggleFocusMode;$('#guided-mode-btn')?.addEventListener('click',toggleGuidedMode);$('#next-step-btn')?.addEventListener('click',runNextWorkflowStep);$('#roundtrip-btn').onclick=()=>window.AstroUIDesignerRoundTrip?.openStudio?.()||openBottomTab('roundtrip');$('#live-roundtrip-btn')?.addEventListener('click',()=>openLiveRoundtripDialog({api:window.AstroUIDesignerRoundTrip}));$('#command-btn').onclick=commandPalette;
   $('#source-file-select').onchange=e=>openSourceFile(e.target.value,state.mode);$('#source-reload-btn').onclick=()=>state.sourceFile&&openSourceFile(state.sourceFile,state.mode);$('#source-refresh-design-btn')?.addEventListener('click',async()=>{try{await applySourceBuffer();await window.AstroUIDesignerRoundTrip?.syncNow?.('source-to-design');renderAll();log('Refreshed the visual model from source')}catch(error){uiAlert(`Source refresh failed: ${error.message}`,'error')}});$('#source-apply-btn').onclick=()=>applySourceBuffer();$('#source-sync-btn').onclick=()=>{if(!state.sourceFile)return;const n=selected(),patched=patchAstroNodeByUiId($('#source-editor').value,n.id,{text:n.props?.text,attributes:{class:n.meta?.className||null,id:n.meta?.domId||null}});if(patched.changed){$('#source-editor').value=patched.source;applySourceBuffer()}else uiAlert('No data-ui-id mapping found for the selection in this source file.','warn')};
   bindMenubar();$$('[data-run-command]').forEach(b=>b.addEventListener('click',()=>{b.closest('details.toolbar-menu')?.removeAttribute('open');executeCommand(b.dataset.runCommand)}));

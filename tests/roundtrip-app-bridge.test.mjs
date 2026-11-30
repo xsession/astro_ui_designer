@@ -50,6 +50,22 @@ if((await parserAvailability()).typescript){
   assert.equal(button.props.text,'Open');
   assert.equal(button.meta.title,'Open');
   assert.match(reactProject.workspace.roundTrip.mappings.find(mapping=>mapping.nodeId===button.id).symbolPath,/^jsx@/);
+  // Self-healing re-anchor: an external source edit must sync to the canvas without a manual reimport.
+  const appFile=files.find(f=>f.filename==='src/App.tsx');
+  const mapBefore=reactProject.workspace.roundTrip.mappings.find(mapping=>mapping.nodeId===button.id);
+  const spBefore=mapBefore.symbolPath;
+  appFile.content='export default function App(){return <main><div>Injected</div><button title="Open">Renamed</button></main>}';
+  const healed=await reactApi.refreshWorkspaceNow();
+  assert.equal(healed.ok,true);
+  assert.ok(healed.updatedNodeIds.includes(button.id));
+  assert.equal(allNodes(reactProject.pages[0].root).find(node=>node.id===button.id).props.text,'Renamed');
+  const mapAfter=reactProject.workspace.roundTrip.mappings.find(mapping=>mapping.nodeId===button.id);
+  assert.ok(mapAfter&&mapAfter.symbolPath!==spBefore,'stale JSX offset must be re-anchored');
+  // Deletion: removing the element from source drops its mapping but keeps the designer node.
+  appFile.content='export default function App(){return <main><div>Injected</div></main>}';
+  await reactApi.refreshWorkspaceNow();
+  assert.ok(!reactProject.workspace.roundTrip.mappings.some(mapping=>mapping.nodeId===button.id),'deleted element must lose its mapping');
+  assert.ok(allNodes(reactProject.pages[0].root).some(node=>node.id===button.id),'designer node is preserved as an unmapped design element');
   await reactApi.dispose();
   delete globalThis.window;
 }

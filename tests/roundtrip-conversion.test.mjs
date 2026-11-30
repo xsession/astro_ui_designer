@@ -8,3 +8,17 @@ const [first, second] = converted.pages[0].root.children;
 const mappings = converted.workspace.roundTrip.mappings;
 assert.equal(mappings.find(m => m.nodeId === first.id).selectorPath, '.first');
 assert.equal(mappings.find(m => m.nodeId === second.id).selectorPath, '.second');
+
+// Tkinter's default designer styles are not source edits, but user changes are.
+const {parseTkinterNeutral}=await import('../standalone/js/roundtrip-neutral-ir.js');
+const {changesFromDesignAgainstInspection}=await import('../standalone/js/roundtrip-engine.js');
+const tkSource=`import tkinter as tk\nroot = tk.Tk()\ncount = tk.IntVar(value=0)\nheading = tk.Label(root, text='Ready')\n`;
+const tkDoc=parseTkinterNeutral(tkSource,{filename:'main.py'});
+const tkProject=neutralToDesignerProject(tkDoc,{sourceFiles:[{filename:'main.py',content:tkSource}]});
+const tkHeading=tkProject.pages[0].root.children.find(n=>n.meta?.sourceSymbol==='heading');
+assert.ok(tkHeading);assert.ok(!tkProject.pages[0].root.children.some(n=>n.meta?.sourceSymbol==='count'));
+const tkInspection={nodes:[{symbolPath:'heading',text:'Ready',style:{}}]};
+tkHeading.props.text='Updated';
+assert.deepEqual(changesFromDesignAgainstInspection(tkProject,tkHeading.id,tkInspection).map(x=>x.domain),['text']);
+tkHeading.style.base.color='#123456';
+assert.ok(changesFromDesignAgainstInspection(tkProject,tkHeading.id,tkInspection).some(x=>x.property==='color'));

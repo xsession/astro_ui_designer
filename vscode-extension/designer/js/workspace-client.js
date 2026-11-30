@@ -19,6 +19,8 @@ export async function gitStage(relativePath=''){return api('git/stage',{relative
 export async function gitCommit(message){return api('git/commit',{message});}
 export async function startPreview(){return api('preview/start',{});}
 export async function findPreviewLiterals(files,value){return api('preview/literals',{files,value});}
+export async function planGeneratedExpression(data){return api('preview/generated-plan',data);}
+export async function planRuntimeExpression(data){return api('preview/runtime-plan',data);}
 export async function planPreviewLiteral(candidate,value,nextValue){return api('preview/literal-plan',{candidate,value,nextValue});}
 export async function connectPreview(url){return api('preview/connect',{url});}
 export async function disconnectPreview(){return api('preview/disconnect',{});}

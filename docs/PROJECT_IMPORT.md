@@ -79,3 +79,34 @@ Project-folder import does not immediately rewrite source. Design-to-source chan
 Import the project as a live workspace, start its development server, and choose **Tools → Connect running preview…**. In the preview toolbar, choose **Select element**, then click a rendered element. The Properties inspector selects the matching imported source element. Change an editable property and choose **Review source edit** to inspect and apply the patch; the development server can then refresh the running preview. Turn selection off to interact with menus and dialogs normally.
 
 Selection currently recognizes React development builds that include JSX source locations (such as Vite's development transform). Install the optional TypeScript dependency for this feature. For a value supplied through a component prop or menu/dialog data, select the rendered element and choose **Edit displayed text** or **Edit tooltip**. The designer searches supported string literals and presents matching file locations; choose the intended location and review the diff before applying. Text matches are not proof of a data-flow connection, and a shared literal can affect multiple components. Reopen a menu or dialog if it retains an earlier value after hot reload. Computed values, translations, and data supplied at runtime may have no editable source literal. If the source has changed since import, reimport it before using mapped node edits. Production builds and elements without source locations cannot be mapped by this method.
+
+
+### Computed values, translations, and runtime data
+
+The displayed-value search also finds string literals in conditional branches, fallback expressions, and JSON translation catalogs. Select the intended candidate and inspect the source diff; a text match alone does not establish which value produced the rendered output. Computed or interpolated output may not match any literal.
+
+For those values, select an element and use **Preview text** or **Preview tooltip** to try a temporary visual value. **Reset preview values** restores the latest value supplied by the application. These controls do not write source, change the application's state, or persist between preview sessions; the override is removed if its particular DOM element is replaced. Text overrides require an element with one text node so child controls and React-owned structure remain intact.
+
+
+### Save a runtime presentation edit
+
+After trying **Preview text** or **Preview tooltip**, choose **Save preview text** or **Save preview tooltip** and review the JSX diff. For a selected React element containing one dynamic text expression, or a dynamic `title` expression, the saved edit preserves the original expression and substitutes the previewed text when the expression produces the observed value. If the document declares a language, the substitution is restricted to that language. The application’s state and data are unchanged; other values pass through. The source change also affects other instances of the same expression when their value and language match.
+
+The designer checks the imported source fingerprint and refuses ambiguous, stale, static, or mixed-child JSX rather than replacing arbitrary code. Reimport after applying a source change. Translation catalogs remain editable through **Edit displayed text**; a runtime presentation edit is useful for translated or computed output that cannot be matched to a catalog literal.
+
+
+### Plain HTML previews
+
+Running HTML/JavaScript previews can be selected and temporarily edited even when they do not expose React source locations. **Edit displayed text** searches for matching text-only HTML elements, and **Edit tooltip** searches quoted HTML title attributes; choose the intended source location and review the patch before applying. Script- or data-generated content without a matching literal remains preview-only.
+
+
+### Generated HTML in JavaScript
+
+For JavaScript served unchanged from the opened workspace, the preview can track a single interpolated value inside a text-only element in an `innerHTML` template. Select the generated text, use **Preview text**, then **Save preview text** to review and save a guarded expression edit. The expression still runs, and the substitution applies only to the observed value and document language; matching instances may also change. The replacement is HTML-escaped.
+
+Static text and quoted titles inside eligible JavaScript HTML templates are also available through **Edit displayed text** and **Edit tooltip**. The designer rejects stale source, ambiguous expressions, and JavaScript recognized as generated from a TypeScript source. Templates built through other APIs, mixed child markup, and values without a traceable expression remain preview-only or require a direct source edit.
+
+
+### Tkinter projects
+
+Tkinter source can be imported into an approximate canvas representation. Literal widget text edits can be reviewed and written back to Python source. Run or restart the Tkinter application to verify the result: the browser canvas does not embed a running native Tk window, and native callbacks, menus, dialogs, variable bindings, and complex geometry are not reproduced by the imported canvas.
