@@ -81,6 +81,9 @@ assert.match(app, /state\.mode==='live'&&next!=='live'&&state\.livePreviewUrl\)\
 
 // Version: one source of truth.
 const version = read('VERSION').trim();
+assert.equal(JSON.parse(read('package.json')).version, version, 'package version matches VERSION');
+assert.equal(JSON.parse(read('vscode-extension/package.json')).version, version, 'extension version matches VERSION');
+assert.ok(read('vscode-extension/designer/js/app.js').includes(`function appVersion(){return '${version}'}`), 'extension runtime version matches VERSION');
 assert.match(app, new RegExp(`function appVersion\\(\\)\\{return '${version.replace(/\./g, '\\.')}'\\}`), 'runtime version matches VERSION');
 assert.doesNotMatch(app, /2\.24\.0-penpot-live-loop/);
 

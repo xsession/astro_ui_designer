@@ -89,7 +89,7 @@ Generated from the packaged test directory.
 | `tests/tooltips-app-integration.test.mjs` | 16 |
 | `tests/tooltips.test.mjs` | 51 |
 | `tests/ui-density.test.mjs` | 31 |
-| `tests/ui-hardening.test.mjs` | 133 |
+| `tests/ui-hardening.test.mjs` | 136 |
 | `tests/ux-regression.test.mjs` | 83 |
 | `tests/v221-cdp-workflow.mjs` | 235 |
 | `tests/validator.test.mjs` | 12 |

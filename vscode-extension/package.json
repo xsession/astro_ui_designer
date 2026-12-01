@@ -1,7 +1,7 @@
 {
   "name": "astro-ui-designer-vscode",
-  "displayName": "Astro UI Designer 2.24.0",
-  "version": "2.24.0",
+  "displayName": "Astro UI Designer 1.0.0",
+  "version": "1.0.0",
   "publisher": "xsession",
   "engines": {
     "vscode": "^1.90.0"
