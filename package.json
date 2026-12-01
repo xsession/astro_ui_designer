@@ -28,7 +28,11 @@
     "test:advanced": "node tests/manual-canvas-interaction.test.mjs && node tests/advanced-manual-edit.test.mjs && node tests/canvas-layout-interaction.test.mjs && node tests/penpot-live-loop.test.mjs",
     "test:simulation": "node tests/simulation.test.mjs && node tests/simulation-ui.test.mjs",
     "generate:mprog": "node scripts/generate-mprog-example.mjs",
-    "test:mprog": "node tests/mprog-design-reference.test.mjs"
+    "test:mprog": "node tests/mprog-design-reference.test.mjs",
+    "desktop": "electron .",
+    "desktop:smoke": "electron . --smoke-test",
+    "desktop:pack": "electron-builder --dir --publish never",
+    "desktop:dist": "electron-builder --publish never"
   },
   "optionalDependencies": {
     "@astrojs/compiler-rs": "latest",
@@ -39,5 +43,10 @@
     "typescript": "latest",
     "tree-sitter": "latest",
     "tree-sitter-c": "latest"
+  },
+  "main": "electron/main.cjs",
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.15.3"
   }
 }

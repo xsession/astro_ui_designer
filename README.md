@@ -82,6 +82,14 @@ npm start
 
 The standalone host defaults to `http://127.0.0.1:8766`.
 
+To run the Electron desktop app after installing dependencies:
+
+```bash
+npm run desktop
+```
+
+`npm run desktop:pack` creates an unpacked app in `release/`, and `npm run desktop:dist` builds installers for the current platform. The desktop app starts its own local designer host on port 18766 and stops it when the app closes. Set `ASTRO_UI_DESIGNER_DESKTOP_PORT` to a different fixed port if needed; keep it consistent to retain the desktop app’s local browser storage. Python with Tkinter is still needed for Tkinter previews.
+
 ## Test
 
 ```bash
@@ -101,6 +109,10 @@ npm run test:vscode
 npm run test:hermes
 npm run test:mprog
 ```
+
+GitHub Actions runs the full suite on Linux with a virtual display and runs round-trip, VS Code, and browser checks on Windows and macOS. Successful Linux runs upload the VS Code extension package; desktop jobs upload unsigned Linux, Windows, and macOS packages as workflow artifacts. The workflow can also be started manually from the Actions tab.
+
+Use **Sync → Learn a Framework…** to derive a reusable static Python GUI importer from workspace examples. Learned plugins can be exported as JSON; see [project import](docs/PROJECT_IMPORT.md#learn-a-python-gui-framework) for supported patterns and limitations.
 
 ## Upstream baseline
 

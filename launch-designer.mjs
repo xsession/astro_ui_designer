@@ -15,9 +15,9 @@ import { startPreviewProxy } from './vscode-extension/lib/preview-proxy.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.join(here,'standalone');
-const port=Number(process.env.ASTRO_UI_DESIGNER_PORT||8766);
+let port=Number(process.env.ASTRO_UI_DESIGNER_PORT||8766);
 const host=process.env.ASTRO_UI_DESIGNER_HOST||'127.0.0.1';
-const url=`http://${host}:${port}`;
+let url=`http://${host}:${port}`;
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon'};
 // Local API protection: only this page (same origin, per-launch token) may call /api/*.
 const apiToken=process.env.ASTRO_UI_DESIGNER_TOKEN||crypto.randomBytes(24).toString('hex');
@@ -113,5 +113,8 @@ const server=http.createServer(async(req,res)=>{
 });
 
 function openWindow(){if(process.argv.includes('--no-browser'))return;try{if(process.platform==='win32'){spawn('cmd',['/c','start','',url],{detached:true,stdio:'ignore'}).unref();return}if(process.platform==='darwin'){spawn('open',[url],{detached:true,stdio:'ignore'}).unref();return}for(const cmd of ['chromium','chromium-browser','google-chrome','google-chrome-stable'])if(commandExists(cmd)){spawn(cmd,[`--app=${url}`,'--new-window'],{detached:true,stdio:'ignore'}).unref();return}if(commandExists('xdg-open'))spawn('xdg-open',[url],{detached:true,stdio:'ignore'}).unref();}catch(e){console.warn(`Could not open browser automatically: ${e.message}`)}}
-server.listen(port,host,()=>{const version=(()=>{try{return fs.readFileSync(path.join(here,'VERSION'),'utf8').trim()}catch{return'dev'}})();console.log(`Universal UI Designer ${version} is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
-for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{stopPreview();previewProxy?.stop();tkPreview?.stop();roundTripRuntime.dispose();server.close(()=>process.exit(0))});
+server.listen(port,host,()=>{port=server.address().port;url=`http://${host}:${port}`;allowedHosts.clear();for(const name of [`127.0.0.1:${port}`,`localhost:${port}`,`[::1]:${port}`,`${host}:${port}`])allowedHosts.add(name);if(process.env.AUD_ELECTRON_PARENT_PIPE==='1')console.log(`AUD_DESIGNER_READY:${url}`);const version=(()=>{try{return fs.readFileSync(path.join(here,'VERSION'),'utf8').trim()}catch{return'dev'}})();console.log(`Universal UI Designer ${version} is running at ${url}`);console.log('Local workspace API enabled. Press Ctrl+C to stop.');openWindow()});
+let shuttingDown=false;
+function shutdown(){if(shuttingDown)return;shuttingDown=true;stopPreview();previewProxy?.stop();tkPreview?.stop();roundTripRuntime.dispose();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),5000).unref()}
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,shutdown);
+if(process.env.AUD_ELECTRON_PARENT_PIPE==='1'){process.stdin.resume();process.stdin.on('end',shutdown)}

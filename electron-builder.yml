@@ -1,0 +1,33 @@
+appId: com.astrouidesigner.desktop
+productName: Astro UI Designer
+asar: false
+npmRebuild: false
+directories:
+  output: release
+files:
+  - package.json
+  - VERSION
+  - electron/**
+  - launch-designer.mjs
+  - workspace-tools.mjs
+  - roundtrip-node.mjs
+  - standalone/**
+  - vscode-extension/lib/**
+  - '!**/__pycache__/**'
+  - '!**/*.pyc'
+linux:
+  executableName: astro-ui-designer
+  category: Development
+  maintainer: Astro UI Designer contributors
+  target:
+    - AppImage
+    - deb
+deb:
+  compression: gz
+win:
+  target:
+    - nsis
+mac:
+  target:
+    - dmg
+    - zip

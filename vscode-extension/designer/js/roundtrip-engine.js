@@ -1,3 +1,4 @@
+import { getRoundTripAdapter } from './roundtrip-adapter-sdk.js';
 import { patchQmlSource } from './qml-io.js';
 /**
  * Source round-trip workspace primitives for Astro UI Designer.
@@ -255,7 +256,7 @@ export function ensureRoundTripProject(project){
   const rt=project.workspace.roundTrip??={};
   rt.version=2;
   rt.syncMode=ROUNDTRIP_SYNC_MODES.includes(rt.syncMode)?rt.syncMode:'bidirectional-reviewed';
-  rt.backend=getRoundTripBackend(rt.backend)?rt.backend:'astro';
+  rt.backend=(getRoundTripBackend(rt.backend)||getRoundTripAdapter(rt.backend)||/^learned\.[a-z0-9][a-z0-9-]{0,62}$/.test(String(rt.backend||'')))?rt.backend:'astro';
   rt.sourceDirtyFiles=Array.isArray(rt.sourceDirtyFiles)?[...new Set(rt.sourceDirtyFiles.map(normalizeSourcePath))]:[];
   rt.designDirty=Boolean(rt.designDirty);
   rt.mappings=Array.isArray(rt.mappings)?rt.mappings:[];

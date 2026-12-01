@@ -116,6 +116,26 @@ def widget_snapshot(widget, depth=0):
             item['value'] = str(widget.get())
         if kind == 'Text':
             item['value'] = widget.get('1.0', 'end-1c')
+        if kind in ('Scale', 'TScale'):
+            item['value'] = str(widget.get())
+            item['from'] = float(widget.cget('from'))
+            item['to'] = float(widget.cget('to'))
+        if kind == 'Listbox':
+            item['options'] = list(widget.get(0, 'end'))[:1000]
+            item['selected'] = list(widget.curselection())
+        if kind == 'Canvas':
+            item['width'] = max(widget.winfo_width(), widget.winfo_reqwidth())
+            item['height'] = max(widget.winfo_height(), widget.winfo_reqheight())
+            item['drawing'] = []
+            for shape in widget.find_all()[:2000]:
+                shape_type = widget.type(shape)
+                if shape_type not in ('rectangle', 'oval', 'line', 'polygon', 'text'):
+                    continue
+                entry = {'id': shape, 'kind': shape_type, 'coords': widget.coords(shape)}
+                for option in ('fill', 'outline', 'width', 'text'):
+                    try: entry[option] = widget.itemcget(shape, option)
+                    except tk.TclError: pass
+                item['drawing'].append(entry)
         if kind in ('TCombobox', 'Combobox'):
             item['options'] = list(widget.cget('values'))
         if kind in ('Menubutton', 'TMenubutton'):
@@ -180,6 +200,36 @@ def operate(data):
             widget.delete('1.0', 'end'); widget.insert('1.0', text); widget.event_generate('<<Modified>>')
         else:
             raise ValueError('This widget is not editable.')
+    elif action == 'scale':
+        if widget.winfo_class() not in ('Scale', 'TScale'):
+            raise ValueError('Not a scale.')
+        widget.set(float(data.get('value')))
+    elif action == 'list-select':
+        if not isinstance(widget, tk.Listbox):
+            raise ValueError('Not a listbox.')
+        index = int(data.get('index'))
+        if index < 0 or index >= widget.size():
+            raise ValueError('Invalid list index.')
+        widget.selection_clear(0, 'end')
+        widget.selection_set(index)
+        widget.activate(index)
+        widget.event_generate('<<ListboxSelect>>')
+    elif action == 'canvas-click':
+        if not isinstance(widget, tk.Canvas):
+            raise ValueError('Not a canvas.')
+        x, y = int(data.get('x')), int(data.get('y'))
+        widget.event_generate('<ButtonPress-1>', x=x, y=y)
+        widget.event_generate('<ButtonRelease-1>', x=x, y=y)
+    elif action == 'canvas-item':
+        if not isinstance(widget, tk.Canvas) or symbols.get(str(widget)) != str(data.get('symbol', '')) or not data.get('symbol'):
+            raise ValueError('The selected canvas no longer has the same source identity.')
+        shape = int(data.get('item'))
+        if shape not in widget.find_all():
+            raise ValueError('Canvas item no longer exists.')
+        option = data.get('option')
+        if option not in ('text', 'fill', 'outline', 'width'):
+            raise ValueError('Unsupported canvas item option.')
+        widget.itemconfigure(shape, **{option: str(data.get('value', ''))[:10000]})
     elif action == 'set-text':
         expected = str(data.get('symbol', ''))
         if not expected or symbols.get(str(widget)) != expected:

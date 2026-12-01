@@ -65,7 +65,7 @@ Snapshot mode supports visual editing and cross-framework generation. Direct sou
 
 ## Adapter detection
 
-Detection is supplied by the unified round-trip adapter SDK. Current built-in targets include Astro, React, Vanilla JS/TS, Vue, Svelte, Tkinter, NiceGUI, LVGL, pwtk and Qt Quick/QML.
+Detection is supplied by the unified round-trip adapter SDK. Current built-in targets include Astro, React, Vanilla JS/TS, Vue, Svelte, Tkinter, NiceGUI, LVGL, pwtk and Qt Quick/QML. Qt Widgets applications written with PyQt or PySide are not currently supported by the Qt Quick/QML adapter.
 
 The import review always exposes an adapter override so a project with mixed technologies can be opened with the intended UI backend.
 
@@ -113,4 +113,10 @@ Import a Tkinter workspace, then choose **Tools → Live Preview**. The designer
 
 Use **Select element** to select a uniquely mapped widget. Changing its text in Properties updates the running widget immediately; **Review source edit** shows and applies a supported literal change to Python. Undo and redo update the running widget too. The temporary live edit is independent of source until the review is applied.
 
-The preview requires Python with Tkinter and a graphical display. It reconstructs common widgets and basic pack/grid layout rather than streaming pixels, so custom drawing, complex geometry, native-only widgets, arbitrary event bindings, and widgets without unique source symbols may not be represented or editable. Variable-controlled text must be changed through its bound input rather than overwritten as literal text. Launching the preview runs the project's Python code.
+The preview requires Python with Tkinter and a graphical display. It reconstructs common widgets and basic pack/grid layout rather than streaming pixels. Tk Canvas rectangles, ovals, lines, polygons, and text are displayed, and clicks are sent to the running application. In selection mode, select a canvas item to edit its fill or text in the running process; these item changes are temporary and do not modify source. Scales and listboxes can also be operated. Canvas images, embedded windows, complex geometry, other native-only widgets, arbitrary event bindings, and widgets without unique source symbols may not be represented or editable. Variable-controlled text must be changed through its bound input rather than overwritten as literal text. Launching the preview runs the project's Python code.
+
+### Learn a Python GUI framework
+
+Open a workspace containing example Python GUI source files, then choose **Sync → Learn a Framework…**. Enter the framework's import module (for example `pyqtgraph` or `PyQt5`) and choose **Analyze workspace**. Review the observed classes and methods, then choose **Save plugin**. The resulting adapter is available in project import and is restored when the designer is reopened on the same origin. Use the plugin panel to download a JSON copy, import one on another installation, or remove a saved plugin.
+
+The learner observes at most 200 Python files and records assigned widget constructors, simple parent relationships, observed `add…` methods and literal text. It does not execute the examples or generate executable plugin code. It currently supports Python only, and the canvas is a static approximation: dynamic components, complex layouts, graphics, callbacks, live preview, and source write-back require a purpose-built adapter. Reimport the project after source changes. Plugins are stored in the browser or desktop app's local storage; use JSON export to move them between installations or origins.
