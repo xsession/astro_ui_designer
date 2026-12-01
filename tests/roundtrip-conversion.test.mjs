@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseMarkupNeutral } from '../standalone/js/roundtrip-neutral-ir.js';
+import { parseMarkupNeutral, createNeutralNode, createNeutralDocument } from '../standalone/js/roundtrip-neutral-ir.js';
 import { neutralToDesignerProject,designerProjectToNeutral } from '../standalone/js/roundtrip-conversion.js';
 const doc=parseMarkupNeutral('<section data-ui-id="s"><h1>Hello</h1><button>Go</button></section>',{backend:'react',filename:'App.tsx'});const project=neutralToDesignerProject(doc,{name:'Imported',sourceFiles:[{filename:'App.tsx',content:'<section data-ui-id="s"><h1>Hello</h1></section>'}]});assert.equal(project.pages.length,1);assert.ok(project.pages[0].root.children.length);assert.equal(project.workspace.roundTrip.backend,'react');const back=designerProjectToNeutral(project);assert.ok(back.root.children.length);console.log('roundtrip-conversion.test.mjs passed');
 const duplicate = parseMarkupNeutral('<button class="first">One</button><button class="second">Two</button>', { backend:'react', filename:'App.tsx' });
@@ -22,3 +22,18 @@ tkHeading.props.text='Updated';
 assert.deepEqual(changesFromDesignAgainstInspection(tkProject,tkHeading.id,tkInspection).map(x=>x.domain),['text']);
 tkHeading.style.base.color='#123456';
 assert.ok(changesFromDesignAgainstInspection(tkProject,tkHeading.id,tkInspection).some(x=>x.property==='color'));
+
+// Expressions are unknown at import time; never render them as object strings
+// or treat them as truthy disabled flags.
+const reactDoc=createNeutralDocument({backend:'react',filename:'App.tsx',root:createNeutralNode({type:'root',children:[
+  {type:'input',tag:'input',attrs:{value:{expression:'state.value'},placeholder:{expression:'hint'},disabled:{expression:'busy'}},source:{backend:'react',filename:'App.tsx',symbolPath:'jsx@1'}},
+  {type:'button',tag:'button',text:'Open',attrs:{disabled:false},source:{backend:'react',filename:'App.tsx',symbolPath:'jsx@2'}},
+  {type:'container',tag:'div',attrs:{className:'ux-view-popover'},source:{backend:'react',filename:'App.tsx',symbolPath:'jsx@3',conditional:true}},
+  {type:'container',tag:'div',attrs:{className:'ux-view-popover'},source:{backend:'react',filename:'App.tsx',symbolPath:'jsx@4',conditional:false}},
+  {type:'heading',tag:'h2',name:'h2',source:{backend:'react',filename:'App.tsx',symbolPath:'jsx@5'}},
+]})});
+const reactNodes=neutralToDesignerProject(reactDoc).pages[0].root.children;
+assert.equal(reactNodes[0].props.value,'');assert.equal(reactNodes[0].props.placeholder,'');assert.equal(reactNodes[0].props.disabled,false);
+assert.equal(reactNodes[0].meta.sourceTag,'input');assert.equal(reactNodes[1].props.disabled,false);
+assert.equal(reactNodes[2].meta.hidden,true);assert.equal(reactNodes[3].meta.hidden,false);
+assert.equal(reactNodes[4].props.text,'','unknown dynamic heading text is not replaced with its tag name');

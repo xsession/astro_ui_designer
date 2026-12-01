@@ -28,6 +28,13 @@ export default function App({items}:{items:Item[]}) {
   assert.equal(route.tree[0].children[0].tag,'Dialog');
   assert.equal(route.tree[0].children[0].children[0].text,'Close');
   assert.ok(!route.nodes.some(node=>node.tag==='Other'));
+  const conditional=await inspectSourceAst({backend:'react',source:'const App=()=> <div className={`ux-app${open ? " active" : ""}`}><span>Review &amp; commit</span>{open && <><div className="view-popover">Menu</div><button className="context-backdrop"/></>}</div>;',relativePath:'src/App.tsx'});
+  assert.equal(conditional.tree[0].attributes.className,'ux-app');
+  assert.equal(conditional.tree[0].children[0].text,'Review & commit');
+  assert.equal(conditional.tree[0].children[1].conditional,true,'JSX inside a conditional fragment must stay conditional');
+  assert.equal(conditional.tree[0].children[2].conditional,true);
+  const unsafe=await inspectSourceAst({backend:'react',source:'const App=()=> <div className={`prefix${suffix}`}/>;',relativePath:'src/App.tsx'});
+  assert.equal(typeof unsafe.tree[0].attributes.className,'object','a potentially concatenated class is not assumed to be static');
 }
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rt-watch-'));fs.mkdirSync(path.join(dir,'src'));fs.writeFileSync(path.join(dir,'src','a.astro'),'<div/>');const rt=createRoundTripNodeRuntime();let start=await rt.handle('roundtrip/watch/start',{},dir);fs.appendFileSync(path.join(dir,'src','a.astro'),'\n<span/>');await new Promise(r=>setTimeout(r,120));let poll=await rt.handle('roundtrip/watch/poll',{after:start.token},dir);assert.ok(poll.events.some(e=>e.relativePath==='src/a.astro'));const before=fs.readFileSync(path.join(dir,'src','a.astro'),'utf8');const fp=(await rt.handle('roundtrip/inspect',{backend:'astro',relativePath:'src/a.astro'},dir)).fingerprint;await rt.handle('roundtrip/apply',{relativePath:'src/a.astro',baselineFingerprint:fp,nextSource:before+'\n<!-- applied -->'},dir);assert.match(fs.readFileSync(path.join(dir,'src','a.astro'),'utf8'),/applied/);await assert.rejects(()=>rt.handle('roundtrip/apply',{relativePath:'src/a.astro',baselineFingerprint:fp,nextSource:'stale'},dir),/Stale source/);rt.dispose();fs.rmSync(dir,{recursive:true,force:true});
 // Forced polling fallback (maxInotify=0): hosts with exhausted inotify instances must still get events.

@@ -44,6 +44,7 @@ async function inspectAstro(source){
   }
   const fb=fallbackMarkup(source);fb.diagnostics.push(`Astro compiler unavailable or parse failed: ${errors.join(' | ')}`);return fb;
 }
+function decodeJsxText(value){return String(value).replace(/&(?:amp|lt|gt|quot|apos|nbsp|#39|#\d+|#x[0-9a-f]+);/gi,entity=>{const key=entity.slice(1,-1).toLowerCase(),named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0','#39':"'"};if(Object.hasOwn(named,key))return named[key];const number=key.startsWith('#x')?parseInt(key.slice(2),16):parseInt(key.slice(1),10);return Number.isInteger(number)&&number>=0&&number<=0x10ffff&&!(number>=0xd800&&number<=0xdfff)?String.fromCodePoint(number):entity})}
 async function inspectReact(source,filename){
   try {
     const ts=await requireTypeScriptCompiler();
@@ -52,22 +53,32 @@ async function inspectReact(source,filename){
     const errors=(sf.parseDiagnostics||[]).map(d=>ts.flattenDiagnosticMessageText(d.messageText,' '));
     if(errors.length)return {parser:'typescript',nodes:[],tree:[],styleRules:[],diagnostics:errors,astValidated:false,confidence:0};
     const nodes=[],tree=[];
+    const separated=value=>ts.isStringLiteral(value)||ts.isNoSubstitutionTemplateLiteral(value) ? !value.text || /^\s/.test(value.text) : ts.isConditionalExpression(value) ? separated(value.whenTrue)&&separated(value.whenFalse) : false;
     const attrValue=a=>{
       if(!a.initializer)return true;
       if(ts.isStringLiteral(a.initializer))return a.initializer.text;
-      if(ts.isJsxExpression(a.initializer)&&a.initializer.expression&&ts.isStringLiteral(a.initializer.expression))return a.initializer.expression.text;
+      if(ts.isJsxExpression(a.initializer)&&a.initializer.expression){
+        const expression=a.initializer.expression;
+        if(ts.isStringLiteral(expression)||ts.isNoSubstitutionTemplateLiteral(expression))return expression.text;
+        if(/^(?:class|className)$/.test(a.name.getText(sf))&&ts.isTemplateExpression(expression)){
+          let prefix=expression.head.text;
+          if(!/\s$/.test(prefix)&&!separated(expression.templateSpans[0].expression))prefix=prefix.replace(/\S+$/,'');
+          if(prefix.trim())return prefix.trim();
+        }
+      }
       return {expression:a.initializer.getText(sf)};
     };
+    const conditionalJsx=node=>{for(let p=node.parent;p&&!ts.isJsxElement(p);p=p.parent){if(ts.isConditionalExpression(p)||(ts.isBinaryExpression(p)&&p.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken))return true;}return false};
     function visit(n,parent){
       if(ts.isJsxElement(n)||ts.isJsxSelfClosingElement(n)){
         const opening=ts.isJsxElement(n)?n.openingElement:n,attributes={};
         for(const prop of opening.attributes.properties)if(ts.isJsxAttribute(prop))attributes[prop.name.getText(sf)]=attrValue(prop);
         const tag=opening.tagName.getText(sf),children=ts.isJsxElement(n)?n.children:[],start=n.getStart(sf);
-        const plain=children.filter(c=>ts.isJsxText(c)).map(c=>c.getText(sf)).join('').replace(/\s+/g,' ').trim();
+        const plain=decodeJsxText(children.filter(c=>ts.isJsxText(c)).map(c=>c.getText(sf)).join('').replace(/\s+/g,' ').trim());
         const lc=sf.getLineAndCharacterOfPosition(start),symbolPath=`jsx@${start}`;
         const item=compactNode({tag,attributes,text:plain||null,style:{},start,end:n.getEnd(),line:lc.line+1,column:lc.character+1,symbolPath,parser:'typescript',confidence:1});
         nodes.push(item);
-        const branch={...item,children:[]};parent.push(branch);
+        const branch={...item,conditional:conditionalJsx(n),children:[]};parent.push(branch);
         for(const prop of opening.attributes.properties){
           if(ts.isJsxAttribute(prop)&&prop.initializer&&!/^on[A-Z]/.test(prop.name.getText(sf))){
             ts.forEachChild(prop.initializer,child=>visit(child,branch.children));

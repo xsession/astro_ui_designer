@@ -35,7 +35,7 @@ function apiRequestProblem(req,{token=apiToken,hosts=allowedHosts}={}){
   return '';
 }
 const securityHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'};
-let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewProxy=null; let tkPreview=null;
+let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewUrl=''; let previewProxy=null; let tkPreview=null;
 const roundTripRuntime=createRoundTripNodeRuntime();
 
 function resolveStatic(raw){let pathname='/';try{pathname=decodeURIComponent(new URL(raw,url).pathname)}catch{}if(pathname==='/')pathname='/index.html';const fp=path.resolve(root,'.'+pathname);return fp.startsWith(path.resolve(root)+path.sep)||fp===path.resolve(root)?fp:null;}
@@ -46,7 +46,26 @@ function requireWorkspace(){if(!workspaceRoot)throw new Error('No workspace is o
 function commandExists(cmd){return spawnSync(process.platform==='win32'?'where':'which',[cmd],{stdio:'ignore'}).status===0}
 function packageManager(rootPath){if(fs.existsSync(path.join(rootPath,'pnpm-lock.yaml'))&&commandExists('pnpm'))return'pnpm';if(fs.existsSync(path.join(rootPath,'yarn.lock'))&&commandExists('yarn'))return'yarn';return'npm'}
 function previewCommand(rootPath){const pm=packageManager(rootPath);if(pm==='npm')return{cmd:'npm',args:['run','dev','--','--host','127.0.0.1','--port',String(previewPort)]};return{cmd:pm,args:['run','dev','--host','127.0.0.1','--port',String(previewPort)]};}
-function stopPreview(){if(previewProc){try{previewProc.kill('SIGTERM')}catch{}previewProc=null}}
+function stopPreview(){const proc=previewProc;previewProc=null;previewUrl='';if(proc){try{if(process.platform!=='win32'&&proc.pid)process.kill(-proc.pid,'SIGTERM');else proc.kill('SIGTERM')}catch{try{proc.kill('SIGTERM')}catch{}}}}
+function startManagedPreview(rootPath,requestedPort){
+  stopPreview();previewPort=requestedPort;const pc=previewCommand(rootPath);
+  const proc=spawn(pc.cmd,pc.args,{cwd:rootPath,env:{...process.env,NO_COLOR:'1'},detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});previewProc=proc;
+  return new Promise((resolve,reject)=>{
+    let output='',settled=false;
+    const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){if(previewProc===proc)stopPreview();reject(err)}else resolve(value)};
+    const timer=setTimeout(()=>finish(new Error('Preview did not report a local URL within 30 seconds. Start the server separately and use Connect running preview.')),30000);
+    const data=chunk=>{output=(output+String(chunk)).slice(-32000);const clean=output.replace(/\x1b\[[0-9;]*m/g,'');
+      // The application may start an API server before Vite. Only its explicit
+      // Local URL identifies the frontend; do not connect to a backend port.
+      const match=clean.match(/\bLocal\s*:\s*(https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/[^\s]*)?)/i);
+      if(!match||previewProc!==proc)return;const found=new URL(match[1]);previewUrl=found.href;previewPort=Number(found.port|| (found.protocol==='https:'?443:80));
+      finish(null,{running:true,url:previewUrl,command:[pc.cmd,...pc.args].join(' ')});
+    };
+    proc.stdout.on('data',data);proc.stderr.on('data',data);
+    proc.on('error',err=>finish(new Error(`Could not start preview: ${err.message}`)));
+    proc.on('exit',code=>{if(previewProc===proc){previewProc=null;previewUrl=''}finish(new Error(`Preview exited before reporting a local URL (code ${code}). ${output.slice(-1200)}`))});
+  });
+}
 function browseFolderNative(initialPath=''){
   const initial=String(initialPath||'').trim();
   if(process.platform==='win32'){
@@ -62,7 +81,7 @@ function browseFolderNative(initialPath=''){
 async function handleApi(req,res,pathname){
   const problem=apiRequestProblem(req);if(problem)return json(res,403,{error:problem});
   try{
-    if(pathname==='/api/workspace/info')return json(res,200,{available:true,rootPath:workspaceRoot,preview:{running:Boolean(previewProc),url:previewProc?`http://127.0.0.1:${previewPort}`:''}});
+    if(pathname==='/api/workspace/info')return json(res,200,{available:true,rootPath:workspaceRoot,preview:{running:Boolean(previewProc),url:previewUrl}});
     if(req.method!=='POST')return json(res,405,{error:'POST required'});const data=await body(req);
     if(pathname==='/api/workspace/open'){workspaceRoot=safeRoot(data.rootPath);const scan=await scanWorkspace(workspaceRoot);return json(res,200,scan)}
     if(pathname==='/api/workspace/browse'){const selected=browseFolderNative(data.initialPath||workspaceRoot||'');if(!selected)return json(res,200,{canceled:true});workspaceRoot=safeRoot(selected);const scan=await scanWorkspace(workspaceRoot);return json(res,200,{...scan,rootPath:workspaceRoot,browsed:true})}
@@ -99,7 +118,8 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/preview/connect'){const next=await startPreviewProxy({target:data.url,workspaceRoot:wr});previewProxy?.stop();previewProxy=next;return json(res,200,{url:previewProxy.url,token:previewProxy.token});}
     if(pathname==='/api/preview/disconnect'){previewProxy?.stop();previewProxy=null;return json(res,200,{ok:true});}
     if(pathname==='/api/preview/start'){
-      stopPreview(); previewPort=Number(data.port||4321); const pc=previewCommand(wr); previewProc=spawn(pc.cmd,pc.args,{cwd:wr,env:{...process.env,NO_COLOR:'1'},stdio:['ignore','pipe','pipe']}); let output='';previewProc.stdout?.on('data',d=>output+=String(d).slice(-20000));previewProc.stderr?.on('data',d=>output+=String(d).slice(-20000));previewProc.on('exit',()=>previewProc=null);return json(res,200,{running:true,url:`http://127.0.0.1:${previewPort}`,command:[pc.cmd,...pc.args].join(' '),note:'The dev server may take a moment to become reachable.',output});
+      const requestedPort=Number(data.port||4321);if(!Number.isInteger(requestedPort)||requestedPort<1||requestedPort>65535)throw new Error('Invalid preview port.');
+      return json(res,200,await startManagedPreview(wr,requestedPort));
     }
     if(pathname==='/api/preview/stop'){stopPreview();return json(res,200,{running:false});}
     return json(res,404,{error:'Unknown API route'});

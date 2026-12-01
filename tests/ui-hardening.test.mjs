@@ -77,7 +77,7 @@ assert.match(app, /astro-ui-designer-bottom-expanded/, 'bottom dock expansion pe
 // P1-5 / P1-6
 assert.match(workbenches, /if\(!state\.project\.workspace\?\.rootPath\)\{host\.innerHTML=empty\(/, 'git panel does not call the API without a workspace');
 assert.match(read('standalone/js/roundtrip-app-bridge.js'), /if\(watchStarted\)\{watchStarted=false;try\{await roundTripWatchStop\(\)\}catch\{\}\}/);
-assert.match(app, /state\.mode==='live'&&next!=='live'&&state\.livePreviewUrl\)\{const owned=state\.livePreviewOwned,tk=state\.livePreviewBridge\?\.kind==='tkinter';if\(tk\)stopTkPreview\(\).*?else\{if\(owned\)stopPreview\(\)/, 'leaving Live mode stops the owned Tk or web preview');
+assert.match(app, /async function disconnectLivePreview\(\)[\s\S]*?if\(bridge\?\.kind==='tkinter'\)await stopTkPreview\(\);else\{if\(bridge\)await disconnectPreview\(\);if\(owned\)await stopPreview\(\)/, 'explicit disconnect stops the owned Tk or web preview');
 
 // Version: one source of truth.
 const version = read('VERSION').trim();

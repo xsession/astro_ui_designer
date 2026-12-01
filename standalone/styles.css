@@ -861,3 +861,17 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .agent-visual-stage p{padding:12px;color:var(--muted)}
 
 .live-preview-pane .source-pane-toolbar{overflow-x:auto;white-space:nowrap}.live-preview-pane .source-pane-toolbar > *{flex:none}
+
+/* Keep large imported projects navigable without squashing document tabs. */
+.doc-tabs{flex:1 1 0;min-width:0;overflow-x:auto;overflow-y:hidden}
+.doc-tab{flex:0 0 auto;max-width:230px}
+.doc-tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.canvas-head-right{flex:0 0 auto}
+
+/* Source-backed React nodes use the imported stylesheet and browser defaults,
+   not the designer's component palette defaults and global control theme. */
+#artboard .designer-node[data-source-backend="react"]{all:revert}
+
+/* Rulers sit outside the artboard so they do not cover imported UI content. */
+.canvas-ruler.horizontal{left:0;top:-18px}
+.canvas-ruler.vertical{top:0;left:-18px}

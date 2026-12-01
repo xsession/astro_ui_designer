@@ -6,6 +6,10 @@ A live preview connects the canvas to a running application. It is useful for in
 
 A connected web preview uses a local bridge to display the application and identify supported elements. Mapped literals, some generated content and supported runtime expressions can be reviewed before source changes are applied. Menus, dialogs, tooltips and computed data depend on the target framework and mapping coverage.
 
+Use the running preview to open a menu or dialog, then activate **Select element** and choose the item to edit. Selection mode intercepts the selection gesture so an open menu is not dismissed; normal application interaction resumes after selection. Preview-only values can be reset and do not change application data. A supported source edit can be reviewed before applying it, while values without a reliable source mapping remain preview-only or require choosing a matching literal.
+
+For managed previews, the standalone host waits for the development server's reported local frontend URL, which allows projects such as Chrono to use their configured port. If the server does not report a `Local:` URL, start it separately and use **Tools → Connect running preview…**.
+
 ![A connected project in the designer](../assets/images/imported_web_preview.png)
 
 ## Tkinter applications

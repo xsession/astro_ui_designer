@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { scanWorkspace, safeRoot, safeJoin, readFile, writeFile } from '../workspace-tools.mjs';
+import { createRequire } from 'node:module';
+const extensionWorkspace=createRequire(import.meta.url)('../vscode-extension/lib/workspace.js');
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'astro-designer-workspace-'));
 try{
@@ -15,7 +17,14 @@ try{
 export default function ReactCard(props: Props){ return <article>{props.title}{props.children}</article> }`);
   fs.writeFileSync(path.join(tmp,'src/components/VueCard.vue'),`<script setup lang="ts">const props=defineProps<{ title: string; active?: boolean }>()</script><template><article><slot /></article></template>`);
   fs.writeFileSync(path.join(tmp,'src/components/SvelteCard.svelte'),`<script lang="ts">export let title: string; export let count: number = 0;</script><article><slot /></article>`);
+  for(const name of ['build','release','coverage','.next','.venv']){fs.mkdirSync(path.join(tmp,name),{recursive:true});fs.writeFileSync(path.join(tmp,name,'generated.html'),'<style>[hidden]{display:none}</style>');}
+  fs.mkdirSync(path.join(tmp,'android','app','src','main','assets','public','assets'),{recursive:true});fs.writeFileSync(path.join(tmp,'android','app','src','main','assets','public','assets','generated.css'),'body{display:none}');
+  fs.mkdirSync(path.join(tmp,'android','build','reports'),{recursive:true});fs.writeFileSync(path.join(tmp,'android','build','reports','generated.html'),'report');
   const root=safeRoot(tmp); const scan=await scanWorkspace(root);
+  for(const file of scan.files)assert.ok(!/(^|\/)(?:build|release|coverage|\.next|\.venv)\//.test(file),`generated path was scanned: ${file}`);
+  assert.ok(!scan.files.some(file=>file.startsWith('android/app/src/main/assets/public/')));
+  assert.ok(!extensionWorkspace.scanWorkspace(root).files.some(file=>file.relativePath.startsWith('android/app/src/main/assets/public/')));
+  for(const file of extensionWorkspace.scanWorkspace(root).files)assert.ok(!/(^|\/)(?:build|release|coverage|\.next|\.venv)\//.test(file.relativePath),`extension scanned generated path: ${file.relativePath}`);
   assert.ok(scan.files.includes('src/pages/index.astro'));
   const card=scan.astro.find(x=>x.relativePath==='src/components/Card.astro');
   assert.equal(card.kind,'component'); assert.deepEqual(card.props.map(x=>x.name),['title','active']); assert.deepEqual(card.slots,['default']); assert.deepEqual(card.uiIds,['card']);

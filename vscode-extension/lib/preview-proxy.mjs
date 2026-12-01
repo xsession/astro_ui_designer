@@ -76,6 +76,20 @@ export function previewBridge(token){
   addEventListener('message',e=>{
     if(e.source!==parent||e.data?.token!==token)return;
     if(e.data.type==='aud-select-mode'){active=!!e.data.active;if(!active&&box)box.style.display='none';return}
+    if(e.data.type==='aud-preview-capture'){
+      const file=e.data.file,requestId=e.data.requestId;
+      if(typeof file!=='string'||file.length>2048){send('aud-preview-capture-result',{requestId,ok:false});return}
+      const records=[];
+      for(const el of document.querySelectorAll('[data-aud-source]')){
+        let loc;try{loc=JSON.parse(sourceOf(el))}catch{continue}
+        if(!Array.isArray(loc)||loc.length!==3||loc[0]!==file||!Number.isInteger(loc[1])||!Number.isInteger(loc[2]))continue;
+        const textOnly=el.childNodes.length===1&&el.firstChild?.nodeType===Node.TEXT_NODE;
+        const style={};for(const key of ['grid-template-columns','grid-template-rows','grid-column','grid-row','flex-basis','width','height','min-width','min-height','max-width','max-height']){const value=el.style?.getPropertyValue(key);if(value&&value.length<=200)style[key]=value}
+        records.push({line:loc[1],column:loc[2],textOnly,text:textOnly&&el.getClientRects().length?String(el.firstChild.nodeValue||'').slice(0,1000):null,disabled:typeof el.disabled==='boolean'?el.disabled:null,style});
+        if(records.length>10000){send('aud-preview-capture-result',{requestId,ok:false,message:'Too many rendered elements to capture safely.'});return}
+      }
+      send('aud-preview-capture-result',{requestId,ok:true,records});return;
+    }
     if((e.data.type==='aud-preview-override'||e.data.type==='aud-preview-reset'||e.data.type==='aud-preview-get-override')&&e.data.selectionId!==selectionId){send('aud-preview-override-result',{ok:false,message:'Selection changed. Select the element again.'});return}
     if(e.data.type==='aud-preview-get-override'){const kind=e.data.kind,el=['text','tooltip'].includes(kind)?actualTarget(kind):null,item=el&&overrides.get(el)?.[kind];send('aud-preview-override-snapshot',{requestId:e.data.requestId,kind,ok:!!item&&el.isConnected,original:item?.original,value:item?.value});return}
     if(e.data.type==='aud-preview-override'){
@@ -94,9 +108,15 @@ export function previewBridge(token){
     }
   });
   function sourceOf(el){const source=el?.getAttribute('data-aud-source')||'';if(!source.startsWith('aud64:'))return source;try{return new TextDecoder().decode(Uint8Array.from(atob(source.slice(6)),c=>c.charCodeAt(0)))}catch{return ''}}
-  function target(e){return e.target instanceof Element?(e.target.closest('[data-aud-source]')||e.target):null}
+  // Keep a text-only leaf selectable even if a framework rendered it without
+  // source metadata. An ancestor's source location would describe a different
+  // element, so such leaves remain eligible for preview and literal search only.
+  function target(e){if(!(e.target instanceof Element))return null;const el=e.target;if(!el.getAttribute('data-aud-source')&&el.childNodes.length===1&&el.firstChild?.nodeType===Node.TEXT_NODE)return el;return el.closest('[data-aud-source]')||el}
+  // Dismissable menus commonly close on mousedown, before click reaches the
+  // selection handler. Suppress the whole gesture only in selection mode.
+  for(const name of ['pointerdown','mousedown'])addEventListener(name,e=>{if(active){e.preventDefault();e.stopImmediatePropagation()}},true);
   addEventListener('pointermove',e=>{if(!active)return;const el=target(e);if(!el){if(box)box.style.display='none';return}if(!box){box=document.createElement('div');Object.assign(box.style,{position:'fixed',pointerEvents:'none',zIndex:'2147483647',border:'2px solid #5f8cff',background:'rgba(95,140,255,.12)',boxSizing:'border-box'});document.documentElement.appendChild(box)}const r=el.getBoundingClientRect();Object.assign(box.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})},true);
-  addEventListener('click',e=>{if(!active)return;e.preventDefault();e.stopImmediatePropagation();selected=target(e);selectionId++;send('aud-preview-select',{selectionId,source:sourceOf(selected),text:(selected?.textContent||'').trim().slice(0,1000),tooltip:(selected?.closest('[title]')?.getAttribute('title')||'').slice(0,1000),textOnly:!!selected&&selected.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE,rawText:selected?.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE?selected.firstChild.nodeValue:'',tooltipSource:selected?.closest('[title]')?.getAttribute('data-aud-source')||'',locale:document.documentElement.lang||''})},true);
+  addEventListener('click',e=>{if(!active)return;e.preventDefault();e.stopImmediatePropagation();selected=target(e);selectionId++;send('aud-preview-select',{selectionId,source:sourceOf(selected),text:(selected?.textContent||'').trim().slice(0,1000),tooltip:(selected?.closest('[title]')?.getAttribute('title')||'').slice(0,1000),textOnly:!!selected&&selected.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE,rawText:selected?.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE?selected.firstChild.nodeValue:'',tooltipSource:sourceOf(selected?.closest('[title]')),locale:document.documentElement.lang||''})},true);
   send('aud-preview-ready');
 }
 function bridge(token){return `(${previewBridge.toString()})(${JSON.stringify(token)});`}

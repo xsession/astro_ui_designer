@@ -53,6 +53,41 @@
   }
 
   const scenarios = {
+    async importedReactStructure() {
+      await freshSample();
+      const { createNeutralNode, createNeutralDocument } = await import('/js/roundtrip-neutral-ir.js');
+      const { neutralToDesignerProject } = await import('/js/roundtrip-conversion.js');
+      const source = symbolPath => ({ backend: 'react', filename: 'App.tsx', symbolPath });
+      const root = createNeutralNode({ type: 'root', children: [
+        { type: 'element', tag: 'div', name: 'Imported container', source: source('jsx@0'), children: [{type:'text',tag:'span',text:'Child',source:source('jsx@0.1')}] },
+        { type: 'label', tag: 'label', name: 'Imported label', text: 'Name', source: source('jsx@1'), children: [
+          { type: 'input', tag: 'input', name: 'Imported input', attrs: { value: { expression: 'name' } }, source: source('jsx@2') },
+        ] },
+        { type: 'select', tag: 'select', name: 'Imported select', source: source('jsx@3'), children: [
+          { type: 'text', tag: 'option', name: 'Imported option', text: 'First', source: source('jsx@4') },
+        ] },
+      ] });
+      const doc = createNeutralDocument({ backend: 'react', filename: 'App.tsx', root });
+      api().loadProjectObject(neutralToDesignerProject(doc, { sourceFiles: [{ filename: 'theme.css', source: '[hidden] { display: none; }' }] }));
+      await tick(100);
+      const element = name => {
+        const node = nodes().find(n => n.name === name);
+        assert(node, `${name} exists in imported project`);
+        return $(`[data-node-id="${CSS.escape(node.id)}"]`, $('#artboard'));
+      };
+      const label = element('Imported label'), input = element('Imported input'), option = element('Imported option');
+      assert(label && input && option, 'imported elements appear on the canvas');
+      eq(label.tagName, 'LABEL', 'original React tag is retained');
+      assert(label.contains(input) && input.tagName === 'INPUT', 'nested native input is retained');
+      eq(option.tagName, 'OPTION', 'option remains a native option');
+      eq(option.textContent, 'First', 'editor decorations do not alter option text');
+      assert(input.value !== '[object Object]', 'dynamic values are not stringified');
+      assert(getComputedStyle(label).display !== 'none', 'false hidden attribute does not hide imported elements');
+      assert(!element('Imported container').style.minHeight, 'designer container defaults do not distort imported React layout');
+      const art=$('#artboard').getBoundingClientRect(),vertical=$('.canvas-ruler.vertical')?.getBoundingClientRect(),horizontal=$('.canvas-ruler.horizontal')?.getBoundingClientRect();
+      if(vertical&&horizontal){assert(vertical.right<=art.left+1,'vertical ruler does not cover imported content');assert(horizontal.bottom<=art.top+1,'horizontal ruler does not cover imported content')}
+    },
+
     async boot() {
       assert(api(), 'public API exists');
       assert(/^\d+\.\d+\.\d+/.test(api().version), 'version string');
@@ -76,8 +111,11 @@
       $('.ui-dialog [data-dialog-confirm]').click();
       await until(() => $('#live-preview-frame').src.startsWith(location.origin), 'connected preview');
       assert($('#editor-stage').dataset.mode === 'live', 'the running preview occupies the canvas');
+      const connected=$('#live-preview-frame').src;
       api().setMode('design');
-      assert($('#live-preview-frame').src === 'about:blank', 'leaving preview disconnects the frame');
+      eq($('#live-preview-frame').src,connected,'switching to design preserves the running application');
+      $('#live-mode-btn').click();await until(()=>$('#editor-stage').dataset.mode==='live','return to the running application');
+      $('#live-disconnect-btn').click();await until(()=>$('#live-preview-frame').src==='about:blank','explicit disconnect');
       const response = await fetch('/', { cache: 'no-store' });
       assert(response.ok, 'disconnecting leaves the existing server running');
     },
