@@ -1,0 +1,79 @@
+site_name: Universal UI Designer
+site_description: Theory of operation and practical guides for the visual designer
+site_url: !ENV [DOCS_SITE_URL, '']
+docs_dir: docs
+site_dir: site
+repo_url: https://github.com/xsession/astro_ui_designer
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences
+extra_css:
+  - assets/stylesheets/site.css
+nav:
+  - Home: index.md
+  - Theory of operation:
+      - System overview: theory/system_overview.md
+      - Source and round-trip editing: theory/source_round_trip.md
+      - Live previews: theory/live_previews.md
+      - Framework learning and plugins: theory/framework_plugins.md
+      - Agents and trust boundaries: theory/agents_and_security.md
+  - Tutorials:
+      - Install and start: tutorials/getting_started.md
+      - Make your first edit: tutorials/first_design.md
+      - Import a project: tutorials/import_project.md
+      - Edit a running Tkinter UI: tutorials/tkinter_live_editing.md
+      - Learn a framework: tutorials/learn_framework.md
+      - Export and simulate: tutorials/export_and_simulate.md
+  - Reference:
+      - Supported capabilities: reference/capability_status.md
+      - Commands and shortcuts: reference/commands_and_hotkeys_generated.md
+      - Components: reference/component_registry_generated.md
+      - Backends: reference/roundtrip_backends_generated.md
+      - Workspace API: reference/workspace_api_generated.md
+      - Package scripts: reference/package_scripts_generated.md
+      - Plugin SDK: reference/plugin_sdk.md
+      - Local LLM integration: reference/local_llm_integration.md
+      - VS Code extension: how_to/vscode.md
+      - Troubleshooting: how_to/troubleshooting.md
+  - Contributor:
+      - Development: contributor/development_environment.md
+      - Tests: contributor/testing.md
+      - Architecture: architecture/index.md
+      - Documentation maintenance: contributor/documentation.md
+      - Historical material: archive/index.md
+validation:
+  nav:
+    omitted_files: ignore
+  links:
+    not_found: ignore
+    unrecognized_links: ignore
+    anchors: ignore

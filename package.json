@@ -32,7 +32,11 @@
     "desktop": "electron .",
     "desktop:smoke": "electron . --smoke-test",
     "desktop:pack": "electron-builder --dir --publish never",
-    "desktop:dist": "electron-builder --publish never"
+    "desktop:dist": "electron-builder --publish never",
+    "docs:generate": "node docs/scripts/generate_reference.mjs",
+    "docs:check": "node docs/scripts/check_docs.mjs",
+    "docs:build": "mkdocs build --strict",
+    "docs:serve": "mkdocs serve"
   },
   "optionalDependencies": {
     "@astrojs/compiler-rs": "latest",

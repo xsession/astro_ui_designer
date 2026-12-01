@@ -32,11 +32,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-tk xvfb xauth zip unzip
+      - name: Check shell starter
+        run: ./start_designer.sh --help
       - name: Run full suite, including browser and Tkinter tests
         env:
           REQUIRE_BROWSER: '1'
           CHOKIDAR_USEPOLLING: '1'
         run: xvfb-run -a npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install documentation dependencies
+        run: python -m pip install -r docs/requirements.txt
+      - name: Check and build documentation
+        run: |
+          npm run docs:check
+          python -m mkdocs build --strict
       - name: Test VS Code extension
         run: npm run test:vscode
       - name: Build VS Code extension
@@ -70,9 +81,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: npm install --no-package-lock --no-audit --no-fund
+      - name: Check Windows starter
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: start_designer.bat --help
+      - name: Check macOS starter
+        if: runner.os == 'macOS'
+        shell: bash
+        run: ./start_designer.sh --help
       - name: Test model and round-trip adapters
         run: |
           node tests/model.test.mjs
+          node tests/starter_scripts.test.mjs
           npm run test:roundtrip
       - name: Test VS Code extension
         run: npm run test:vscode
