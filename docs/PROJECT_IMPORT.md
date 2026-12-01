@@ -109,4 +109,8 @@ Static text and quoted titles inside eligible JavaScript HTML templates are also
 
 ### Tkinter projects
 
-Tkinter source can be imported into an approximate canvas representation. Literal widget text edits can be reviewed and written back to Python source. Run or restart the Tkinter application to verify the result: the browser canvas does not embed a running native Tk window, and native callbacks, menus, dialogs, variable bindings, and complex geometry are not reproduced by the imported canvas.
+Import a Tkinter workspace, then choose **Tools → Live Preview**. The designer starts the selected Python entry file and displays an interactive view backed by that Tk process. Button and menu commands execute in the application; labels and input controls reflect Tk variables. `Toplevel`, message-box, and common file dialogs appear in the canvas. File dialogs use a path-entry view rather than the operating system's native file picker.
+
+Use **Select element** to select a uniquely mapped widget. Changing its text in Properties updates the running widget immediately; **Review source edit** shows and applies a supported literal change to Python. Undo and redo update the running widget too. The temporary live edit is independent of source until the review is applied.
+
+The preview requires Python with Tkinter and a graphical display. It reconstructs common widgets and basic pack/grid layout rather than streaming pixels, so custom drawing, complex geometry, native-only widgets, arbitrary event bindings, and widgets without unique source symbols may not be represented or editable. Variable-controlled text must be changed through its bound input rather than overwritten as literal text. Launching the preview runs the project's Python code.

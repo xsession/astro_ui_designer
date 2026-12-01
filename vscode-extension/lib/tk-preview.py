@@ -14,6 +14,7 @@ import threading
 import time
 import tkinter as tk
 import tkinter.messagebox as messagebox
+import tkinter.filedialog as filedialog
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -43,7 +44,7 @@ def collect_symbols():
         if name.startswith('_'):
             continue
         add(name, obj)
-        if hasattr(obj, '__dict__') and not isinstance(obj, (type, tk.Misc)) and getattr(type(obj), '__module__', '') == '__main__':
+        if not isinstance(obj, (type, tk.Misc)) and getattr(type(obj), '__module__', '') == '__main__' and hasattr(obj, '__dict__'):
             for key, child in list(vars(obj).items()):
                 if not key.startswith('_'):
                     add(name + '.' + key, child)
@@ -62,6 +63,12 @@ def menu_snapshot(menu):
                 continue
             item = {'index': index, 'kind': kind, 'label': menu.entrycget(index, 'label') if kind != 'separator' else '',
                     'state': menu.entrycget(index, 'state') if kind != 'separator' else 'normal', 'menu': str(menu)}
+            if kind in ('checkbutton', 'radiobutton'):
+                variable = menu.entrycget(index, 'variable')
+                if variable:
+                    current = str(root.getvar(variable))
+                    chosen = menu.entrycget(index, 'onvalue' if kind == 'checkbutton' else 'value')
+                    item['checked'] = current == str(chosen)
             if kind == 'cascade':
                 path = menu.entrycget(index, 'menu')
                 item['children'] = menu_snapshot(root.nametowidget(path)) if path else []
@@ -93,6 +100,10 @@ def widget_snapshot(widget, depth=0):
                 pass
         item['text'] = str(text)
         item['state'] = str(value(widget, 'state', 'normal'))
+        if kind in ('Checkbutton', 'TCheckbutton'):
+            item['checked'] = str(item.get('value', '')) == str(value(widget, 'onvalue', '1'))
+        elif kind in ('Radiobutton', 'TRadiobutton'):
+            item['checked'] = str(item.get('value', '')) == str(value(widget, 'value'))
         manager = widget.winfo_manager()
         item['manager'] = manager
         if manager == 'pack':
@@ -100,12 +111,17 @@ def widget_snapshot(widget, depth=0):
         if manager == 'grid':
             info = widget.grid_info()
             item['row'], item['column'] = int(info.get('row', 0)), int(info.get('column', 0))
+            item['rowspan'], item['columnspan'] = int(info.get('rowspan', 1)), int(info.get('columnspan', 1))
         if kind in ('Entry', 'TEntry', 'TCombobox', 'Spinbox', 'TSpinbox'):
             item['value'] = str(widget.get())
         if kind == 'Text':
             item['value'] = widget.get('1.0', 'end-1c')
         if kind in ('TCombobox', 'Combobox'):
             item['options'] = list(widget.cget('values'))
+        if kind in ('Menubutton', 'TMenubutton'):
+            submenu = value(widget, 'menu')
+            if submenu:
+                item['menus'] = menu_snapshot(root.nametowidget(submenu))
         for child in widget.winfo_children():
             if isinstance(child, tk.Toplevel):
                 continue
@@ -174,8 +190,10 @@ def operate(data):
     elif action == 'close':
         if not isinstance(widget, tk.Toplevel):
             raise ValueError('Only dialog windows can be closed.')
-        widget.event_generate('<<AUDClose>>')
-        if widget.winfo_exists():
+        handler = widget.protocol('WM_DELETE_WINDOW')
+        if handler:
+            widget.tk.call(handler)
+        else:
             widget.destroy()
     else:
         raise ValueError('Unknown action.')
@@ -223,6 +241,50 @@ def show_message(title=None, message=None, _icon=None, _type=None, **options):
     return result['value']
 
 
+def show_file_dialog(self, **overrides):
+    options = {**getattr(self, 'options', {}), **overrides}
+    directory = isinstance(self, filedialog.Directory)
+    save = isinstance(self, filedialog.SaveAs)
+    multiple = bool(options.get('multiple')) and not directory and not save
+    dialog = tk.Toplevel(options.get('parent') or root)
+    dialog.title(str(options.get('title') or ('Choose directory' if directory else 'Save file' if save else 'Open file')))
+    tk.Label(dialog, text='Enter a path' + (' per line' if multiple else '') + ':').pack(padx=12, pady=8)
+    initial = os.path.join(str(options.get('initialdir') or ''), str(options.get('initialfile') or ''))
+    field = tk.Text(dialog, width=55, height=4) if multiple else tk.Entry(dialog, width=55)
+    if multiple:
+        field.insert('1.0', initial)
+    else:
+        field.insert(0, initial)
+    field.pack(padx=12, pady=4)
+    error = tk.StringVar(value='')
+    tk.Label(dialog, textvariable=error, fg='red').pack(padx=12)
+    result = {'value': () if multiple else ''}
+    def finish(value):
+        result['value'] = value
+        dialog.destroy()
+    def accept():
+        raw = field.get('1.0', 'end-1c') if multiple else field.get()
+        paths = [os.path.abspath(os.path.expanduser(x.strip())) for x in raw.splitlines() if x.strip()]
+        extension = str(options.get('defaultextension') or '')
+        if save and paths and extension and not os.path.splitext(paths[0])[1]:
+            paths[0] += extension if extension.startswith('.') else '.' + extension
+        if not paths:
+            error.set('Enter a path.'); return
+        if (directory or not save) and any(not (os.path.isdir(p) if directory else os.path.isfile(p)) for p in paths):
+            error.set('The selected path does not exist.'); return
+        if save and options.get('confirmoverwrite', True) and os.path.exists(paths[0]):
+            if show_message('Confirm overwrite', 'The file already exists. Replace it?', _type='yesno') != 'yes':
+                return
+        finish(tuple(paths) if multiple else paths[0])
+    row = tk.Frame(dialog); row.pack(padx=12, pady=10)
+    tk.Button(row, text='Save' if save else 'Open', command=accept).pack(side='left', padx=4)
+    tk.Button(row, text='Cancel', command=lambda: finish(result['value'])).pack(side='left', padx=4)
+    dialog.protocol('WM_DELETE_WINDOW', lambda: finish(result['value']))
+    dialog.bind('<<AUDClose>>', lambda _event: finish(result['value']))
+    dialog.wait_window()
+    return result['value']
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass
@@ -262,6 +324,9 @@ def start_bridge(window):
         return
     root = window
     messagebox._show = show_message
+    filedialog.Open.show = show_file_dialog
+    filedialog.SaveAs.show = show_file_dialog
+    filedialog.Directory.show = show_file_dialog
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
