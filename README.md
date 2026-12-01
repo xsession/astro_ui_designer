@@ -11,3 +11,5 @@ npm install
 ```
 
 To build the documentation, install `docs/requirements.txt` and run `mkdocs build --strict`. The previous README and historical project documents are preserved in [docs/archive](docs/archive/index.md).
+
+GitHub Actions can deploy the documentation and publish version-tagged installers; see the [release and Pages guide](docs/operations/github_release_and_pages.md).

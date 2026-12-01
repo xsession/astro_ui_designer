@@ -61,6 +61,7 @@ Generated from the packaged test directory.
 | `tests/preview-proxy.test.mjs` | 36 |
 | `tests/preview-runtime-plan.test.mjs` | 26 |
 | `tests/project-import-ui.test.mjs` | 23 |
+| `tests/release_workflow.test.mjs` | 29 |
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
 | `tests/roundtrip-adapter-sdk.test.mjs` | 14 |
@@ -99,4 +100,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 30 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **92** test modules.
+Total: **93** test modules.

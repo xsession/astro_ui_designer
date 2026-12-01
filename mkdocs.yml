@@ -64,6 +64,7 @@ nav:
       - Local LLM integration: reference/local_llm_integration.md
       - VS Code extension: how_to/vscode.md
       - Troubleshooting: how_to/troubleshooting.md
+      - GitHub releases and Pages: operations/github_release_and_pages.md
   - Contributor:
       - Development: contributor/development_environment.md
       - Tests: contributor/testing.md
