@@ -1,3 +1,4 @@
+import { requireTypeScriptCompiler } from './typescript-compiler.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {generatedHtmlChunks,eligibleGeneratedSource} from './preview-generated.mjs';
@@ -9,7 +10,7 @@ function sourceFile(root,relativePath){
   if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel))throw new Error('Path escapes workspace.');
   const stat=fs.statSync(file);if(!stat.isFile()||stat.size>2_000_000)throw new Error('Source file is unavailable or too large.');return file;
 }
-async function compiler(){try{return await import('typescript')}catch{throw new Error('Install the optional TypeScript dependency to search React source literals.')}}
+async function compiler(){return requireTypeScriptCompiler()}
 function findInSource(ts,source,filename,value){
   const isJson=/\.json$/i.test(filename);
   if(isJson){try{JSON.parse(source)}catch{return []}}
@@ -62,13 +63,13 @@ function findHtmlLiterals(source,value){
 export async function findPreviewLiterals({root,files,value}){
   if(typeof value!=='string'||!value.trim()||value.length>1000)throw new Error('Select an element with displayed text or a tooltip.');
   if(!Array.isArray(files)||files.length>5000)throw new Error('Invalid source file list.');
-  let ts=null;try{ts=await compiler()}catch{}const matches=[];let skipped=0;
+  let ts=null,compilerError='';try{ts=await compiler()}catch(error){compilerError=error.message}const matches=[];let skipped=0;
   for(const filename of [...new Set(files)]){
     if(typeof filename!=='string'||!/[.](?:tsx?|jsx?|json|html?)$/i.test(filename))continue;
     try{if(!ts&&!/\.html?$/i.test(filename)){skipped++;continue}const source=fs.readFileSync(sourceFile(root,filename),'utf8');if(!source.includes(value)&&!source.includes('\\')&&!source.includes('&'))continue;const candidates=/\.html?$/i.test(filename)?findHtmlLiterals(source,value):findInSource(ts,source,filename,value);for(const item of candidates){if(item.kind.startsWith('template-html-')&&!eligibleGeneratedSource(root,'/'+filename,source))continue;matches.push({...item,relativePath:filename,fingerprint:fingerprint(source)})}}
     catch{skipped++}
   }
-  return {matches:matches.slice(0,200),truncated:matches.length>200,skipped};
+  return {matches:matches.slice(0,200),truncated:matches.length>200,skipped,compilerError:!ts&&files.some(f=>typeof f==='string'&&/\.(?:tsx?|jsx?|json)$/i.test(f))?compilerError:''};
 }
 export async function planPreviewLiteral({root,candidate,value,nextValue}){
   if(typeof value!=='string'||!value||typeof nextValue!=='string'||nextValue.length>10000||value===nextValue)throw new Error('Enter a different replacement value.');

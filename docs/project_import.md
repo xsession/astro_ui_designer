@@ -42,7 +42,7 @@ A live workspace keeps the selected root connected to the workspace API. Source 
 
 ### React and TSX workspaces
 
-Install the optional `typescript` dependency before importing a React workspace. The importer parses the entry file, its reachable JSX/TSX modules, and filesystem-routed pages under `pages/` or `app/*/page.tsx`. It places the entry's JSX in the page and exposes other modules as component documents, including components used for menus and dialogs. Literal `title`, ARIA labels, classes, and plain text are retained. JSX inside render-prop attributes and conditional expressions appears in the imported structure.
+Install the optional TypeScript 5.9 compiler (`typescript@5.9.3`) before importing a React workspace. TypeScript 7 does not expose the compiler API used by this adapter. The importer parses the entry file, its reachable JSX/TSX modules, and filesystem-routed pages under `pages/` or `app/*/page.tsx`. It places the entry's JSX in the page and exposes other modules as component documents, including components used for menus and dialogs. Literal `title`, ARIA labels, classes, and plain text are retained. JSX inside render-prop attributes and conditional expressions appears in the imported structure.
 
 The design canvas presents a static view of the source. Dynamic values, conditional visibility, hooks, callbacks, and component runtime behavior remain in the source. Imported components do not automatically become connected instances of the running application.
 

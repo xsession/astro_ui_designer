@@ -1,3 +1,4 @@
+import { loadTypeScriptCompiler, requireTypeScriptCompiler } from './vscode-extension/lib/typescript-compiler.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -45,8 +46,7 @@ async function inspectAstro(source){
 }
 async function inspectReact(source,filename){
   try {
-    const module=await import('typescript');
-    const ts=module.default||module;
+    const ts=await requireTypeScriptCompiler();
     const kind=/\.jsx$/i.test(filename)?ts.ScriptKind.JSX:ts.ScriptKind.TSX;
     const sf=ts.createSourceFile(filename||'Component.tsx',source,ts.ScriptTarget.Latest,true,kind);
     const errors=(sf.parseDiagnostics||[]).map(d=>ts.flattenDiagnosticMessageText(d.messageText,' '));
@@ -129,7 +129,7 @@ async function inspectLvgl(source){
 }
 
 export async function inspectSourceAst({backend='astro',source='',relativePath=''}){const b=backend||'astro';let result;if(b==='astro')result=await inspectAstro(source);else if(b==='react'||b==='vanilla-ts')result=await inspectReact(source,relativePath||'Component.tsx');else if(b==='vue')result=await inspectVue(source);else if(b==='svelte')result=await inspectSvelte(source);else if(b==='qml'){try{result=(await loadQmlTools()).inspectQmlSource(source,{filename:relativePath||'Main.qml'})}catch(error){result={...fallbackMarkup(source,'qml-fallback'),diagnostics:[`QML structural parser unavailable: ${error.message}`]}}}else if(b==='tkinter'||b==='nicegui')result=inspectPython(source,b);else if(b==='lvgl')result=await inspectLvgl(source);else result=fallbackMarkup(source);return {backend:b,relativePath:safeRel(relativePath),fingerprint:fingerprint(source),...result};}
-export async function parserAvailability(){const specs={'@astrojs/compiler-rs':'@astrojs/compiler-rs','@astrojs/compiler':'@astrojs/compiler',typescript:'typescript','@vue/compiler-sfc':'@vue/compiler-sfc','@vue/compiler-dom':'@vue/compiler-dom','svelte/compiler':'svelte/compiler','tree-sitter':'tree-sitter','tree-sitter-c':'tree-sitter-c'};const out={python:spawnSync(process.env.PYTHON||process.env.PYTHON3||(process.platform==='win32'?'python':'python3'),['--version'],{stdio:'ignore'}).status===0,qmlStructural:true,qmlRuntime:Boolean(firstCommand(['qml','qml6','qmlscene','qmlscene6']))};for(const [key,spec] of Object.entries(specs)){try{await import(spec);out[key]=true}catch{out[key]=false}}return out;}
+export async function parserAvailability(){const specs={'@astrojs/compiler-rs':'@astrojs/compiler-rs','@astrojs/compiler':'@astrojs/compiler',typescript:'typescript','@vue/compiler-sfc':'@vue/compiler-sfc','@vue/compiler-dom':'@vue/compiler-dom','svelte/compiler':'svelte/compiler','tree-sitter':'tree-sitter','tree-sitter-c':'tree-sitter-c'};const out={python:spawnSync(process.env.PYTHON||process.env.PYTHON3||(process.platform==='win32'?'python':'python3'),['--version'],{stdio:'ignore'}).status===0,qmlStructural:true,qmlRuntime:Boolean(firstCommand(['qml','qml6','qmlscene','qmlscene6']))};for(const [key,spec] of Object.entries(specs)){if(key==='typescript'){out[key]=Boolean(await loadTypeScriptCompiler());continue}try{await import(spec);out[key]=true}catch{out[key]=false}}return out;}
 
 
 function normalizedChanges(changes=[]){return (changes||[]).filter(Boolean).map((c,i)=>({id:c.id||`${i}:${c.property||c.domain||'change'}`,domain:c.domain||((c.property==='text'||c.property==='content')?'text':'attribute'),property:String(c.property||''),previousValue:c.previousValue??null,value:c.value??''}))}

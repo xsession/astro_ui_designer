@@ -88,6 +88,7 @@ Generated from the packaged test directory.
 | `tests/tk-preview.test.mjs` | 50 |
 | `tests/tooltips-app-integration.test.mjs` | 16 |
 | `tests/tooltips.test.mjs` | 51 |
+| `tests/typescript-compatibility.test.mjs` | 49 |
 | `tests/ui-density.test.mjs` | 31 |
 | `tests/ui-hardening.test.mjs` | 136 |
 | `tests/ux-regression.test.mjs` | 83 |
@@ -98,4 +99,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 30 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **91** test modules.
+Total: **92** test modules.

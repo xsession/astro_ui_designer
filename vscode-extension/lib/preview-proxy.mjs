@@ -1,3 +1,4 @@
+import { compatibleTypeScript, loadTypeScriptCompiler } from './typescript-compiler.mjs';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
@@ -29,7 +30,7 @@ function inlineSourceMap(code){
 // Vite's development JSX contains original source locations. Add locations only
 // to intrinsic DOM elements, leaving component props and application code intact.
 export function instrumentReact(code, root, ts){
-  if(!ts||!/\b_?jsxDEV\s*\(/.test(code))return code;
+  ts=compatibleTypeScript(ts);if(!ts||!/\b_?jsxDEV\s*\(/.test(code))return code;
   const file=ts.createSourceFile('preview.js',code,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS), edits=[],trace=inlineSourceMap(code);
   const property=(obj,name)=>obj.properties.find(p=>p.name && (p.name.text===name));
   function visit(n){
@@ -103,7 +104,7 @@ function bridge(token){return `(${previewBridge.toString()})(${JSON.stringify(to
 export async function startPreviewProxy({target,workspaceRoot}){
   const upstream=new URL(target);
   if(!['http:','https:'].includes(upstream.protocol)||!['localhost','127.0.0.1','[::1]'].includes(upstream.hostname)||upstream.username||upstream.password)throw new Error('Preview must use a local HTTP or HTTPS URL without credentials.');
-  let ts=null;try{ts=await import('typescript')}catch{}
+  const ts=await loadTypeScriptCompiler();
   const token=crypto.randomBytes(24).toString('hex'), sockets=new Set();
   const server=http.createServer((req,res)=>{
     const expected=`127.0.0.1:${server.address().port}`;

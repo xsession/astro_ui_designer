@@ -44,7 +44,7 @@
     "@vue/compiler-sfc": "latest",
     "@vue/compiler-dom": "latest",
     "svelte": "latest",
-    "typescript": "latest",
+    "typescript": "5.9.3",
     "tree-sitter": "latest",
     "tree-sitter-c": "latest"
   },

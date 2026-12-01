@@ -653,12 +653,12 @@ async function editLiveLiteral(kind){
   try{
     const files=(state.project.workspace?.files||[]).map(f=>f.filename||f.relativePath||f.path).filter(Boolean);
     const result=await findPreviewLiterals(files,value);
-    if(!result.matches.length)throw new Error('No matching editable source literal was found. The value may be computed or supplied at runtime.');
+    if(!result.matches.length)throw new Error(result.compilerError||'No matching editable source literal was found. The value may be computed or supplied at runtime.');
     const options=[{value:'',label:'Choose a matching source location…'},...result.matches.map((m,i)=>({value:String(i),label:`${m.relativePath}:${m.line} · ${m.context}`}))];
     const fields=await uiForm(kind==='tooltip'?'Edit selected tooltip':'Edit selected text',[
       {name:'candidate',label:'Matching source literal',type:'select',options,value:'',required:true,hint:'These are text matches, not verified data-flow links. Select the intended source location.'},
       {name:'nextValue',label:'New value',type:'textarea',value,required:true}
-    ],{confirmLabel:'Review change',message:`${result.matches.length} possible source location(s)${result.truncated?' (results truncated)':''}. A shared literal can affect multiple components.`});
+    ],{confirmLabel:'Review change',message:`${result.matches.length} possible source location(s)${result.truncated?' (results truncated)':''}. A shared literal can affect multiple components.${result.compilerError?` ${result.compilerError}`:''}`});
     if(!fields)return;
     if(fields.candidate===''||!result.matches[Number(fields.candidate)])throw new Error('Choose the intended source location.');
     const candidate=result.matches[Number(fields.candidate)],plan=await planPreviewLiteral(candidate,value,fields.nextValue);

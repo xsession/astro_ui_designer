@@ -1,3 +1,4 @@
+import { requireTypeScriptCompiler } from './typescript-compiler.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -71,7 +72,7 @@ export async function planGeneratedExpression({root,relativePath,baselineFingerp
   if(!Number.isInteger(line)||line<1||!Number.isInteger(column)||column<1||typeof expected!=='string'||typeof nextValue!=='string'||expected===nextValue||expected.length>10000||nextValue.length>10000||typeof locale!=='string'||locale.length>100)throw new Error('Invalid generated UI edit.');
   const file=safeFile(root,relativePath),source=fs.readFileSync(file,'utf8');
   if(!baselineFingerprint||sourceHash(source)!==baselineFingerprint)throw new Error('JavaScript changed since the preview loaded. Reload the preview.');
-  let ts;try{ts=await import('typescript')}catch{throw new Error('Install TypeScript to inspect generated UI expressions.')}
+  const ts=await requireTypeScriptCompiler();
   const items=findGeneratedExpressions(source,relativePath,ts).filter(x=>x.line===line&&x.column===column);
   if(items.length!==1)throw new Error('Generated UI expression is no longer unique.');
   const item=items[0],expression=source.slice(item.start,item.end),escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
