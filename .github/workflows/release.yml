@@ -61,8 +61,20 @@ jobs:
           package="vscode-extension/dist/astro-ui-designer-vscode-${RELEASE_TAG#v}.vsix"
           test -f "$package"
           unzip -Z -1 "$package" > "$RUNNER_TEMP/vsix-files.txt"
-          grep -Fx 'extension/lib/tk-preview.py' "$RUNNER_TEMP/vsix-files.txt"
-          grep -Fx 'extension/lib/typescript-compiler.mjs' "$RUNNER_TEMP/vsix-files.txt"
+          fail=0
+          for entry in extension/lib/tk-preview.py extension/lib/typescript-compiler.mjs; do
+            if ! grep -Fx "$entry" "$RUNNER_TEMP/vsix-files.txt"; then
+              echo "::error::VSIX entry missing: $entry"
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo '--- matching VSIX entries (if any) ---'
+            grep -E 'tk-preview|typescript-compiler' "$RUNNER_TEMP/vsix-files.txt" || echo '(none)'
+            echo '--- first 40 VSIX entries ---'
+            head -40 "$RUNNER_TEMP/vsix-files.txt"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: release-vscode

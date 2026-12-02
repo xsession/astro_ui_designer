@@ -10,3 +10,5 @@ __pycache__/
 
 release/
 site/
+/package-lock.json
+/.vscode/settings.json
