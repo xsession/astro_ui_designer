@@ -79,13 +79,21 @@ export function previewBridge(token){
     if(e.data.type==='aud-preview-capture'){
       const file=e.data.file,requestId=e.data.requestId;
       if(typeof file!=='string'||file.length>2048){send('aud-preview-capture-result',{requestId,ok:false});return}
-      const records=[];
-      for(const el of document.querySelectorAll('[data-aud-source]')){
-        let loc;try{loc=JSON.parse(sourceOf(el))}catch{continue}
-        if(!Array.isArray(loc)||loc.length!==3||loc[0]!==file||!Number.isInteger(loc[1])||!Number.isInteger(loc[2]))continue;
-        const textOnly=el.childNodes.length===1&&el.firstChild?.nodeType===Node.TEXT_NODE;
+      const domMode=e.data.mode==='dom',records=[],seen=new WeakMap();
+      for(const el of document.querySelectorAll(domMode?'body *':'[data-aud-source]')){
+        let loc;if(!domMode){try{loc=JSON.parse(sourceOf(el))}catch{continue}if(!Array.isArray(loc)||loc.length!==3||loc[0]!==file||!Number.isInteger(loc[1])||!Number.isInteger(loc[2]))continue}
+        const children=[...el.childNodes],textIndexes=children.map((child,index)=>child.nodeType===Node.TEXT_NODE?index:-1).filter(index=>index>=0&&String(children[index].nodeValue||'').trim()),elementIndexes=children.map((child,index)=>child.nodeType===1?index:-1).filter(index=>index>=0);
+        const textOnly=textIndexes.length>0&&!elementIndexes.length,textBefore=textIndexes.length&&elementIndexes.length&&textIndexes.at(-1)<elementIndexes[0],textAfter=textIndexes.length&&elementIndexes.length&&textIndexes[0]>elementIndexes.at(-1),textPosition=textOnly||textBefore?'before':textAfter?'after':'';
+        const directText=textPosition?textIndexes.map(index=>children[index].nodeValue||'').join('').slice(0,1000):null;
+        const tag=String(el.tagName||'').toLowerCase(),inputType=String(el.type||'').toLowerCase();
+        const captureValue=['input','textarea','select','option'].includes(tag)&&!(tag==='input'&&['password','file','hidden'].includes(inputType));
+        const visible=tag==='option'||Boolean(el.getClientRects().length),value=captureValue&&visible&&typeof el.value==='string'?el.value.slice(0,1000):null,checked=tag==='input'&&visible&&['checkbox','radio'].includes(inputType)?Boolean(el.checked):null;
         const style={};for(const key of ['grid-template-columns','grid-template-rows','grid-column','grid-row','flex-basis','width','height','min-width','min-height','max-width','max-height']){const value=el.style?.getPropertyValue(key);if(value&&value.length<=200)style[key]=value}
-        records.push({line:loc[1],column:loc[2],textOnly,text:textOnly&&el.getClientRects().length?String(el.firstChild.nodeValue||'').slice(0,1000):null,disabled:typeof el.disabled==='boolean'?el.disabled:null,style});
+        let parentElement=el.parentElement;while(parentElement&&!seen.has(parentElement))parentElement=parentElement.parentElement;
+        const parentRecord=parentElement?seen.get(parentElement):null,id=records.length+1;
+        if(domMode){const display=getComputedStyle(el).display;if(display&&display.length<=200)style.display=display}
+        const data={};if(domMode)for(const attr of [...(el.attributes||[])])if(/^data-[\w-]+$/i.test(attr.name)&&!/^data-aud-/i.test(attr.name)&&!/(?:token|secret|password|credential)/i.test(attr.name)&&attr.value.length<=256)data[attr.name]=attr.value;
+        records.push({id,parentId:parentRecord?.id||null,line:loc?.[1]||0,column:loc?.[2]||0,parent:!domMode&&parentRecord?{line:parentRecord.line,column:parentRecord.column}:null,tag:domMode?tag:'',domId:domMode?String(el.id||'').slice(0,512):'',classes:domMode?[...el.classList].slice(0,40).map(x=>x.slice(0,128)):null,data,textOnly,textPosition,text:visible?directText:null,value,checked,disabled:typeof el.disabled==='boolean'?el.disabled:null,style});seen.set(el,records.at(-1));
         if(records.length>10000){send('aud-preview-capture-result',{requestId,ok:false,message:'Too many rendered elements to capture safely.'});return}
       }
       send('aud-preview-capture-result',{requestId,ok:true,records});return;
@@ -116,7 +124,7 @@ export function previewBridge(token){
   // selection handler. Suppress the whole gesture only in selection mode.
   for(const name of ['pointerdown','mousedown'])addEventListener(name,e=>{if(active){e.preventDefault();e.stopImmediatePropagation()}},true);
   addEventListener('pointermove',e=>{if(!active)return;const el=target(e);if(!el){if(box)box.style.display='none';return}if(!box){box=document.createElement('div');Object.assign(box.style,{position:'fixed',pointerEvents:'none',zIndex:'2147483647',border:'2px solid #5f8cff',background:'rgba(95,140,255,.12)',boxSizing:'border-box'});document.documentElement.appendChild(box)}const r=el.getBoundingClientRect();Object.assign(box.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})},true);
-  addEventListener('click',e=>{if(!active)return;e.preventDefault();e.stopImmediatePropagation();selected=target(e);selectionId++;send('aud-preview-select',{selectionId,source:sourceOf(selected),text:(selected?.textContent||'').trim().slice(0,1000),tooltip:(selected?.closest('[title]')?.getAttribute('title')||'').slice(0,1000),textOnly:!!selected&&selected.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE,rawText:selected?.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE?selected.firstChild.nodeValue:'',tooltipSource:sourceOf(selected?.closest('[title]')),locale:document.documentElement.lang||''})},true);
+  addEventListener('click',e=>{if(!active)return;e.preventDefault();e.stopImmediatePropagation();selected=target(e);selectionId++;const domId=String(selected?.id||'').slice(0,512),idCount=domId?[...document.querySelectorAll('[id]')].filter(el=>el.id===domId).length:0;send('aud-preview-select',{selectionId,source:sourceOf(selected),domId,domTag:String(selected?.tagName||'').toLowerCase(),idCount,text:(selected?.textContent||'').trim().slice(0,1000),tooltip:(selected?.closest('[title]')?.getAttribute('title')||'').slice(0,1000),textOnly:!!selected&&selected.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE,rawText:selected?.childNodes.length===1&&selected.firstChild?.nodeType===Node.TEXT_NODE?selected.firstChild.nodeValue:'',tooltipSource:sourceOf(selected?.closest('[title]')),locale:document.documentElement.lang||''})},true);
   send('aud-preview-ready');
 }
 function bridge(token){return `(${previewBridge.toString()})(${JSON.stringify(token)});`}

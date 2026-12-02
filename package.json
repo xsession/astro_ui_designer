@@ -45,8 +45,8 @@
     "@vue/compiler-dom": "latest",
     "svelte": "latest",
     "typescript": "5.9.3",
-    "tree-sitter": "latest",
-    "tree-sitter-c": "latest"
+    "tree-sitter": "0.22.4",
+    "tree-sitter-c": "0.23.4"
   },
   "main": "electron/main.cjs",
   "devDependencies": {

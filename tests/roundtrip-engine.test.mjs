@@ -26,3 +26,15 @@ assert.equal(buildRoundTripGraph(mixedVite).entryFile,'apps/web/src/main.tsx');
 assert.equal(detectRoundTripBackend([...mixedVite,{filename:'apps/other/package.json',content:JSON.stringify({scripts:{dev:'astro dev'}})}]),'astro');
 
 assert.equal(detectRoundTripBackend([{filename:'index.html',content:'<main/>'},{filename:'main.js',content:'const example = `import QtQuick`;'},{filename:'ui.ts',content:'const x = 1;'}]),'vanilla-ts');
+const webWithDemo=[{filename:'demo/export/Main.qml',content:'import QtQuick\nItem {}'},{filename:'web/index.html',content:'<html><body><script src="main.js?v=1"></script></body></html>'},{filename:'web/main.js',content:'document.body.textContent="hello"'},{filename:'backend/src/main.ts',content:'export {}'}];
+assert.equal(detectRoundTripBackend(webWithDemo),'vanilla-js','a demo QML export does not override the web application');
+assert.equal(buildRoundTripGraph(webWithDemo).entryFile,'web/index.html','the real web entry is preferred over demo files');
+assert.equal(detectRoundTripBackend([{filename:'Main.qml',content:'import QtQuick\nItem {}'},{filename:'docs/index.html',content:'<html/>'}]),'qml');
+assert.equal(detectRoundTripBackend([{filename:'examples/Main.qml',content:'import QtQuick\nItem {}'},{filename:'README.md',content:'Example'}]),'qml','an examples-only workspace remains importable');
+assert.equal(detectRoundTripBackend([{filename:'externals/ui/App.svelte',content:'<main/>'},{filename:'project/static/index.html',content:'<script src="app.js"></script>'},{filename:'project/static/app.js',content:'document.body.textContent="hello"'}]),'vanilla-js','a vendored frontend does not override the project application');
+const rustFiles=[{filename:'Cargo.toml',content:'[dependencies]\neframe = "0.37"'},{filename:'src/main.rs',content:'use eframe::egui; fn main() {}'}];
+assert.equal(detectRoundTripBackend(rustFiles),'egui');assert.equal(buildRoundTripGraph(rustFiles).entryFile,'src/main.rs');
+assert.equal(detectRoundTripBackend([{filename:'Cargo.toml',content:'[dependencies]\ntauri = "2"'},{filename:'src-tauri/src/main.rs',content:'fn main() {}'},{filename:'web/index.html',content:'<script src="app.js"></script>'},{filename:'web/app.js',content:'console.log(1)'}]),'vanilla-js','Tauri webviews use their web frontend importer');
+assert.equal(detectRoundTripBackend([{filename:'main.py',content:'import eel\neel.init("web")'},{filename:'web/index.html',content:'<script src="app.js"></script>'},{filename:'web/app.js',content:'console.log(1)'}]),'vanilla-js','Eel webviews use their web frontend importer');
+
+assert.equal(detectRoundTripBackend([{filename:'ui.c',content:'lv_obj_t * button = lv_button_create(parent);'}]),'lvgl','LVGL v9 button-only projects are detected');

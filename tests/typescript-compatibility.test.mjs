@@ -19,6 +19,7 @@ try {
   const lib=path.join(dir,'vscode-extension','lib'),pkg=path.join(dir,'node_modules','typescript');
   fs.mkdirSync(lib,{recursive:true});fs.mkdirSync(pkg,{recursive:true});
   fs.copyFileSync(new URL('../roundtrip-node.mjs',import.meta.url),path.join(dir,'roundtrip-node.mjs'));
+  for(const [subdir,from] of [['standalone/js','../standalone/js/lvgl-patch.mjs'],['vscode-extension/designer/js','../vscode-extension/designer/js/lvgl-patch.mjs']]){fs.mkdirSync(path.join(dir,subdir),{recursive:true});fs.copyFileSync(new URL(from,import.meta.url),path.join(dir,subdir,'lvgl-patch.mjs'));}
   fs.copyFileSync(new URL('../vscode-extension/lib/typescript-compiler.mjs',import.meta.url),path.join(lib,'typescript-compiler.mjs'));
   fs.copyFileSync(new URL('../vscode-extension/lib/roundtrip-node.mjs',import.meta.url),path.join(lib,'roundtrip-node.mjs'));
   for(const name of ['preview-literals.mjs','preview-generated.mjs'])fs.copyFileSync(new URL('../vscode-extension/lib/'+name,import.meta.url),path.join(lib,name));

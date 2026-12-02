@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
-import { installRoundTripAppBridge } from '../standalone/js/roundtrip-app-bridge.js';
+import { installRoundTripAppBridge, unwrapNeutralWebDocument, unwrapNeutralPage, resolveReactVisualEntry } from '../standalone/js/roundtrip-app-bridge.js';
+import { parseMarkupNeutral } from '../standalone/js/roundtrip-neutral-ir.js';
 import { createSampleProject, allNodes } from '../standalone/js/model.js';
 import { generateAstroProject } from '../standalone/js/astro-exporter.js';
 import { inspectSourceAst, parserAvailability } from '../roundtrip-node.mjs';
 const project={pages:[],components:[],workspace:{rootPath:'',files:[],sourceMappings:[]}};const api=installRoundTripAppBridge({getProject:()=>project,getSelected:()=>null});assert.equal(typeof api.summary,'function');const summary=await api.summary();assert.equal(summary.dirtyState,'clean');assert.ok((await api.adapters()).some(x=>x.id==='astro'));assert.ok((await api.adapters()).some(x=>x.id==='qml'));const analysis=await api.analyzeFiles([{filename:'Main.qml',content:'import QtQuick\nItem { id: root; width: 100; height: 80 }'}]);assert.equal(analysis.backend,'qml');const imported=await api.importFiles([{filename:'Main.qml',content:'import QtQuick\nItem {\n  id: root\n  width: 100\n  height: 80\n}'}],{backend:'qml',name:'QML Test'});assert.equal(imported.backend,'qml');assert.equal(project.workspace.roundTrip.backend,'qml');assert.equal(project.pages.length,1);const verified=await api.verifyExport('tkinter');assert.equal(verified.ok,true);assert.equal(verified.import.ok,true);assert.ok(Number.isInteger(verified.import.nodes));await api.dispose();console.log('roundtrip-app-bridge.test.mjs passed');
+const htmlRoot=parseMarkupNeutral('<html><head><title>Page title</title></head><body><main><h1>Page</h1></main></body></html>',{backend:'vanilla-js'}).root;
+assert.equal(unwrapNeutralWebDocument(htmlRoot,'vanilla-js').children[0].tag,'main','HTML body is unwrapped while main is preserved');
+assert.equal(unwrapNeutralWebDocument(htmlRoot,'vanilla-js').documentBody.tag,'body','body attributes and styles remain available to the canvas root');
+const vueRoot=parseMarkupNeutral('<template><main>Vue content</main></template>',{backend:'vue'}).root;
+assert.equal(unwrapNeutralWebDocument(vueRoot,'vue').children[0].tag,'main','Vue template wrapper is removed');
+const astroRoot=parseMarkupNeutral('<main class="app"><h1>Astro</h1></main>',{backend:'astro'}).root;
+assert.equal(unwrapNeutralPage(astroRoot).children[0].tag,'main','source Astro main retains its layout wrapper');
+const entryDocs=[{filename:'apps/web/src/main.tsx',document:{root:{children:[{tag:'StrictMode',children:[{tag:'OpenHdlDesignerApp',children:[]}]}]}}},{filename:'apps/web/src/components/OpenHdlDesignerApp.tsx',document:{root:{children:[]}}}];
+const entryFiles=[{filename:'apps/web/src/main.tsx',content:'import OpenHdlDesignerApp from "./components/OpenHdlDesignerApp"; createRoot(root).render(<OpenHdlDesignerApp />);'}];
+assert.equal(resolveReactVisualEntry(entryDocs,entryFiles,entryDocs[0].filename),entryDocs[1],'React bootstrap selects its imported application component');
+assert.equal(resolveReactVisualEntry(entryDocs,[],entryDocs[0].filename),entryDocs[0],'an unresolved wrapper is not guessed');
+const componentEntry={filename:'src/App.tsx',document:{root:{children:[{tag:'OpenHdlDesignerApp',children:[]}]}}};
+assert.equal(resolveReactVisualEntry([componentEntry,entryDocs[1]],[{filename:'src/App.tsx',content:'import OpenHdlDesignerApp from "./components/OpenHdlDesignerApp";'}],componentEntry.filename),componentEntry,'a real component is not treated as a bootstrap');
 
 const localProject=createSampleProject();
 const generated=generateAstroProject(localProject);

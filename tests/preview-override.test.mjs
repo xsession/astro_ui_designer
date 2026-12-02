@@ -21,6 +21,10 @@ element.style={getPropertyValue:key=>key==='grid-template-columns'?'1fr 320px':'
 document.querySelectorAll=()=>[element];
 send({type:'aud-preview-capture',requestId:'capture',file:'src/App.tsx'});
 const captured=messages.findLast(m=>m.type==='aud-preview-capture-result');assert.equal(captured.ok,true);assert.equal(captured.records[0].text,'runtime');assert.equal(captured.records[0].disabled,true);assert.equal(captured.records[0].style['grid-template-columns'],'1fr 320px');
+const control=new Element('');control.tagName='TEXTAREA';control.value='Draft message';control.getClientRects=()=>[{}];
+const password=new Element('');password.tagName='INPUT';password.type='password';password.value='secret';password.getClientRects=()=>[{}];
+document.querySelectorAll=()=>[control,password];send({type:'aud-preview-capture',requestId:'controls',file:'src/App.tsx'});
+const controls=messages.findLast(m=>m.type==='aud-preview-capture-result');assert.equal(controls.records[0].value,'Draft message');assert.equal(controls.records[1].value,null,'password values are excluded from captures');
 send({type:'aud-select-mode',active:true});
 let prevented=0,stopped=0;
 for(const kind of ['pointerdown','mousedown'])handlers[kind][0]({preventDefault(){prevented++},stopImmediatePropagation(){stopped++}});

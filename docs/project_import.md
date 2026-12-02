@@ -16,7 +16,7 @@ The same command is available from several places:
 ## Import flow
 
 1. Choose a project folder.
-2. Astro UI Designer scans supported source files while excluding generated/vendor directories such as `node_modules`, `.git`, `dist`, `build`, virtual environments and framework build caches.
+2. Astro UI Designer scans supported source files while excluding generated and dependency directories such as `node_modules`, `.git`, `dist`, `build`, `vendor`, `externals`, virtual environments and framework build caches. Open a dependency folder directly if it is the project you want to import.
 3. The round-trip adapter registry detects the best matching language/framework.
 4. A review dialog shows:
    - detected adapter and adapter family
@@ -48,9 +48,27 @@ The design canvas presents a static view of the source, preserving supported HTM
 
 To interact with a running application in the canvas, start its development server and choose **Sync → Connect running preview…**. Enter its local HTTP URL. The **Live** and **Design** buttons switch views without restarting the application; use **Disconnect** in the live toolbar to close the connection. For Chrono's default development setup, the Vite URL is `http://127.0.0.1:1420/`.
 
-For a source-mapped React component, open the desired state in the running application, select that component's document tab, and choose **Capture state in Design**. The design view temporarily reflects uniquely mapped rendered conditional elements, simple text, disabled controls, and supported inline layout values. The snapshot does not edit the project or update as application state changes; return to Live and capture again for a new state, or choose **Clear captured state** to remove it. Repeated template instances, components absent from the running view, and values without unique mappings cannot be reconstructed this way. Live remains the faithful view for interacting with the complete application.
+For a source-mapped React component, open the desired state in the running application, select that component's document tab, and choose **Capture state in Design**. The design view temporarily reflects mapped conditional elements, repeated instances, simple runtime text, control values and states, supported inline layout values, and unambiguously mapped local helper placement. Password, file, and hidden input values are excluded. The snapshot does not edit the project or update as application state changes; return to Live and capture again for a new state, or choose **Clear captured state** to remove it. Inspector edits to a repeated element target its shared source template and can affect all instances. Dragging captured elements is disabled because their displayed structure can differ from their source structure. Components absent from the running view, unsupported expressions, and values without source mappings cannot always be reconstructed. Live remains the faithful view for interacting with the complete application.
 
 Select a mapped element, change a literal value, and use **Round-trip Studio** to review and apply the source patch. JSX mappings use source offsets tied to the imported file fingerprint. If the file changes independently, reimport it before editing its mapped elements. Automatic bulk design-to-source export is disabled for source-backed imports. Files larger than 2 MB, files that exceed the 24 MB scan budget, and unreadable files appear in the import review's skipped-file list.
+
+### Astro, Vue, Svelte, and HTML workspaces
+
+The static canvas preserves supported native HTML structure and literal form values, including nested controls, selected options, and body styles. Scripts are not executed during static import. To inspect application state, connect a running preview, open the desired view, and choose **Capture state in Design**. The temporary snapshot matches source elements using unique IDs, literal data attributes, or unambiguous tag and class signatures. It can show repeated elements, runtime text, control values, visibility, and selected layout properties. Dynamically created children of an otherwise empty mapped container can appear as read-only runtime elements. Ambiguous or unsupported elements can be missing or approximate; recapture after state changes. The live preview remains interactive, and its displayed-text and tooltip tools can locate supported source literals for review. Runtime snapshots themselves do not write source.
+
+### Rust and Python webview applications
+
+Tauri and Python Eel applications with a supported web frontend can be imported using the appropriate web adapter. Start the application or its frontend server separately, then connect its local HTTP URL to inspect and edit the rendered web UI. Native window controls and Rust or Python callback behavior are not reconstructed by the web importer.
+
+For native Rust applications, projects using egui or eframe can be detected and imported as a static outline of supported literal widget calls. Dynamic expressions, native layout, callbacks, and runtime state are not reconstructed; native egui preview and source write-back are not yet supported.
+
+### LVGL C and C++ projects
+
+Import the project folder and choose the LVGL adapter if automatic detection selects another backend. The importer scans C and C++ files for supported LVGL object creation calls and builds a static canvas hierarchy. Literal label text, common controls, positions, sizes, background colors, radii, and checked states are included when recognizable. Each imported object keeps its source file and symbol; separate screens may be displayed together in the static canvas.
+
+Use Round-trip Studio to review supported literal text and position or size edits. The host needs the optional `tree-sitter` 0.22.4 and `tree-sitter-c` 0.23.4 packages to validate C before applying an edit. Install the project dependencies with `npm install`; the VS Code package bundles the installed parser for the platform on which it is packaged. Ambiguous symbols, repeated setters, unsupported changes and nonliteral geometry are rejected rather than guessed. Changing one coordinate preserves the other. The source fingerprint is checked before applying a reviewed patch.
+
+This import does not execute LVGL or emulate its layout engine. Macros, expressions, callbacks, state changes, themes, custom widgets, and relationships across files may be incomplete. Run the application on a device or simulator to verify its behavior and appearance; the native simulator is not embedded in the design canvas.
 
 ## Browser snapshot fallback
 
@@ -67,7 +85,7 @@ Snapshot mode supports visual editing and cross-framework generation. Direct sou
 
 ## Adapter detection
 
-Detection is supplied by the unified round-trip adapter SDK. Current built-in targets include Astro, React, Vanilla JS/TS, Vue, Svelte, Tkinter, NiceGUI, LVGL, pwtk and Qt Quick/QML. Qt Widgets applications written with PyQt or PySide are not currently supported by the Qt Quick/QML adapter.
+Detection is supplied by the unified round-trip adapter SDK. Current built-in targets include Astro, React, Vanilla JS/TS, Vue, Svelte, Tkinter, NiceGUI, LVGL, pwtk, Qt Quick/QML and static egui/eframe import. Qt Widgets applications written with PyQt or PySide are not currently supported by the Qt Quick/QML adapter.
 
 The import review always exposes an adapter override so a project with mixed technologies can be opened with the intended UI backend.
 

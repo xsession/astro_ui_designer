@@ -58,7 +58,7 @@ Generated from the packaged test directory.
 | `tests/plugin-api.test.mjs` | 8 |
 | `tests/preview-generated.test.mjs` | 32 |
 | `tests/preview-literals.test.mjs` | 59 |
-| `tests/preview-override.test.mjs` | 48 |
+| `tests/preview-override.test.mjs` | 52 |
 | `tests/preview-proxy.test.mjs` | 36 |
 | `tests/preview-runtime-plan.test.mjs` | 26 |
 | `tests/project-import-ui.test.mjs` | 23 |
@@ -66,18 +66,18 @@ Generated from the packaged test directory.
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
 | `tests/roundtrip-adapter-sdk.test.mjs` | 14 |
-| `tests/roundtrip-app-bridge.test.mjs` | 72 |
+| `tests/roundtrip-app-bridge.test.mjs` | 86 |
 | `tests/roundtrip-conversion.test.mjs` | 40 |
-| `tests/roundtrip-engine.test.mjs` | 29 |
+| `tests/roundtrip-engine.test.mjs` | 35 |
 | `tests/roundtrip-history.test.mjs` | 8 |
-| `tests/roundtrip-neutral-ir.test.mjs` | 11 |
+| `tests/roundtrip-neutral-ir.test.mjs` | 19 |
 | `tests/roundtrip-node.test.mjs` | 49 |
 | `tests/roundtrip-plugin.test.mjs` | 5 |
 | `tests/roundtrip-pwtk.test.mjs` | 128 |
-| `tests/roundtrip-qml.test.mjs` | 178 |
+| `tests/roundtrip-qml.test.mjs` | 180 |
 | `tests/roundtrip-ui.test.mjs` | 6 |
 | `tests/run-all.mjs` | 13 |
-| `tests/runtime-canvas.test.mjs` | 23 |
+| `tests/runtime-canvas.test.mjs` | 39 |
 | `tests/runtime-modules.test.mjs` | 11 |
 | `tests/server-security.test.mjs` | 66 |
 | `tests/shell-controls.test.mjs` | 94 |
@@ -99,7 +99,7 @@ Generated from the packaged test directory.
 | `tests/validator.test.mjs` | 12 |
 | `tests/visual-smoke.mjs` | 14 |
 | `tests/workspace-roundtrip-files.test.mjs` | 25 |
-| `tests/workspace-tools.test.mjs` | 39 |
+| `tests/workspace-tools.test.mjs` | 41 |
 | `tests/workspaces.test.mjs` | 78 |
 
 Total: **95** test modules.

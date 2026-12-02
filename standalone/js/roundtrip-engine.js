@@ -1,3 +1,4 @@
+import { patchLvglLiterals } from './lvgl-patch.mjs';
 import { getRoundTripAdapter } from './roundtrip-adapter-sdk.js';
 import { patchQmlSource } from './qml-io.js';
 /**
@@ -88,6 +89,13 @@ const BACKEND_MATRIX = Object.freeze({
     unsupported:['Arbitrary JavaScript handler rewrites','C++ business-logic rewrites','Dynamic Loader/Component factories without stable source structure'],
     preview:{label:'Qt QML runtime',launchMode:'command',command:'qml',args:['Main.qml'],cwd:'.',url:'',readyPattern:''}
   },
+  egui: {
+    id:'egui', label:'Rust egui / eframe', family:'rust', extensions:['.rs'],
+    supported:['Static import of common egui label, button, checkbox and text-entry calls'],
+    partial:['Literal text and flat call ordering'],
+    unsupported:['Rust callbacks and reactive state','Native preview','Source write-back and generation'],
+    preview:{label:'egui static import',launchMode:'none',command:'',args:[],cwd:'.',url:'',readyPattern:''}
+  },
   pwtk: {
     id:'pwtk', label:'pwtk Blocks', family:'python', extensions:['.py','.pyi','.json','.html'],
     supported:['Block / GUI-block symbol mappings from App & layout.json','Refresh-timer (timer_vals) review','Pin/mirror state review','App handler (@on) mapping','Preservation of untouched Python/HTML sources'],
@@ -129,7 +137,12 @@ export function sourceFingerprint(content='') {
 }
 
 export function detectRoundTripBackend(files=[]) {
-  const items=(files||[]).map(f=>({name:fileName(f),extension:ext(fileName(f)),content:fileContent(f)}));
+  const all=(files||[]).map(f=>({name:fileName(f),extension:ext(fileName(f)),content:fileContent(f)}));
+  // Examples, tests and bundled extension runtimes may contain exports for
+  // other frameworks. Prefer the actual project's sources when available;
+  // importing an example folder itself still works because paths are relative.
+  const primary=all.filter(x=>!/(?:^|\/)(?:demo|demos|example|examples|test|tests|fixtures|docs|documentation|review_artifacts|vendor|external|externals|third_party|third-party)(?:\/|$)|(?:^|\/)vscode-extension\/runtime\//i.test(x.name));
+  const items=primary.some(x=>/\.(?:astro|vue|svelte|jsx?|tsx?|html?|qml|qmlproject|py|rs|c|cpp)$/i.test(x.name))?primary:all;
   // Inspect likely source files separately. Concatenating an entire workspace
   // makes frontmatter detection scan through generated bundles and documents.
   const sources=items.filter(x=>!['.json','.md','.map'].includes(x.extension));
@@ -140,19 +153,25 @@ export function detectRoundTripBackend(files=[]) {
   const packages=items.filter(x=>/(?:^|\/)package\.json$/i.test(x.name)).map(x=>{try{return JSON.parse(x.content)}catch{return null}}).filter(Boolean);
   const viteReact=packages.filter(p=>/\bvite(?:\s|$)/.test(String(p.scripts?.dev||''))&&Boolean(p.dependencies?.react||p.devDependencies?.react));
   const astroApps=packages.filter(p=>/\bastro(?:\s|$)/.test(String(p.scripts?.dev||'')));
+  const rust=items.filter(x=>x.extension==='.rs'),cargo=items.filter(x=>/(?:^|\/)Cargo\.toml$/i.test(x.name));
+  if(rust.some(x=>/\b(?:egui|eframe)\s*::/.test(x.content))&&cargo.some(x=>/^\s*(?:egui|eframe)\s*=/m.test(x.content)))return 'egui';
   if(viteReact.length===1&&!astroApps.length)return 'react';
   if(extensions.has('.astro')||contains(/^\s*---[^]*?---\s*<[A-Za-z]/))return 'astro';
   if(extensions.has('.vue')||sources.some(x=>/<template[\s>]/i.test(x.content)&&/<script(?:\s+setup)?[\s>]/i.test(x.content)))return 'vue';
   if(extensions.has('.svelte')||contains(/<svelte:(?:head|window|component)\b/i))return 'svelte';
   if(extensions.has('.tsx')||extensions.has('.jsx')||contains(/\bfrom\s+["']react["']|\bimport\s+React\b|\bReact\.createElement\b/))return 'react';
-  if((extensions.has('.html')||extensions.has('.htm'))&&(extensions.has('.js')||extensions.has('.ts'))&&!extensions.has('.qml')&&!extensions.has('.qmlproject'))return extensions.has('.ts')?'vanilla-ts':'vanilla-js';
+  if((extensions.has('.html')||extensions.has('.htm'))&&(extensions.has('.js')||extensions.has('.ts'))&&!extensions.has('.qml')&&!extensions.has('.qmlproject')){
+    const entry=items.find(x=>/^(?:index|web\/index|src\/index|public\/index)\.html?$/i.test(x.name))||items.find(x=>/\.html?$/i.test(x.name)&&/<script\b[^>]*\bsrc\s*=/i.test(x.content));
+    const script=entry?.content.match(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i)?.[1]?.split(/[?#]/)[0];
+    return script&&/\.js$/i.test(script)?'vanilla-js':script&&/\.ts$/i.test(script)?'vanilla-ts':extensions.has('.ts')?'vanilla-ts':'vanilla-js';
+  }
   if(extensions.has('.qml')||extensions.has('.qmlproject')||contains(/\bimport\s+QtQuick(?:\.|\s|$)/m)||sources.some(x=>/\b(?:ApplicationWindow|Window|Item|Rectangle)\s*\{/m.test(x.content)&&/\bimport\s+Qt/m.test(x.content)))return 'qml';
   if(contains(/\bfrom\s+pwtk\s+import\b|\bimport\s+pwtk\b|set_block_container\s*\(|class\s+\w+\s*\(\s*(?:pwtk\.)?App\s*\)|\(\s*pwtk\.(?:Block|BundleBlock)\s*\)/))return 'pwtk';
   if(extensions.has('.py')){
     if(contains(/\b(?:from\s+nicegui\s+import|import\s+nicegui)\b/))return 'nicegui';
     if(contains(/\b(?:import\s+tkinter|from\s+tkinter\s+import)\b/))return 'tkinter';
   }
-  if([...extensions].some(x=>['.c','.h','.cpp','.hpp'].includes(x))&&contains(/\blv_(?:obj|label|btn|style|screen|display)_/))return 'lvgl';
+  if([...extensions].some(x=>['.c','.h','.cpp','.hpp'].includes(x))&&contains(/\blv_(?:obj|label|btn|button|switch|checkbox|textarea|dropdown|roller|style|screen|display)_/))return 'lvgl';
   if(extensions.has('.html')||extensions.has('.htm'))return extensions.has('.ts')?'vanilla-ts':'vanilla-js';
   return null;
 }
@@ -201,7 +220,7 @@ function resolvePythonImport(from,spec,names){
 function chooseEntry(files,backend,explicit=''){
   const normalized=(files||[]).map(f=>fileName(f)).filter(Boolean);
   if(explicit&&normalized.includes(normalizeSourcePath(explicit)))return normalizeSourcePath(explicit);
-  const patterns=backend==='astro'?[/src\/pages\/index\.astro$/i,/index\.astro$/i]:backend==='react'?[/src\/(?:main|app)\.(?:tsx|jsx)$/i,/(?:main|app)\.(?:tsx|jsx)$/i]:backend==='vue'?[/src\/App\.vue$/i,/App\.vue$/i]:backend==='svelte'?[/src\/routes\/\+page\.svelte$/i,/App\.svelte$/i]:['pwtk','tkinter','nicegui'].includes(backend)?[/(?:^|\/)(?:main|app)\.py$/i,/\.py$/i]:backend==='qml'?[/src\/(?:qml\/)?Main\.qml$/i,/(?:^|\/)Main\.qml$/i,/(?:^|\/)main\.qml$/i,/\.qml$/i]:backend==='lvgl'?[/src\/(?:main|ui)\.(?:c|cpp)$/i,/(?:main|ui)\.(?:c|cpp)$/i]:[/index\.html$/i];
+  const patterns=backend==='astro'?[/src\/pages\/index\.astro$/i,/index\.astro$/i]:backend==='react'?[/src\/(?:main|app)\.(?:tsx|jsx)$/i,/(?:main|app)\.(?:tsx|jsx)$/i]:backend==='vue'?[/src\/App\.vue$/i,/App\.vue$/i]:backend==='svelte'?[/src\/routes\/\+page\.svelte$/i,/App\.svelte$/i]:backend==='egui'?[/^(?:src\/)?main\.rs$/i,/^(?:src\/)?lib\.rs$/i,/\.rs$/i]:['pwtk','tkinter','nicegui'].includes(backend)?[/(?:^|\/)(?:main|app)\.py$/i,/\.py$/i]:backend==='qml'?[/src\/(?:qml\/)?Main\.qml$/i,/(?:^|\/)Main\.qml$/i,/(?:^|\/)main\.qml$/i,/\.qml$/i]:backend==='lvgl'?[/src\/(?:main|ui)\.(?:c|cpp)$/i,/(?:main|ui)\.(?:c|cpp)$/i]:[/^(?:index|web\/index|src\/index|public\/index)\.html?$/i,/index\.html?$/i];
   for(const re of patterns){const hit=normalized.find(x=>re.test(x));if(hit)return hit;}
   return normalized.find(x=>!['.css','.scss','.sass','.less','.json','.md'].includes(ext(x)))||normalized[0]||'';
 }
@@ -399,13 +418,7 @@ function patchNiceGuiSource(source,identity,changes){
   if(textChange&&symbol){const re=new RegExp(`(^\\s*${String(symbol).replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')}\\s*=\\s*ui\\.[A-Za-z_]\\w*\\s*\\()([\"'])[^\"']*\\2`,'m'),m=out.match(re);if(m){const q=m[2],val=String(textChange.value).replaceAll('\\\\','\\\\\\\\').replaceAll(q,`\\\\${q}`);out=out.slice(0,m.index)+m[0].replace(new RegExp(`${q}[^${q}]*${q}$`),`${q}${val}${q}`)+out.slice(m.index+m[0].length);changed=true;}}
   return {ok:changed,source:out,reason:changed?'ok':'symbol-or-literal-not-found'};
 }
-function patchLvglSource(source,identity,changes){
-  const symbol=identity.symbolPath||identity.nodePath;if(!symbol)return {ok:false,source,reason:'symbol-missing'};let out=String(source),changed=false;const safe=String(symbol).replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
-  const text=changes.find(x=>x.domain==='text'||x.property==='text');if(text){const re=new RegExp(`(lv_label_set_text\\s*\\(\\s*${safe}\\s*,\\s*)\"(?:\\\\.|[^\"\\\\])*\"`);const val=JSON.stringify(String(text.value));if(re.test(out)){out=out.replace(re,`$1${val}`);changed=true;}}
-  const style=Object.fromEntries(changes.filter(x=>x.domain==='style').map(x=>[x.property,x.value]));if('left'in style||'top'in style){const re=new RegExp(`(lv_obj_set_pos\\s*\\(\\s*${safe}\\s*,\\s*)-?\\d+\\s*,\\s*-?\\d+`);if(re.test(out)){out=out.replace(re,`$1${parseInt(style.left??0,10)||0}, ${parseInt(style.top??0,10)||0}`);changed=true;}}
-  if('width'in style||'height'in style){const re=new RegExp(`(lv_obj_set_size\\s*\\(\\s*${safe}\\s*,\\s*)-?\\d+\\s*,\\s*-?\\d+`);if(re.test(out)){out=out.replace(re,`$1${parseInt(style.width??100,10)||100}, ${parseInt(style.height??30,10)||30}`);changed=true;}}
-  return {ok:changed,source:out,reason:changed?'ok':'setter-not-found'};
-}
+function patchLvglSource(source,identity,changes){return patchLvglLiterals(source,identity.symbolPath||identity.nodePath,changes)}
 
 function splitPwtkKey(key=''){const s=String(key||'').trim(),i=s.lastIndexOf(',');return i<0?{group:'',name:s}:{group:s.slice(0,i).trim(),name:s.slice(i+1).trim()};}
 function joinPwtkKey(group,name){const g=String(group||'').trim(),n=String(name||'').trim();return g?`${g}, ${n}`:n;}
@@ -508,4 +521,4 @@ export function reconcileDesignFromAst(project,{relativePath='',inspection=null,
   }
   if(updated.length){clearRoundTripSourceDirty(project,[path]);recordRoundTripAudit(project,'source-to-design',{relativePath:path,nodeIds:updated,parser:inspection?.parser||'portable'});}return {updatedNodeIds:updated,inspection:rt.astIndex[path]};
 }
-export function changesFromDesignAgainstInspection(project,nodeId,inspection){const rt=ensureRoundTripProject(project),mapping=rt.mappings.find(m=>m.nodeId===nodeId),visual=projectNode(project,nodeId);if(!mapping||!visual)return [];const src=(inspection?.nodes||[]).find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)return [];const changes=[];if(visual.props?.text!=null&&src.text!=null&&String(visual.props.text)!==String(src.text))changes.push({id:`text:${nodeId}`,domain:'text',property:'text',previousValue:src.text,value:visual.props.text});for(const [k,v] of Object.entries(visual.style?.base||{})){const old=src.style?.[k];if((String(mapping.symbolPath||'').startsWith('jsx@')||rt.backend==='tkinter')&&visual.meta?.sourceInitialStyle&&String(v)===String(visual.meta.sourceInitialStyle[k]??''))continue;if(v!=null&&String(v)!==String(old??''))changes.push({id:`style:${k}`,domain:'style',property:k,previousValue:old??null,value:v});}if(rt.backend==='qml'&&src.attributes&&visual.props){const attrs=[['checked','checked'],['placeholder','placeholderText'],['src','source']];for(const [prop,sourceProp] of attrs){if(!Object.prototype.hasOwnProperty.call(visual.props,prop))continue;const v=visual.props[prop],old=src.attributes[sourceProp];if(v!=null&&String(v)!==String(old??''))changes.push({id:`attribute:${prop}`,domain:'attribute',property:sourceProp,previousValue:old??null,value:v});}}return changes;}
+export function changesFromDesignAgainstInspection(project,nodeId,inspection){const rt=ensureRoundTripProject(project),mapping=rt.mappings.find(m=>m.nodeId===nodeId),visual=projectNode(project,nodeId);if(!mapping||!visual)return [];const src=(inspection?.nodes||[]).find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath));if(!src)return [];const changes=[];if(visual.props?.text!=null&&src.text!=null&&String(visual.props.text)!==String(src.text))changes.push({id:`text:${nodeId}`,domain:'text',property:'text',previousValue:src.text,value:visual.props.text});for(const [k,v] of Object.entries(visual.style?.base||{})){const old=src.style?.[k];if(visual.meta?.sourceInitialStyle&&String(v)===String(visual.meta.sourceInitialStyle[k]??''))continue;if(v!=null&&String(v)!==String(old??''))changes.push({id:`style:${k}`,domain:'style',property:k,previousValue:old??null,value:v});}if(rt.backend==='qml'&&src.attributes&&visual.props){const attrs=[['checked','checked'],['placeholder','placeholderText'],['src','source']];for(const [prop,sourceProp] of attrs){if(!Object.prototype.hasOwnProperty.call(visual.props,prop))continue;const v=visual.props[prop],old=src.attributes[sourceProp];if(visual.meta?.sourceInitialProps&&String(v??'')===String(visual.meta.sourceInitialProps[prop]??''))continue;if(v!=null&&String(v)!==String(old??''))changes.push({id:`attribute:${prop}`,domain:'attribute',property:sourceProp,previousValue:old??null,value:v});}}return changes;}

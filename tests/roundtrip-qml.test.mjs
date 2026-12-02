@@ -93,9 +93,11 @@ const findDesigner=(n,id)=>{if(!n)return null;if(n.id===id)return n;for(const c 
 const checkMapping=designer.workspace.roundTrip.mappings.find(m=>m.symbolPath==='autoCheck');
 const checkNode=findDesigner(designer.pages[0].root,checkMapping.nodeId);
 assert.equal(checkNode.type,'checkbox');
+assert.deepEqual(changesFromDesignAgainstInspection(designer,checkNode.id,inspected),[],'unmodified QML controls must not generate default-style edits');
 checkNode.props.checked=false;
 const checkChanges=changesFromDesignAgainstInspection(designer,checkNode.id,inspected);
 assert.ok(checkChanges.some(c=>c.property==='checked'&&c.value===false),'QML checked edits must participate in visual-to-source review');
+assert.ok(!checkChanges.some(c=>c.domain==='style'),'editing a QML property does not add untouched designer styles');
 const designerNeutral=designerProjectToNeutral(designer);
 const regenFromDesigner=generateNeutralBackend(designerNeutral,'qml');
 assert.match(regenFromDesigner['Main.qml'],/CheckBox\s*\{/,'designer export must preserve imported QML control type');

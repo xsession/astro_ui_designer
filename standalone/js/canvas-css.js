@@ -1,3 +1,5 @@
+import { safeWebSourceTag } from './web-source.js';
+
 // Lightweight CSS cascade for the editor canvas.
 // Source/workspace CSS is kept as project data; this module only resolves the
 // subset needed for an honest live canvas preview (selectors, classes, ids,
@@ -74,7 +76,7 @@ function orderedWorkspaceFiles(files) {
   if(cached && cached.snapshot.length===files.length && files.every((file,i)=>cached.snapshot[i].file===file && cached.snapshot[i].name===name(file) && cached.snapshot[i].source===(file.source ?? file.content ?? '')))return cached.ordered;
   const remember=ordered=>{orderedFilesCache.set(files,{ordered,snapshot:files.map(file=>({file,name:name(file),source:file.source??file.content??''}))});return ordered};
   const byName = new Map(files.map(f => [name(f), f]));
-  const entry = files.find(f => /^(?:src\/)?main\.[cm]?[jt]sx?$/.test(name(f))) || files.find(f => /^(?:src\/)?index\.[cm]?[jt]sx?$/.test(name(f)));
+  const entry = files.find(f => /(?:^|\/)(?:src\/)?main\.[cm]?[jt]sx?$/.test(name(f))) || files.find(f => /(?:^|\/)(?:src\/)?index\.[cm]?[jt]sx?$/.test(name(f)));
   if (!entry) return remember(files);
   const seen = new Set(), ordered = [];
   const visit = file => {
@@ -127,7 +129,7 @@ function sourceRules(project) {
 }
 
 function nodeTag(node) {
-  if (node?.meta?.sourceBackend === 'react' && /^(?:a|article|aside|b|button|code|div|em|fieldset|footer|form|h[1-6]|header|hr|img|input|kbd|label|li|main|nav|ol|option|p|section|select|small|span|strong|table|tbody|td|textarea|th|thead|tr|ul)$/i.test(node?.meta?.sourceTag || '')) return node.meta.sourceTag.toLowerCase();
+  if(node?.meta?.sourceCanvasTag==='body')return 'body';const original=safeWebSourceTag(node?.meta?.sourceBackend,node?.meta?.sourceTag);if(original)return original;
   if (node?.type === 'heading') return `h${Math.max(1, Math.min(6, Number(node.props?.level) || 2))}`;
   const map = { page: 'main', section: 'section', container: 'div', row: 'div', column: 'div', stack: 'div', grid: 'div', freeform: 'div', group: 'div', card: 'article', header: 'header', footer: 'footer', nav: 'nav', form: 'form', fieldset: 'fieldset', text: 'p', badge: 'span', list: 'ul', image: 'img', video: 'video', icon: 'span', link: 'a', button: 'button', label: 'label', input: 'input', textarea: 'textarea', select: 'select', checkbox: 'input', radio: 'input', divider: 'hr', spacer: 'div', slot: 'slot', repeater: 'div', island: 'div', externalComponent: 'div', componentInstance: 'div' };
   return map[node?.type] || 'div';

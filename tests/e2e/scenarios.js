@@ -53,6 +53,28 @@
   }
 
   const scenarios = {
+    async importedWebStructure() {
+      await freshSample();
+      const {parseMarkupNeutral}=await import('/js/roundtrip-neutral-ir.js');
+      const {neutralToDesignerProject}=await import('/js/roundtrip-conversion.js');
+      const {unwrapNeutralWebDocument}=await import('/js/roundtrip-app-bridge.js');
+      const markup='<main><label id="field">Name <input id="check" type="checkbox" checked></label><select id="choice" value="one"><optgroup label="Group"><option value="one">One &amp; only</option></optgroup></select><textarea id="draft">Draft text</textarea><button id="action" disabled><span>Open</span></button><br><script>window.notOnCanvas = "script sentinel"</script></main>';
+      for(const backend of ['astro','vue','svelte','vanilla-js','vanilla-ts']){
+        const source=backend==='vue'?`<template>${markup}</template>`:`<html><head><title>Hidden title</title></head><body>${markup}</body></html>`;
+        const doc=parseMarkupNeutral(source,{backend,filename:'index.html'});
+        doc.root=unwrapNeutralWebDocument(doc.root,backend);
+        api().loadProjectObject(neutralToDesignerProject(doc,{name:backend,sourceFiles:[{filename:'index.html',content:'<style>body { background: rgb(12, 34, 56); }</style>'}]}));await tick(60);
+        const byName=name=>{const node=nodes().find(n=>n.name===name);assert(node,`${backend}: ${name} in project`);return $(`[data-node-id="${CSS.escape(node.id)}"]`,$('#artboard'))};
+        const label=byName('field'),check=byName('check'),choice=byName('choice'),draft=byName('draft'),action=byName('action');
+        assert(label?.tagName==='LABEL'&&label.contains(check),`${backend}: label and nested input retained`);
+        assert(check.checked&&check.type==='checkbox',`${backend}: checkbox state retained`);
+        eq(choice.value,'one',`${backend}: select value`);eq(choice.options[0]?.textContent,'One & only',`${backend}: decoded option label`);eq(choice.querySelector('optgroup')?.label,'Group',`${backend}: option group retained`);
+        eq(draft.value,'Draft text',`${backend}: textarea value`);assert(action.disabled&&action.querySelector('span')?.innerText==='Open',`${backend}: disabled button and nested text`);
+        if(backend!=='vue')eq(getComputedStyle($('#artboard > .designer-node')).backgroundColor,'rgb(12, 34, 56)',`${backend}: body styles reach the canvas`);
+        assert(!$('#artboard').textContent.includes('script sentinel')&&!$('#artboard').textContent.includes('Hidden title'),`${backend}: document shell and scripts are not rendered`);
+      }
+    },
+
     async importedReactStructure() {
       await freshSample();
       const { createNeutralNode, createNeutralDocument } = await import('/js/roundtrip-neutral-ir.js');
@@ -63,8 +85,8 @@
         { type: 'label', tag: 'label', name: 'Imported label', text: 'Name', source: source('jsx@1'), children: [
           { type: 'input', tag: 'input', name: 'Imported input', attrs: { value: { expression: 'name' } }, source: source('jsx@2') },
         ] },
-        { type: 'select', tag: 'select', name: 'Imported select', source: source('jsx@3'), children: [
-          { type: 'text', tag: 'option', name: 'Imported option', text: 'First', source: source('jsx@4') },
+        { type: 'select', tag: 'select', name: 'Imported select', attrs:{value:'first-value'}, source: source('jsx@3'), children: [
+          { type: 'text', tag: 'option', name: 'Imported option', text: 'First', attrs:{value:'first-value'}, source: source('jsx@4') },
         ] },
       ] });
       const doc = createNeutralDocument({ backend: 'react', filename: 'App.tsx', root });
@@ -81,6 +103,8 @@
       assert(label.contains(input) && input.tagName === 'INPUT', 'nested native input is retained');
       eq(option.tagName, 'OPTION', 'option remains a native option');
       eq(option.textContent, 'First', 'editor decorations do not alter option text');
+      eq(option.value, 'first-value', 'option retains its source value');
+      eq(element('Imported select').value, 'first-value', 'select resolves the source option value');
       assert(input.value !== '[object Object]', 'dynamic values are not stringified');
       assert(getComputedStyle(label).display !== 'none', 'false hidden attribute does not hide imported elements');
       assert(!element('Imported container').style.minHeight, 'designer container defaults do not distort imported React layout');

@@ -10,9 +10,9 @@ for(const backend of listRoundTripBackends()){
     detect:files=>detectRoundTripBackend(files)===backend.id?1:0,
     inspect:async context=>context.inspectSource?context.inspectSource(context):importFilesToNeutral(context.files||[],{backend:backend.id,entryFile:context.entryFile}),
     importNeutral:context=>importFilesToNeutral(context.files||[],{backend:backend.id,entryFile:context.entryFile}),
-    generate:context=>generateNeutralBackend(context.document||context.neutral,backend.id,context.options||{}),
-    buildPatch:context=>buildRoundTripPatchPlan({...context,backend:backend.id}),
-    applyPatch:context=>applyRoundTripPatch(context.plan,context.currentSource,context.options||{}),
+    generate:backend.id==='egui'?undefined:context=>generateNeutralBackend(context.document||context.neutral,backend.id,context.options||{}),
+    buildPatch:backend.id==='egui'?undefined:context=>buildRoundTripPatchPlan({...context,backend:backend.id}),
+    applyPatch:backend.id==='egui'?undefined:context=>applyRoundTripPatch(context.plan,context.currentSource,context.options||{}),
     validate:context=>{const doc=context.document||context.neutral;return {ok:!(doc?.diagnostics||[]).length,diagnostics:doc?.diagnostics||[]}},
   });
 }

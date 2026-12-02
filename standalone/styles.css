@@ -868,9 +868,9 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .doc-tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .canvas-head-right{flex:0 0 auto}
 
-/* Source-backed React nodes use the imported stylesheet and browser defaults,
+/* Source-backed web nodes use the imported stylesheet and browser defaults,
    not the designer's component palette defaults and global control theme. */
-#artboard .designer-node[data-source-backend="react"]{all:revert}
+#artboard .designer-node[data-source-backend]{all:revert}
 
 /* Rulers sit outside the artboard so they do not cover imported UI content. */
 .canvas-ruler.horizontal{left:0;top:-18px}
