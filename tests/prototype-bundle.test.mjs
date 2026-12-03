@@ -84,7 +84,7 @@ assert.ok(!/https?:\/\/(?!tr\.designtokens)/.test(bundle.replace(/data:[^"']+/g,
 const app = readFileSync(new URL('../standalone/js/app.js', import.meta.url), 'utf8');
 assert.ok(app.includes("{id:'project.exportPrototype'"), 'command registered');
 assert.ok(app.includes("export:['#Code','project.exportAstro'"), 'Export button menu');
-assert.ok(app.includes("'project.exportNextCss','project.exportPrototype'"), 'File menu entry');
+assert.ok(/'project\.exportNextCss',(?:'project\.exportTrained',)?'project\.exportPrototype'/.test(app), 'File menu entry');
 const server = readFileSync(new URL('../integrations/local-llm/mcp/server.mjs', import.meta.url), 'utf8');
 assert.ok(server.includes("t === 'prototype'"), 'MCP export target');
 

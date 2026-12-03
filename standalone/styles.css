@@ -1024,3 +1024,48 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .hc-changed .hc-kind{background:color-mix(in srgb,var(--warn) 30%,transparent)}
 .hc-before{color:#f2a3a7;text-decoration:line-through;text-decoration-color:color-mix(in srgb,#f2a3a7 50%,transparent);word-break:break-word}
 .hc-after{color:#9fdcb0;word-break:break-word}
+
+/* Train a Framework */
+.trainer-modal{width:min(1100px,calc(100vw - 32px));max-height:90vh;grid-template-rows:auto auto minmax(0,1fr) auto}
+.trainer-steps{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--border);background:var(--n4)}
+.trainer-steps button{height:32px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--n11);padding:0 12px}
+.trainer-steps [aria-selected=true]{color:var(--accent-strong);border-bottom-color:var(--accent)}
+.trainer-steps button:disabled{opacity:.45}
+.trainer-body{display:grid;gap:12px;align-content:start}
+.trainer-body section h4,.trainer-test h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--n10)}
+.trainer-lead{margin:0;line-height:1.5;color:var(--n12)}
+.trainer-sources{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.trainer-sources>button{height:auto;min-height:44px}
+.trainer-drop{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;padding:6px 14px;border:1px dashed var(--n9);border-radius:var(--radius-md,8px);cursor:pointer;background:var(--n3)}
+.trainer-drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.trainer-drop small{color:var(--n10)}
+.trainer-paste{display:grid;gap:6px}
+.trainer-paste input,.trainer-paste textarea,.trainer-table textarea,.trainer-table select,.trainer-mapbar input,.trainer-filetpl textarea,.trainer-test select{background:var(--n2);color:var(--text);border:1px solid var(--n8);border-radius:4px;padding:4px 6px;font:inherit}
+.trainer-paste textarea,.trainer-table textarea,.trainer-filetpl textarea{font:11px/1.45 ui-monospace,SFMono-Regular,monospace;width:100%;resize:vertical}
+.trainer-files{display:flex;flex-wrap:wrap;gap:6px}
+.trainer-file{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border:1px solid var(--n7);border-radius:999px;background:var(--n4)}
+.trainer-file small{color:var(--n10)}.trainer-file button{height:20px;min-width:20px;padding:0;border-radius:999px}
+.hint.is-error,.trainer-error{color:var(--danger)}
+.trainer-mapbar{display:flex;align-items:center;gap:12px;margin-top:8px}
+.trainer-mapbar span{margin-left:auto;color:var(--n10)}
+.trainer-mapbar label{display:flex;align-items:center;gap:5px}
+.trainer-table td{vertical-align:top}
+.trainer-table td:first-child small{display:block;color:var(--n10);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trainer-table td:nth-child(5){min-width:340px}
+.trainer-table tr.is-ignored td{opacity:.55}
+.trainer-pref{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:10px;color:var(--n10)}
+.trainer-reset{height:20px;margin-top:3px;font-size:10px}
+.trainer-table details summary{font-size:10px;color:var(--n10);cursor:pointer;margin-top:3px}
+.trainer-filetpl summary{cursor:pointer;color:var(--n11);margin-bottom:6px}
+.trainer-test{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+.trainer-tree{max-height:340px;overflow:auto;margin-top:6px;padding:6px;border:1px solid var(--n6);border-radius:6px;background:var(--n2);font-size:12px}
+.trainer-node{padding:2px 0 2px calc(var(--d) * 16px)}
+.trainer-kind{display:inline-block;min-width:62px;font:10px ui-monospace,monospace;color:var(--accent-strong)}
+.trainer-node em{color:var(--n11)}
+.trainer-code{max-height:360px;overflow:auto;margin:0;padding:8px;border:1px solid var(--n6);border-radius:6px;background:var(--n1);font:11px/1.5 ui-monospace,SFMono-Regular,monospace;color:var(--n12);white-space:pre}
+.trainer-plugin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--n7);border-radius:6px}
+.trainer-plugin strong,.trainer-plugin small{display:block}.trainer-plugin small{color:var(--n10);margin-top:2px}
+.trainer-actions .spacer{flex:1}
+@media (max-width:760px){.trainer-test{grid-template-columns:1fr}}
+.trainer-paste[hidden],.trainer-drop input[hidden]{display:none!important}
+.trainer-table input[type=checkbox]{width:auto;min-height:0;margin:0}

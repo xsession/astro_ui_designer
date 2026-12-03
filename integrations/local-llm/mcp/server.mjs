@@ -9,6 +9,8 @@ import { createSampleProject, createProject, migrateProject } from '../../../sta
 import { generateAstroProject } from '../../../standalone/js/astro-exporter.js';
 import { generateNextProject } from '../../../standalone/js/next-exporter.js';
 import { generatePrototypeBundle } from '../../../standalone/js/prototype-bundle.js';
+import { generateTrained } from '../../../standalone/js/framework-trainer.js';
+import { designerProjectToNeutral } from '../../../standalone/js/roundtrip-conversion.js';
 import { exportReact, exportVue, exportSvelte, exportStaticHtml } from '../../../standalone/js/platform-io.js';
 import * as ops from './ops.mjs';
 import { TOOLS } from '../../../standalone/js/agent-core.js';
@@ -69,11 +71,12 @@ function exportTo({ target = 'astro', dir = '' } = {}) {
   else if (t === 'next' || t === 'nextjs') files = generateNextProject(project, { styling: 'tailwind' });
   else if (t === 'next-css') files = generateNextProject(project, { styling: 'css' });
   else if (t === 'prototype') files = { 'index.html': generatePrototypeBundle(project) };
+  else if (t.startsWith('plugin:')) { const spec = (project.trainedPlugins || []).find(p => p.id === t.slice(7) || p.id === `learned.${t.slice(7)}`); if (!spec) throw new ops.ToolError(`No trained plugin "${t.slice(7)}" is stored in the project. Stored: ${(project.trainedPlugins || []).map(p => p.id.replace(/^learned\./, '')).join(', ') || 'none'}.`); files = generateTrained(designerProjectToNeutral(project), spec).files; }
   else if (t === 'react') files = { 'DesignerPage.jsx': exportReact(project) };
   else if (t === 'vue') files = { 'DesignerPage.vue': exportVue(project) };
   else if (t === 'svelte') files = { 'DesignerPage.svelte': exportSvelte(project) };
   else if (t === 'html') { const r = exportStaticHtml(project); files = typeof r === 'string' ? { 'index.html': r } : r; }
-  else throw new ops.ToolError(`Unknown export target "${target}". Use astro|next|next-css|prototype|react|vue|svelte|html.`);
+  else throw new ops.ToolError(`Unknown export target "${target}". Use astro|next|next-css|prototype|react|vue|svelte|html|plugin:<trained plugin id>.`);
   for (const [rel, content] of Object.entries(files)) { const p = path.join(out, rel); if (!p.startsWith(out)) continue; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof content === 'string' ? content : Buffer.from(content)); }
   return `exported ${Object.keys(files).length} file${Object.keys(files).length === 1 ? '' : 's'} (${t}) to ${path.relative(projectDir, out) || '.'}/ (inside the project folder)`;
 }

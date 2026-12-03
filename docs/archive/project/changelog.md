@@ -2,6 +2,10 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Train a Framework** (Sync menu): teach the designer an unsupported UI toolkit from example code.
+  - It handles nested-call code (Flutter, Compose, SwiftUI), imperative code (Swing, Tkinter) and markup (XAML, GTK/Qt `.ui`, Android XML).
+  - Map each widget to a designer type and edit export templates, which are taken from your own examples.
+  - Save a data-only plugin that imports and exports that framework. It is restored on every start, can be downloaded as `.uiplugin.json` for colleagues, or stored in the project.
 - **Dev mode** (`F9`): a read-only canvas for developer handoff.
   - Click to inspect and hover for redline distances.
   - The Inspect panel shows layout and box model, typography, colours with token names, tokens used, and CSS / Tailwind / HTML code.

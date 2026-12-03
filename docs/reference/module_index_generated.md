@@ -12,7 +12,7 @@ Generated from the packaged source tree.
 | `standalone/js/agent-ops.js` | 280 | `MAX_TEXT`, `ToolError`, `closest`, `clip`, `normalizeArgs`, `catalog`, `outline`, `inspect`, `check`, `events`, `addNode`, `updateNode`, `removeNode`, `moveNode`, `wire`, `pageOp`, `setVariable`, `batch`, `simulate`, `TOOL_NAMES` |
 | `standalone/js/agent-panel.js` | 395 | `createAgentPanel` |
 | `standalone/js/animation.js` | 141 | `ANIMATION_PROPERTIES`, `ANIMATION_TRIGGERS`, `ANIMATION_ENGINES`, `EASING_PRESETS`, `ANIMATION_PRESETS`, `createDefaultAnimation`, `ensureAnimation`, `createAnimationTrack`, `addAnimationKeyframe`, `removeAnimationKeyframe`, `moveAnimationKeyframe`, `applyAnimationPreset`, `resolveAnimationEngine`, `compiledKeyframes`, `animationOptions`, `animationName`, `generateAnimationCss`, `generateAnimationJs`, `animationRuntimePayload`, `validateAnimation` |
-| `standalone/js/app.js` | 1032 | — |
+| `standalone/js/app.js` | 1043 | — |
 | `standalone/js/astro-exporter.js` | 279 | `uiAnimationDefinitions`, `collections`, `collections`, `renderPageHtml`, `renderNodeHtml`, `exportRuntimeParts`, `generateAstroProject`, `renderAstroCodePreview` |
 | `standalone/js/canvas-css.js` | 231 | `ensureCanvasCssProject`, `parseCssRules`, `resolveCanvasStyle`, `applyCanvasStyle`, `styleRuleSpecificity` |
 | `standalone/js/color-picker.js` | 66 | `isColorEditableProperty`, `containsColorCode`, `resolveCssVariable`, `colorPickerHex`, `replaceColorInCssValue`, `shouldOfferColorPicker` |
@@ -23,7 +23,8 @@ Generated from the packaged source tree.
 | `standalone/js/drawio-io.js` | 482 | `DRAWIO_MIME`, `DRAWIO_EXTENSIONS`, `parseDrawioStyle`, `serializeDrawioStyle`, `isDrawioText`, `importDrawioText`, `exportDrawio` |
 | `standalone/js/egui-io.js` | 16 | `parseEguiNeutral` |
 | `standalone/js/find-replace.js` | 131 | `FIND_SCOPES`, `buildMatcher`, `findInProject`, `replaceInProject` |
-| `standalone/js/framework-learning.js` | 115 | `LEARNED_PLUGIN_STORAGE`, `validateLearnedPlugin`, `learnFrameworkPlugin`, `importLearnedPython`, `activateLearnedPlugin`, `readLearnedPlugins`, `saveLearnedPlugin`, `removeLearnedPlugin`, `restoreLearnedPlugins` |
+| `standalone/js/framework-learning.js` | 118 | `LEARNED_PLUGIN_STORAGE`, `validateLearnedPlugin`, `learnFrameworkPlugin`, `importLearnedPython`, `activateLearnedPlugin`, `readLearnedPlugins`, `saveLearnedPlugin`, `removeLearnedPlugin`, `restoreLearnedPlugins` |
+| `standalone/js/framework-trainer.js` | 624 | `TRAINED_TYPES`, `guessType`, `detectSyntax`, `parseElements`, `learnFromExamples`, `defaultTemplate`, `validateTrainedPlugin`, `detectTrained`, `importTrained`, `BOX`, `exportRules`, `generateTrained`, `trainedAdapter` |
 | `standalone/js/functional-workbenches.js` | 337 | `gitStatusPath`, `rerenderSearch`, `createFunctionalWorkbenches` |
 | `standalone/js/handoff.js` | 178 | `HANDOFF_STATUS`, `ensureHandoff`, `snapshotNode`, `markReady`, `clearMark`, `markFor`, `coveringMark`, `diffSnapshots`, `markStatus`, `handoffSummary`, `changedNodeIds`, `resolveTokens`, `nodeSpec` |
 | `standalone/js/history.js` | 121 | `createHistory`, `isDestructiveLabel`, `coalesceKeyFor`, `encodeDelta`, `decodeDelta`, `historyBytes`, `fullSnapshots`, `record`, `dropLast`, `canUndo`, `canRedo`, `undo`, `redo`, `jumpTo`, `redoSteps`, `listHistory`, `clearHistory` |
@@ -57,6 +58,7 @@ Generated from the packaged source tree.
 | `standalone/js/storybook-cleanroom.js` | 29 | `STORY_VIEWPORTS`, `STORY_BACKGROUNDS`, `STORY_STEP_TYPES`, `STORY_ASSERTION_TYPES`, `ensureStorybookProject`, `ensureComponentStories`, `createComponentStory`, `duplicateComponentStory`, `createStoryMatrix`, `inferControls`, `setStoryArg`, `storyViewport`, `storyBackground`, `materializeStoryComponent`, `addStoryStep`, `addStoryAssertion`, `filterStories`, `overallStatus`, `createStoryResult`, `setStoryResult`, `domVisualFingerprint`, `saveVisualBaseline`, `compareVisualBaseline`, `generateAutodocs`, `exportPortableStoryManifest`, `exportStorybookCsf`, `exportComponentManifest`, `storybookSummary` |
 | `standalone/js/tailwind.js` | 102 | `arbitrary`, `styleToTailwind`, `nodeTailwind` |
 | `standalone/js/tooltips.js` | 316 | `STATIC_CONTROL_TOOLTIPS`, `MENU_TOOLTIPS`, `DOCK_PANEL_TOOLTIPS`, `tooltipForDescriptor`, `tooltipTextForElement`, `iconActionLabel`, `isUsefulTooltip`, `TOOLTIP_TARGET_SELECTOR`, `annotateTooltips`, `installTooltipSystem` |
+| `standalone/js/trainer-ui.js` | 175 | `openFrameworkTrainer` |
 | `standalone/js/ui-dialogs.js` | 176 | `classifyMessage`, `notify`, `uiAlert`, `uiDialog`, `uiConfirm`, `uiPrompt`, `uiForm` |
 | `standalone/js/validator.js` | 79 | `validateProject` |
 | `standalone/js/web-source.js` | 7 | `isWebSourceBackend`, `safeWebSourceTag` |

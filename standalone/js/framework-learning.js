@@ -1,6 +1,7 @@
 // Learned plugins are data, never executable code or user-supplied regexes.
 import { createNeutralDocument, createNeutralNode } from './roundtrip-neutral-ir.js';
 import { registerRoundTripAdapter, getRoundTripAdapter, unregisterRoundTripAdapter } from './roundtrip-adapter-sdk.js';
+import { validateTrainedPlugin, trainedAdapter } from './framework-trainer.js';
 
 export const LEARNED_PLUGIN_STORAGE = 'astro-ui-designer.learned-frameworks.v1';
 const IDENT = /^[A-Za-z_]\w*$/;
@@ -47,6 +48,7 @@ function stringLiteral(args) {
   return match ? match[2].replace(/\\([\\"'])/g,'$1').replace(/\\n/g,'\n') : '';
 }
 export function validateLearnedPlugin(spec) {
+  if(spec&&spec.version===2) return validateTrainedPlugin(spec);
   if(!spec || typeof spec!=='object' || spec.version!==1 || spec.language!=='python') throw new Error('Unsupported learned plugin format.');
   if(!/^learned\.[a-z0-9][a-z0-9-]{0,62}$/.test(spec.id||'')) throw new Error('Invalid learned plugin id.');
   if(typeof spec.label!=='string'||!spec.label.trim()||spec.label.length>120) throw new Error('A framework label is required.');
@@ -100,6 +102,7 @@ export function importLearnedPython(files,spec,entryFile='') {
 export function activateLearnedPlugin(input) {
   const spec=validateLearnedPlugin(input),existing=getRoundTripAdapter(spec.id);
   if(existing&&!existing.metadata?.learned)throw new Error('A built-in adapter already uses this id.');
+  if(spec.version===2) return registerRoundTripAdapter(trainedAdapter(spec),{replace:Boolean(existing)});
   return registerRoundTripAdapter({id:spec.id,label:spec.label,family:'python',extensions:['.py'],priority:10,metadata:{learned:true,module:spec.module},capabilities:{supported:['Static Python widget assignments and literal text'],partial:['Simple parent links and observed add-methods'],unsupported:['Runtime behavior','Live preview','Source write-back']},detect:files=>(files||[]).some(f=>/\.py$/i.test(fileName(f))&&(importsFor(fileSource(f),spec.module).aliases.size||importsFor(fileSource(f),spec.module).direct.size))?0.9:0,importNeutral:({files,entryFile})=>importLearnedPython(files,spec,entryFile)}, {replace:Boolean(existing)});
 }
 export function readLearnedPlugins(storage=globalThis.localStorage) {

@@ -1,5 +1,7 @@
 # Learn a framework from Python examples
 
+> For any language, with widget mapping, export and sharing, use the newer [Train a Framework](../how_to/train_framework.md). This page describes the original Python-only learner.
+
 This exercise creates a reusable declarative importer from source examples. It does not create an executable adapter or run the examples.
 
 1. Open the example project folder with **Sync → Open Workspace**.

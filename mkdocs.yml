@@ -65,6 +65,7 @@ nav:
       - Next.js export, code components, lint and PRs: features/nextjs_tailwind_export.md
       - Shareable prototype: how_to/share_prototype.md
       - Dev mode and handoff: how_to/dev_handoff.md
+      - Train a framework: how_to/train_framework.md
       - VS Code extension: how_to/vscode.md
       - Troubleshooting: how_to/troubleshooting.md
       - GitHub releases and Pages: operations/github_release_and_pages.md
