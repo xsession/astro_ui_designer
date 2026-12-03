@@ -72,6 +72,7 @@ Generated from the packaged test directory.
 | `tests/project-import-ui.test.mjs` | 23 |
 | `tests/prototype-bundle.test.mjs` | 92 |
 | `tests/release_workflow.test.mjs` | 29 |
+| `tests/rendered-import.test.mjs` | 100 |
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
 | `tests/roundtrip-adapter-sdk.test.mjs` | 14 |
@@ -111,4 +112,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **104** test modules.
+Total: **105** test modules.

@@ -1083,3 +1083,6 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .import-entry-fw em{color:var(--warn);font-style:normal}
 .import-entry-row small{grid-column:1/-1;color:var(--n10);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .import-entry-train{margin-top:6px}
+.import-runtime{margin:10px 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);border-radius:var(--radius-md,8px);background:color-mix(in srgb,var(--warn) 10%,transparent);line-height:1.45}
+.import-runtime p{margin:4px 0}
+.import-runtime button{margin-top:6px}

@@ -19,6 +19,7 @@ export function isImportableSource(name = '') {
 /** Display names, and the built-in adapter that imports each framework (others need a trained plugin). */
 export const FRAMEWORKS = {
   astro: { label: 'Astro', adapter: 'astro' }, react: { label: 'React', adapter: 'react' }, next: { label: 'Next.js', adapter: 'react' }, vue: { label: 'Vue', adapter: 'vue' }, svelte: { label: 'Svelte', adapter: 'svelte' },
+  dom: { label: 'Web UI built at runtime (DOM / custom elements)', adapter: 'vanilla-ts' },
   'vanilla-js': { label: 'HTML + JavaScript', adapter: 'vanilla-js' }, 'vanilla-ts': { label: 'HTML + TypeScript', adapter: 'vanilla-ts' }, electron: { label: 'Electron', adapter: '' },
   tkinter: { label: 'Tkinter', adapter: 'tkinter' }, nicegui: { label: 'NiceGUI', adapter: 'nicegui' }, 'qt-python': { label: 'Qt for Python (PyQt/PySide)', adapter: '' }, kivy: { label: 'Kivy', adapter: '' }, wx: { label: 'wxPython', adapter: '' }, gtk: { label: 'GTK', adapter: '' },
   qml: { label: 'Qt Quick / QML', adapter: 'qml' }, 'qt-widgets': { label: 'Qt Widgets', adapter: '' }, lvgl: { label: 'LVGL', adapter: 'lvgl' }, egui: { label: 'egui', adapter: 'egui' }, slint: { label: 'Slint', adapter: '' }, iced: { label: 'iced', adapter: '' },
@@ -40,6 +41,7 @@ const SIGNALS = [
   ['vue', /\.[jt]s$/, /createApp\s*\([\s\S]{0,120}?\.mount\s*\(/, 40, 'mounts Vue (createApp().mount)'],
   ['svelte', /\.[jt]s$/, /new\s+App\s*\(\s*\{\s*target|\bmount\s*\(\s*App\b/, 40, 'mounts a Svelte app'],
   ['electron', /\.[cm]?[jt]s$/, /new\s+BrowserWindow\s*\(/, 25, 'opens an Electron BrowserWindow'],
+  ['dom', /\.[cm]?[jt]s$/, /document\.body\.(?:appendChild|append|prepend|replaceChildren)\s*\(|document\.getElementById\([^)]*\)[!?]?\.(?:appendChild|append|replaceChildren)\s*\(/, 20, 'builds its UI with the DOM API at runtime'],
   ['tkinter', /\.py$/, /\.mainloop\s*\(\s*\)/, 35, 'runs the Tk main loop'],
   ['tkinter', /\.py$/, /\b(?:tk|tkinter)\.Tk\s*\(|^\s*from\s+tkinter\s+import|^\s*import\s+tkinter/m, 10, 'uses tkinter'],
   ['nicegui', /\.py$/, /\bui\.run\s*\(/, 40, 'starts NiceGUI (ui.run)'],
@@ -111,6 +113,12 @@ function manifestHints(files, byName) {
     } else if (base === 'go.mod' && /fyne\.io\/fyne/.test(text)) add('fyne', 30, 'go.mod requires Fyne', name);
     else if (/\.qmlproject$/.test(base)) { const main = /mainFile\s*:\s*"([^"]+)"/.exec(text)?.[1]; add('qml', 30, `${base} names the main QML file`, name, main || ''); }
     else if (base === 'project.godot') add('godot', 30, 'project.godot found', name);
+    else if (/^(rspack|webpack|vite|rollup|rsbuild|esbuild|parcel|farm)\.config\.[cm]?[jt]s$/.test(base) || /^rsbuild\.config/.test(base)) {
+      const tool = base.split('.')[0];
+      // entry: "./src/index.ts" | entry: { main: "./src/index.ts" } | input: "src/main.ts" | source: { entry: { index: './src/index.tsx' } }
+      const block = /\b(?:entry|input|entryPoints)\s*:\s*(\{[\s\S]{0,600}?\}|\[[\s\S]{0,400}?\]|["'`][^"'`]+["'`])/.exec(text)?.[1] || '';
+      for (const m of block.matchAll(/["'`](\.{0,2}\/?[\w@./-]+\.(?:[cm]?[jt]sx?|vue|svelte|html?))["'`]/g)) add('', 25, `${base} names it as the ${tool} entry`, name, m[1].replace(/^\.\//, ''));
+    }
     else if (/\.(xml)$/.test(base) && /(^|\/)res\/layout\//.test(name)) add('android', 5, 'Android layout resource', name);
   }
   return hints;
@@ -191,9 +199,12 @@ export function findGuiEntries(files = []) {
   }
   for (const [file, reason] of pending) if (scores.has(file)) bump(file, '', 15, reason);
   for (const h of manifests) {
-    if (h.entry && byName.has(h.entry)) { const c = bump(h.entry, h.framework, 30, `${h.reason} and names this file`); c.signals++; }
+    if (h.entry && byName.has(h.entry)) { const c = bump(h.entry, h.framework, 30, h.framework ? `${h.reason} and names this file` : h.reason); c.signals++; }
     for (const c of scores.values()) if (h.framework && c.frameworks.has(h.framework) && dirOf(c.file).startsWith(dirOf(h.file))) { c.score += h.weight; if (!c.reasons.includes(h.reason)) c.reasons.push(h.reason); c.frameworks.set(h.framework, c.frameworks.get(h.framework) + h.weight); }
   }
+  // Project-wide: custom elements / DOM-built UI means a static source import cannot see the interface.
+  let customElements = 0, domBuilders = 0;
+  for (const f of list) if (/\.[cm]?[jt]sx?$/.test(f.filename) && !NOISE_DIR.test(`/${f.filename}`)) { customElements += (f.content.match(/customElements\.define\s*\(/g) || []).length; if (/\bextends\s+HTMLElement\b|document\.createElement\s*\(/.test(f.content)) domBuilders++; }
   const candidates = [];
   for (const c of scores.values()) {
     if (!c.signals) continue;
@@ -205,10 +216,12 @@ export function findGuiEntries(files = []) {
     const framework = [...c.frameworks.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
     const uiFile = framework ? followUi(c.file, framework, byName) : '';
     if (uiFile && uiFile !== c.file) c.reasons.push(`the UI itself is in ${uiFile}`);
-    candidates.push({ file: c.file, uiFile: uiFile && uiFile !== c.file ? uiFile : '', framework, label: FRAMEWORKS[framework]?.label || framework || 'Unknown', adapter: FRAMEWORKS[framework]?.adapter || '', score: Math.round(c.score), reasons: c.reasons });
+    const runtimeRendered = (framework === 'dom' || ((framework === 'vanilla-ts' || framework === 'vanilla-js') && (customElements > 0 || domBuilders > 2))) || (/\.html?$/.test(c.file) && !/<body[^>]*>[\s\S]*<(?!script|noscript|\/body)[a-z]/i.test(fileText(byName.get(c.file))) && (customElements > 0 || domBuilders > 2));
+    if (runtimeRendered && (customElements || domBuilders)) c.reasons.push(`the interface is created at runtime (${customElements ? `${customElements} custom elements` : `${domBuilders} files build DOM`})`);
+    candidates.push({ runtimeRendered, file: c.file, uiFile: uiFile && uiFile !== c.file ? uiFile : '', framework, label: FRAMEWORKS[framework]?.label || framework || 'Unknown', adapter: FRAMEWORKS[framework]?.adapter || '', score: Math.round(c.score), reasons: c.reasons });
   }
   candidates.sort((a, b) => b.score - a.score || a.file.split('/').length - b.file.split('/').length || a.file.localeCompare(b.file));
   // A framework named only by a manifest (no bootstrap code found) still counts as a weak candidate.
   if (!candidates.length) for (const h of manifests) if (h.framework) candidates.push({ file: h.entry && byName.has(h.entry) ? h.entry : '', uiFile: '', framework: h.framework, label: FRAMEWORKS[h.framework]?.label || h.framework, adapter: FRAMEWORKS[h.framework]?.adapter || '', score: h.weight, reasons: [h.reason] });
-  return { candidates: candidates.slice(0, 12), best: candidates[0] || null, manifests: manifests.map(({ framework, reason, file }) => ({ framework, reason, file })) };
+  return { runtime: { customElements, domBuilders }, candidates: candidates.slice(0, 12), best: candidates[0] || null, manifests: manifests.map(({ framework, reason, file }) => ({ framework, reason, file })) };
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Import Rendered UI** (File menu, and offered by the import review for runtime-built UIs): starts the app's dev server (or connects to a URL), waits for the interface to settle, and captures the rendered DOM as editable layers.
+  - Captures structure, text, computed styles that differ from browser defaults, resolved SVG icons, inlined images and form controls. Canvases become placeholders.
+  - Makes apps built entirely in code importable: custom elements, DOM API, Lit, Angular. Chili3D imports as 322 layers.
+  - The importer now reads bundle entries from rspack, webpack, vite, rollup and rsbuild configs, and flags UIs created at runtime instead of importing an empty HTML shell.
+  - The managed preview recognises webpack/rspack `Loopback:` URLs, and restarts with polling watchers when the system runs out of inotify watchers.
 - **Import finds the GUI entry point.**
   - It searches the whole project for manifests (`package.json`, `pubspec.yaml`, `Cargo.toml`, `pyproject.toml`, `CMakeLists.txt`, Gradle, `.csproj` …) and startup code (`runApp`, `createRoot().render`, `mainloop`, `QQmlApplicationEngine.load`, `eframe::run_native` …).
   - It follows references to the file that holds the UI, and ranks test and example code lower.

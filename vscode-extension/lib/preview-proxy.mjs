@@ -76,6 +76,7 @@ export function previewBridge(token){
   addEventListener('message',e=>{
     if(e.source!==parent||e.data?.token!==token)return;
     if(e.data.type==='aud-select-mode'){active=!!e.data.active;if(!active&&box)box.style.display='none';return}
+    if(e.data.type==='aud-preview-snapshot'){snapshot(e.data.requestId,e.data.options||{}).then(result=>send('aud-preview-snapshot-result',{requestId:e.data.requestId,ok:true,...result}),error=>send('aud-preview-snapshot-result',{requestId:e.data.requestId,ok:false,message:String(error?.message||error)}));return}
     if(e.data.type==='aud-preview-capture'){
       const file=e.data.file,requestId=e.data.requestId;
       if(typeof file!=='string'||file.length>2048){send('aud-preview-capture-result',{requestId,ok:false});return}
@@ -115,6 +116,66 @@ export function previewBridge(token){
       send('aud-preview-override-result',{ok:true,reset:true,count,text:(selected?.textContent||'').trim().slice(0,1000),tooltip:(selected?.closest('[title]')?.getAttribute('title')||'').slice(0,1000)});
     }
   });
+  // Full rendered-DOM snapshot for "Import Rendered UI": structure, text, computed
+  // styles that differ from the browser defaults (measured in a blank iframe, so
+  // page CSS is kept), inlined images and icon SVGs. Read-only: nothing is changed.
+  async function snapshot(requestId,options){
+    const limit=Math.min(Number(options.limit)||6000,12000),SKIP=new Set(['script','style','link','meta','template','noscript','head','title','base','slot']);
+    const PROPS=['display','position','top','right','bottom','left','z-index','box-sizing','width','height','min-width','min-height','max-width','max-height','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','flex-direction','flex-wrap','justify-content','align-items','align-content','align-self','flex-grow','flex-shrink','flex-basis','order','row-gap','column-gap','grid-template-columns','grid-template-rows','grid-column','grid-row','border-top-width','border-right-width','border-bottom-width','border-left-width','border-top-style','border-right-style','border-bottom-style','border-left-style','border-top-color','border-right-color','border-bottom-color','border-left-color','border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius','background-color','background-image','background-size','background-position','background-repeat','box-shadow','opacity','overflow-x','overflow-y','cursor','object-fit','transform','filter','visibility','color','font-family','font-size','font-weight','font-style','line-height','letter-spacing','text-align','text-transform','text-decoration-line','white-space','text-overflow','user-select','pointer-events','fill','stroke'];
+    const INHERITED=new Set(['color','font-family','font-size','font-weight','font-style','line-height','letter-spacing','text-align','text-transform','white-space','cursor','visibility','user-select','pointer-events','fill','stroke']);
+    const frame=document.createElement('iframe');frame.setAttribute('aria-hidden','true');Object.assign(frame.style,{position:'fixed',left:'-10000px',top:'0',width:'1200px',height:'800px',border:'0',visibility:'hidden'});document.documentElement.appendChild(frame);
+    const blank=frame.contentDocument;blank.open();blank.write('<!doctype html><html><body></body></html>');blank.close();const defaults=new Map();
+    const baseline=tag=>{if(defaults.has(tag))return defaults.get(tag);let probe;try{probe=blank.createElement(tag)}catch{probe=blank.createElement('div')}blank.body.appendChild(probe);const cs=blank.defaultView.getComputedStyle(probe),out={};for(const k of PROPS)out[k]=cs.getPropertyValue(k);probe.remove();defaults.set(tag,out);return out};
+    const imageCache=new Map(),toData=async url=>{if(!url||url.startsWith('data:'))return url;if(imageCache.has(url))return imageCache.get(url);let out=new URL(url,location.href).href;try{const r=await fetch(out);if(r.ok){const blob=await r.blob();if(blob.size<=400000&&/^image\//.test(blob.type))out=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(out);fr.readAsDataURL(blob)})}}catch{}imageCache.set(url,out);return out};
+    const svgMarkup=svg=>{const clone=svg.cloneNode(true);for(const use of clone.querySelectorAll('use')){const ref=use.getAttribute('href')||use.getAttribute('xlink:href')||'';const target=ref.startsWith('#')?document.getElementById(ref.slice(1)):null;if(target){const g=document.createElementNS('http://www.w3.org/2000/svg','g');for(const child of target.childNodes)g.appendChild(child.cloneNode(true));if(target.getAttribute('viewBox')&&!clone.getAttribute('viewBox'))clone.setAttribute('viewBox',target.getAttribute('viewBox'));use.replaceWith(g)}}const cs=getComputedStyle(svg);if(!clone.getAttribute('fill')&&cs.fill)clone.setAttribute('fill',cs.color&&cs.fill==='currentcolor'?cs.color:cs.fill);clone.setAttribute('width',String(Math.round(svg.getBoundingClientRect().width)||24));clone.setAttribute('height',String(Math.round(svg.getBoundingClientRect().height)||24));clone.querySelectorAll('script').forEach(x=>x.remove());let html=clone.outerHTML.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,'');return html.length<=60000?html:''};
+    const records=[],styleOf=new WeakMap();let truncated=false;
+    async function visit(el,parentId,parentStyle,parentBox){
+      if(records.length>=limit){truncated=true;return}
+      const tag=el.tagName.toLowerCase();if(SKIP.has(tag)||el.id==='aud-selector-box')return;
+      const cs=getComputedStyle(el);if(cs.display==='none'||(cs.visibility==='hidden'&&!el.children.length))return;
+      const rect=el.getBoundingClientRect();if(!rect.width&&!rect.height&&(tag==='svg'||(!el.children.length&&!(el.textContent||'').trim())))return; // icon sprites and empty boxes
+      const base=baseline(tag),style={};
+      for(const k of PROPS){const v=cs.getPropertyValue(k);if(!v)continue;if(INHERITED.has(k)){if(parentStyle&&parentStyle[k]===v)continue;if(!parentStyle&&base[k]===v)continue}else if(base[k]===v)continue;style[k]=v}
+      // noise: border colours/widths without a border style, insets on static boxes, automatic minimums
+      for(const side of ['top','right','bottom','left']){if(cs.getPropertyValue(`border-${side}-style`)==='none'){delete style[`border-${side}-color`];delete style[`border-${side}-width`];delete style[`border-${side}-style`]}}
+      if(cs.position==='static'||(cs.position==='relative'&&['top','right','bottom','left'].every(k=>['0px','auto'].includes(cs.getPropertyValue(k))))){for(const k of ['top','right','bottom','left'])delete style[k]}
+      for(const k of ['min-width','min-height'])if(['auto','0px'].includes(style[k]))delete style[k];
+      for(const k of ['max-width','max-height'])if(style[k]==='none')delete style[k];
+      // sizes: keep fixed sizes for media, positioned, scrolling and layout boxes; let stretched blocks stay fluid
+      const replaced=['img','svg','canvas','video','iframe','input','textarea','select','progress','meter'].includes(tag);
+      delete style.width;delete style.height;
+      const positioned=['absolute','fixed'].includes(cs.position),scrolls=/auto|scroll|hidden/.test(cs.overflowX+cs.overflowY),layout=/flex|grid/.test(cs.display);
+      const parentContent=parentBox?parentBox.width:Infinity,stretched=Math.abs(rect.width-parentContent)<1.5;
+      if(replaced||positioned||(!stretched&&cs.display!=='inline'))style.width=`${Math.round(rect.width*10)/10}px`;
+      if(replaced||positioned||scrolls||(layout&&el.children.length))style.height=`${Math.round(rect.height*10)/10}px`;
+      if(style['background-image']&&/url\(/.test(style['background-image'])){const m=/url\(["']?([^"')]+)["']?\)/.exec(style['background-image']);if(m)style['background-image']=`url("${await toData(m[1])}")`}
+      const id=records.length+1,record={id,parentId,tag,classes:[...el.classList].slice(0,8),domId:String(el.id||'').slice(0,120),style,rect:{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.width),h:Math.round(rect.height)},customElement:tag.includes('-')};
+      const attr=n=>el.getAttribute(n);
+      if(tag==='img'){record.src=await toData(el.currentSrc||el.src);record.alt=attr('alt')||''}
+      if(tag==='svg'){record.svg=svgMarkup(el)}
+      if(tag==='a')record.href=attr('href')||'';
+      if(['input','textarea','select'].includes(tag)){record.inputType=(el.type||'text').toLowerCase();record.placeholder=attr('placeholder')||'';record.value=record.inputType==='password'?'':String(el.value||'').slice(0,500);record.checked=Boolean(el.checked);if(tag==='select')record.options=[...el.options].slice(0,100).map(o=>o.textContent.trim())}
+      if(attr('title'))record.title=attr('title').slice(0,300);
+      if(attr('aria-label'))record.ariaLabel=attr('aria-label').slice(0,300);
+      const kids=[...el.childNodes];record.text=kids.filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').replace(/\s+/g,' ').trim().slice(0,2000);
+      record.mixed=Boolean(record.text)&&kids.some(n=>n.nodeType===1);
+      if(record.mixed){record.runs=[];for(const n of kids){if(n.nodeType===3){const t=n.nodeValue.replace(/\s+/g,' ').trim();if(t)record.runs.push({text:t})}else if(n.nodeType===1)record.runs.push({el:true})}}
+      records.push(record);
+      if(tag==='svg'||tag==='canvas'||tag==='select')return;
+      const own={};for(const k of INHERITED)own[k]=cs.getPropertyValue(k);
+      const box={width:rect.width-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0)-(parseFloat(cs.borderLeftWidth)||0)-(parseFloat(cs.borderRightWidth)||0)};
+      const children=el.shadowRoot?[...el.shadowRoot.children,...el.children]:[...el.children];
+      for(const child of children)await visit(child,id,own,box);
+    }
+    try{
+      const body=document.body,bcs=getComputedStyle(body),html=getComputedStyle(document.documentElement),pageStyle={};
+      for(const k of ['background-color','color','font-family','font-size','line-height'])pageStyle[k]=bcs.getPropertyValue(k);
+      if(/rgba\(0, 0, 0, 0\)|transparent/.test(pageStyle['background-color']))pageStyle['background-color']=html.getPropertyValue('background-color');
+      const own={};for(const k of INHERITED)own[k]=bcs.getPropertyValue(k);
+      for(const child of body.children)await visit(child,null,own,{width:innerWidth});
+      return {records,truncated,title:document.title,viewport:{width:innerWidth,height:innerHeight},page:pageStyle,url:location.href};
+    }finally{frame.remove()}
+  }
   function sourceOf(el){const source=el?.getAttribute('data-aud-source')||'';if(!source.startsWith('aud64:'))return source;try{return new TextDecoder().decode(Uint8Array.from(atob(source.slice(6)),c=>c.charCodeAt(0)))}catch{return ''}}
   // Keep a text-only leaf selectable even if a framework rendered it without
   // source metadata. An ancestor's source location would describe a different

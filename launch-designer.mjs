@@ -47,23 +47,34 @@ function commandExists(cmd){return spawnSync(process.platform==='win32'?'where':
 function packageManager(rootPath){if(fs.existsSync(path.join(rootPath,'pnpm-lock.yaml'))&&commandExists('pnpm'))return'pnpm';if(fs.existsSync(path.join(rootPath,'yarn.lock'))&&commandExists('yarn'))return'yarn';return'npm'}
 function previewCommand(rootPath){const pm=packageManager(rootPath);if(pm==='npm')return{cmd:'npm',args:['run','dev','--','--host','127.0.0.1','--port',String(previewPort)]};return{cmd:pm,args:['run','dev','--host','127.0.0.1','--port',String(previewPort)]};}
 function stopPreview(){const proc=previewProc;previewProc=null;previewUrl='';if(proc){try{if(process.platform!=='win32'&&proc.pid)process.kill(-proc.pid,'SIGTERM');else proc.kill('SIGTERM')}catch{try{proc.kill('SIGTERM')}catch{}}}}
-function startManagedPreview(rootPath,requestedPort){
+// File watchers can run out of inotify instances (EMFILE/ENOSPC); dev servers then
+// crash, sometimes right after printing their URL. Wait briefly after the URL and
+// retry once with polling watchers (chokidar / watchpack) when that happens.
+const WATCHER_LIMIT=/\b(?:EMFILE|ENOSPC)\b[^\n]*(?:watch|inotify)|too many open files[^\n]*watch|System limit for number of file watchers/i;
+function startManagedPreview(rootPath,requestedPort,{polling=false}={}){
   stopPreview();previewPort=requestedPort;const pc=previewCommand(rootPath);
-  const proc=spawn(pc.cmd,pc.args,{cwd:rootPath,env:{...process.env,NO_COLOR:'1'},detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});previewProc=proc;
+  const env={...process.env,NO_COLOR:'1',...(polling?{CHOKIDAR_USEPOLLING:'1',CHOKIDAR_INTERVAL:'800',WATCHPACK_POLLING:'true'}:{})};
+  const proc=spawn(pc.cmd,pc.args,{cwd:rootPath,env,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});previewProc=proc;
   return new Promise((resolve,reject)=>{
-    let output='',settled=false;
-    const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){if(previewProc===proc)stopPreview();reject(err)}else resolve(value)};
-    const timer=setTimeout(()=>finish(new Error('Preview did not report a local URL within 30 seconds. Start the server separately and use Connect running preview.')),30000);
+    let output='',settled=false,found=null,grace=null;
+    const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);clearTimeout(grace);if(err){if(previewProc===proc)stopPreview();reject(err)}else resolve(value)};
+    const timer=setTimeout(()=>finish(new Error('Preview did not report a local URL within 60 seconds. Start the server separately and use Connect running preview.')),60000);
     const data=chunk=>{output=(output+String(chunk)).slice(-32000);const clean=output.replace(/\x1b\[[0-9;]*m/g,'');
-      // The application may start an API server before Vite. Only its explicit
-      // Local URL identifies the frontend; do not connect to a backend port.
-      const match=clean.match(/\bLocal\s*:\s*(https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/[^\s]*)?)/i);
-      if(!match||previewProc!==proc)return;const found=new URL(match[1]);previewUrl=found.href;previewPort=Number(found.port|| (found.protocol==='https:'?443:80));
-      finish(null,{running:true,url:previewUrl,command:[pc.cmd,...pc.args].join(' ')});
+      if(found||previewProc!==proc)return;
+      // The application may start an API server before the frontend. Only an explicit
+      // Local / Loopback URL (Vite, Astro, webpack/rspack dev server) identifies it.
+      const match=clean.match(/\b(?:Local|Loopback)\s*:\s*(https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/[^\s,]*)?)/i);
+      if(!match)return;found=new URL(match[1]);previewUrl=found.href;previewPort=Number(found.port||(found.protocol==='https:'?443:80));
+      grace=setTimeout(()=>finish(null,{running:true,url:previewUrl,command:[pc.cmd,...pc.args].join(' '),polling}),2500);
     };
     proc.stdout.on('data',data);proc.stderr.on('data',data);
     proc.on('error',err=>finish(new Error(`Could not start preview: ${err.message}`)));
-    proc.on('exit',code=>{if(previewProc===proc){previewProc=null;previewUrl=''}finish(new Error(`Preview exited before reporting a local URL (code ${code}). ${output.slice(-1200)}`))});
+    proc.on('exit',code=>{
+      if(previewProc===proc){previewProc=null;previewUrl=''}
+      if(!settled&&!polling&&WATCHER_LIMIT.test(output)){settled=true;clearTimeout(timer);clearTimeout(grace);startManagedPreview(rootPath,requestedPort,{polling:true}).then(resolve,reject);return}
+      const hint=/Cannot find module|command not found|not recognized|ERR_MODULE_NOT_FOUND|sh: \d*:? ?\S+: not found/i.test(output)?' Install the project dependencies (npm install) and try again.':'';
+      finish(new Error(`Preview exited before it was ready (code ${code}).${hint} ${output.slice(-1200)}`));
+    });
   });
 }
 function browseFolderNative(initialPath=''){

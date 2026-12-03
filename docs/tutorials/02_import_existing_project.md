@@ -45,6 +45,23 @@ The importer reads every source file in the folder and its subfolders. It skips 
 
 The adapter is the one that imports the best entry point. That is a built-in backend, or a [trained plugin](../how_to/train_framework.md) that recognises the entry file. File-type counts are only a fallback when no startup code is found.
 
+## UIs that are built at runtime
+
+Some web apps have no markup to import. They create their whole interface in code when they run: custom elements (`class X extends HTMLElement` with `customElements.define`), DOM-API code, Lit, jQuery or Angular. [Chili3D](https://github.com/xiangechen/chili3d) is an example. Its `index.html` body contains only a `<noscript>` notice, and the UI comes from `packages/web/src/index.ts`, which `rspack.config.ts` names as the bundle entry.
+
+The importer recognises this. It reads the bundle entry from the `rspack`, `webpack`, `vite`, `rollup` or `rsbuild` config and counts the custom elements and DOM-building files. The review dialog then says **This interface is built at runtime** and offers **Import rendered UI…** (also in **File → Import Rendered UI…**):
+
+1. Choose **Start its dev server** (`npm run dev`). If the app is already running, choose **It is already running at a local URL** and enter that URL.
+2. The app opens in Live view through the local preview proxy. The importer waits until the interface stops changing. Apps that load WebAssembly or lazy modules keep building after the page load.
+3. It captures every visible element: structure, text, computed styles (only what differs from browser defaults), inline SVG icons (sprite `<use>` references are resolved), images (inlined) and form controls. `<canvas>` content such as a 3D viewport is drawn at runtime and appears as a labelled placeholder.
+4. The capture becomes a new project. Custom elements keep their tag as the layer name, and CSS-module classes become readable names (`home-left`).
+
+The result is a **visual copy**: you can edit, restyle and export it like any design, but edits do not change the app's source.
+
+- **Dependencies.** The dev server needs the project's dependencies. If the app cannot start, run `npm install` in its folder first.
+- **File watcher limit.** If the system runs out of file watchers (`EMFILE` / `ENOSPC`), the designer restarts the dev server once with polling watchers.
+- **Open the designer at `http://127.0.0.1:<port>`, not `localhost`.** The preview proxy only accepts pages from the same site.
+
 ## Important distinction
 
 A live workspace can write reviewed patches to the original folder. A browser directory snapshot cannot write back to the original filesystem. It is still useful for visual analysis and cross-framework export.
