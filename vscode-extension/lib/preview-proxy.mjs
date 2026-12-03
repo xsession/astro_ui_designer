@@ -149,7 +149,7 @@ export function previewBridge(token){
       if(replaced||positioned||(!stretched&&cs.display!=='inline'))style.width=`${Math.round(rect.width*10)/10}px`;
       if(replaced||positioned||scrolls||(layout&&el.children.length))style.height=`${Math.round(rect.height*10)/10}px`;
       if(style['background-image']&&/url\(/.test(style['background-image'])){const m=/url\(["']?([^"')]+)["']?\)/.exec(style['background-image']);if(m)style['background-image']=`url("${await toData(m[1])}")`}
-      const id=records.length+1,record={id,parentId,tag,classes:[...el.classList].slice(0,8),domId:String(el.id||'').slice(0,120),style,rect:{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.width),h:Math.round(rect.height)},customElement:tag.includes('-')};
+      const id=records.length+1,record={id,parentId,tag,classes:[...el.classList].slice(0,40),domId:String(el.id||'').slice(0,120),style,rect:{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.width),h:Math.round(rect.height)},customElement:tag.includes('-')};
       const attr=n=>el.getAttribute(n);
       if(tag==='img'){record.src=await toData(el.currentSrc||el.src);record.alt=attr('alt')||''}
       if(tag==='svg'){record.svg=svgMarkup(el)}

@@ -67,11 +67,25 @@ Screens that need WebGL, such as Chili3D's editor with its 3D view, open in the 
 A captured project is a visual copy, so the generic **Design → source** export and Live Loop stay blocked: they would replace the app's files with a generated project. Edits you make to captured layers can still go back to the source through **Sync → Write Design Changes to Source…**, which patches only what you changed after you review it.
 
 - **What can be written**
-  - **Style edits** go to the stylesheet rule behind the layer's class:
-    - CSS modules in rspack/css-loader naming (`_packages_ui_src_editor_module_css-sidebar` is `.sidebar` in `packages/ui/src/editor.module.css`);
-    - `Name_local__hash` naming (Next.js, Vite);
-    - a global class defined in exactly one stylesheet.
-  - **Text edits** go to the string literal that produced the text. Translation files of the default language come first (`i18n/`, `locales/`, `en.ts`, `en.json`), then other source files.
+  - **Style edits** go to the rule behind the layer's classes, wherever the app keeps it:
+
+    | App styling | Where the edit goes |
+    | --- | --- |
+    | Plain CSS, SCSS, Less | the rule for the class, including nested rules (`& .sidebar`) and BEM nesting (`.card { &__title { … } }`) |
+    | CSS modules | rspack/css-loader names (`_packages_ui_src_editor_module_css-sidebar`), Next.js (`Card_title__a1B2c`), Vite and Vue `<style module>` dev names (`_title_q6ejf_1`) |
+    | Vue, Svelte, Astro | the component's `<style>` block (scoped or not); Svelte's `svelte-xxxx` hash classes are skipped |
+    | Angular | the component stylesheet or inline `styles:`; when several components define the class, the element's component (`app-header` → `header.component.scss`) wins |
+    | Lit, web components | the `static styles = css\`…\`` template |
+    | styled-components, emotion | the component's template (dev class names such as `Toolbar__Wrapper-sc-1x2y3z-0`, `css-1q2w3e-Button`) |
+    | Tailwind, UnoCSS | the utility classes in the markup: `p-4` becomes `p-[4px_8px]`, a colour becomes `bg-[rgb(…)]` |
+
+  - **Which rule.** For each property, the rule that already sets it is used (`.btn-primary` for its background, `.btn` for padding). New properties go to the element's first class. Rules for states, children or inside `@media` (`.btn:hover`, `.btn .icon`) are never the target.
+  - **Breakpoints.** An edit made at a breakpoint goes to `@media (max-width: 820px)`. That is a block nested inside the rule when the file uses nesting, otherwise a top-level block that is reused next time. Tailwind gets `max-[820px]:` utilities.
+  - **Text edits** go to the literal that produced the text:
+    - The default language's translation files come first: JSON, TS/JS, YAML (unquoted values too), `.properties`, `.po` (`msgstr`), Flutter `.arb` and Android `strings.xml`.
+    - Then markup and code. Text that spans lines and HTML entities (`&amp;`) are handled.
+    - Test and story files are ignored, and so are JSON keys that equal the text.
+    - **Interpolated strings:** editing "3 items selected" changes `"{{count}} items selected"` to `"{{count}} elements selected"`. An edit that changes the filled-in value (3 → 6) is not written.
 - **How the patch is made**
   - The rule is edited in place. Existing declarations change value, new ones are appended with the rule's indentation, and removals delete the line. Nested rules (`& .sidebar { … }`) and the file's line endings (CRLF or LF) are kept.
   - Only differences from what was captured are written. Each layer remembers its original classes, text and style.
@@ -83,9 +97,18 @@ A captured project is a visual copy, so the generic **Design → source** export
   - Every file is read again right before it is written. A file that changed on disk since the review is skipped, never overwritten.
   - Written edits become the new baseline, so they are not written twice. The status bar shows how many edits are still unwritten ("Captured UI · 3 edits to write").
   - The app's dev server reloads the running app.
+- **Values**
+  - A designer token the app doesn't define (`var(--space-2)`) is written as its value. A token with no value is not written.
+  - Designer-only settings such as fill/hug sizing are not CSS and are never written.
+- **Shared classes**
+  - Restyling a class changes every element that uses it in the app. The review says so ("Also restyles 19 other layers using …").
+  - After writing, those layers follow on the canvas unless they have edits of their own.
+  - Two layers giving the same rule different values is reported instead of one overwriting the other.
 - **What cannot be written**
   - Layers without a class: their style comes from inline code.
-  - Texts built at runtime: concatenated strings or values from data.
+  - Values computed in JavaScript (`color: ${props => props.color}` in a styled component).
+  - Classes only generated at runtime: emotion `css-xxxx` without a label, or a Tailwind class list built with `clsx`/`cn`.
+  - Texts built entirely at runtime (concatenated strings, data values).
   - Canvas content.
 
   These are listed as **Not written**, with the reason.

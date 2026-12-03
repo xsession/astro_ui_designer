@@ -2,6 +2,14 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Write-back works beyond CSS modules**: Vue/Svelte/Astro `<style>` blocks, Angular component styles, Lit `css` templates, styled-components and emotion, SCSS BEM nesting, Vite module names, and Tailwind/UnoCSS utilities.
+  - Each property goes to the rule that already sets it. State, child and `@media` rules are never targeted.
+  - Same-named classes in several components are matched to the element's component, or offered as a choice.
+  - Breakpoint edits are written to `@media (max-width: …)` blocks or `max-[…]:` utilities.
+  - Designer tokens the app lacks are written as values. Designer-only keys are dropped.
+  - Layers that share a rewritten class follow on the canvas. Conflicting edits to one rule are reported.
+  - Texts: YAML, `.properties`, `.po`, `.arb` and Android strings; multi-line and entity-escaped markup; the fixed parts of interpolated translations. Test files and JSON keys are ignored.
+  - Captures keep up to 40 classes per element (was 8).
 - **Automatic write-back for captured apps** (Sync → Start Writing Design Changes Automatically, the Live button, or the box in the review): about a second after each edit, the CSS rule or text literal behind it is written and the app's dev server reloads.
   - Design-token replacements and texts that appear more than once are held for review; a chosen occurrence is remembered.
   - Files changed on disk are re-read and re-planned, never overwritten. Undo writes the previous value back.

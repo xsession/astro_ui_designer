@@ -20,10 +20,10 @@ const files = [
 ];
 
 // --- class → stylesheet rule ---
-assert.deepEqual(resolveClass('_packages_ui_src_editor_module_css-sidebar', files), { file: 'packages/ui/src/editor.module.css', local: 'sidebar', via: 'css-module' });
-assert.deepEqual(resolveClass('_packages_ui_src_home_home_module_css-left', files), { file: 'packages/ui/src/home/home.module.css', local: 'left', via: 'css-module' });
-assert.deepEqual(resolveClass('Card_title__a1B2c', files), { file: 'src/Card.module.css', local: 'title', via: 'css-module' });
-assert.deepEqual(resolveClass('toolbar', files), { file: 'src/styles/global.css', local: 'toolbar', via: 'global' });
+assert.deepEqual(resolveClass('_packages_ui_src_editor_module_css-sidebar', files), { file: 'packages/ui/src/editor.module.css', local: 'sidebar', via: 'css-module', region: 0 });
+assert.deepEqual(resolveClass('_packages_ui_src_home_home_module_css-left', files), { file: 'packages/ui/src/home/home.module.css', local: 'left', via: 'css-module', region: 0 });
+assert.deepEqual(resolveClass('Card_title__a1B2c', files), { file: 'src/Card.module.css', local: 'title', via: 'css-module', region: 0 });
+assert.deepEqual(resolveClass('toolbar', files), { file: 'src/styles/global.css', local: 'toolbar', via: 'global', region: 0 });
 assert.equal(resolveClass('unknown-class', files), null);
 
 // --- CSS patching keeps formatting, nesting and line endings ---
