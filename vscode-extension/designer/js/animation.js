@@ -43,8 +43,10 @@ export function createDefaultAnimation() {
 }
 
 export function ensureAnimation(node) {
-  const old=node.timeline||{};
-  const next={...createDefaultAnimation(),...old,scroll:{...createDefaultAnimation().scroll,...(old.scroll||{})}};
+  const old=node.timeline&&typeof node.timeline==='object'?node.timeline:{};
+  const defaults=createDefaultAnimation(),scroll=old.scroll&&typeof old.scroll==='object'?old.scroll:{};
+  Object.assign(scroll,{...defaults.scroll,...scroll});
+  const next=Object.assign(old,{...defaults,...old,scroll});
   next.duration=Math.max(1,Number(next.duration)||500);
   next.delay=Math.max(0,Number(next.delay)||0);
   next.playbackRate=Number(next.playbackRate)||1;

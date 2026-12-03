@@ -47,7 +47,9 @@ if((await parserAvailability()).typescript){
     {filename:'src/pages/settings.tsx',content:'export default function Settings(){return <section><h1>Settings</h1></section>}'},
     {filename:'src/components/Menu.tsx',content:'export default function Menu(){return <nav><button>Close</button></nav>}'},
   ];
+  let failRead=false;
   globalThis.window={setInterval,clearInterval,addEventListener(){},__ASTRO_UI_VSCODE__:{request:async(route,body)=>{
+    if(route==='workspace/read'){if(failRead)throw new Error('Read failed');const file=files.find(item=>item.filename===body.relativePath);if(!file)throw new Error('Missing fixture');return {content:file.content}}
     if(route==='roundtrip/inspect'){
       const file=files.find(item=>item.filename===body.relativePath);
       if(!file)throw new Error('Missing fixture');
@@ -63,6 +65,7 @@ if((await parserAvailability()).typescript){
   const button=allNodes(reactProject.pages[0].root).find(node=>node.type==='button');
   assert.equal(button.props.text,'Open');
   assert.equal(button.meta.title,'Open');
+  button.props.text='Unsaved design';await assert.rejects(reactApi.refreshWorkspaceNow(),/unapplied changes/);assert.equal(button.props.text,'Unsaved design');button.props.text='Open';
   assert.match(reactProject.workspace.roundTrip.mappings.find(mapping=>mapping.nodeId===button.id).symbolPath,/^jsx@/);
   // Self-healing re-anchor: an external source edit must sync to the canvas without a manual reimport.
   const appFile=files.find(f=>f.filename==='src/App.tsx');
@@ -80,6 +83,8 @@ if((await parserAvailability()).typescript){
   await reactApi.refreshWorkspaceNow();
   assert.ok(!reactProject.workspace.roundTrip.mappings.some(mapping=>mapping.nodeId===button.id),'deleted element must lose its mapping');
   assert.ok(allNodes(reactProject.pages[0].root).some(node=>node.id===button.id),'designer node is preserved as an unmapped design element');
+  reactProject.workspace.roundTrip.sourceDirtyFiles=['src/App.tsx'];failRead=true;const partial=await reactApi.refreshWorkspaceNow();assert.equal(partial.ok,false);assert.ok(partial.failures.some(item=>item.filename==='src/App.tsx'));assert.ok(reactProject.workspace.roundTrip.sourceDirtyFiles.includes('src/App.tsx'),'failed files remain marked dirty');failRead=false;
+  reactProject.workspace.roundTrip.designDirty=true;await assert.rejects(reactApi.refreshWorkspaceNow(),/unapplied changes/);assert.equal(reactProject.workspace.roundTrip.designDirty,true,'refresh never clears unapplied design edits');
   await reactApi.dispose();
   delete globalThis.window;
 }

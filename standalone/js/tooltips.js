@@ -51,13 +51,14 @@ export const STATIC_CONTROL_TOOLTIPS = Object.freeze({
 });
 
 export const MENU_TOOLTIPS = Object.freeze({
-  file:'Open file/project commands: new, open, save, workspace and export.',
+  file:'Open, import, save and export projects and workspaces.',
   edit:'Open editing commands such as undo, redo, copy, paste and delete.',
-  form:'Open page, form and reusable-component creation commands.',
-  layout:'Open layout, alignment, ordering and responsive-layout commands.',
+  object:'Group, order, transform and lock objects.',
+  arrange:'Align, distribute and arrange objects on the canvas.',
+  page:'Manage pages and responsive breakpoints.',
   view:'Open canvas, preview, zoom and dock visibility commands.',
-  project:'Open project settings, themes, breakpoints and review workbenches.',
-  build:'Open validation, testing, preview and export commands.',
+  sync:'Connect previews and synchronize or review workspace changes.',
+  check:'Validate the project and open testing and audit tools.',
   help:'Open documentation and information about Astro UI Designer.'
 });
 
@@ -181,7 +182,7 @@ function descriptorForElement(el){
   const directLabel=el.id?el.ownerDocument?.querySelector?.(`label[for="${CSS.escape(el.id)}"]`):null;
   return {
     id:el.id||'',
-    title:el.getAttribute?.('title')||'',
+    title:el.getAttribute?.('title')||el.dataset?.designerNativeTitle||'',
     tooltip:el.getAttribute?.('data-tooltip')||'',
     ariaLabel:el.getAttribute?.('aria-label')||labelledText||'',
     label:directLabel?.textContent||rowLabel?.textContent||wrappingLabel?.textContent||'',
@@ -195,6 +196,31 @@ function descriptorForElement(el){
 }
 
 export function tooltipTextForElement(el){return tooltipForDescriptor(descriptorForElement(el));}
+
+// A multiplication sign is not an accessible name for an icon-only action.
+// Infer a short name only when the control's own action identifies its purpose.
+export function iconActionLabel(desc={}){
+  if(desc.tagName!=='BUTTON'||desc.ariaLabel||desc.labelledBy||!/^\s*[×✕✖✎⧉＋+]\s*$/.test(desc.text||''))return '';
+  if(clean(desc.title))return clean(desc.title);
+  for(const [key,value] of Object.entries(desc.dataset||{})){
+    const match=/^(.+?)(Del|Delete|Remove|Clear|Close|Rename|Edit|Copy|Insert|Add)$/.exec(key);if(!match)continue;
+    const subject=humanize(match[1]).toLowerCase(),name=/^(?:token|css|cssVar|locale)Del$/.test(key)&&typeof value==='string'&&value.length<=40?clean(value):'';
+    const action={Close:'Close',Rename:'Rename',Edit:'Edit',Copy:'Copy',Insert:'Insert',Add:'Add'}[match[2]]||'Remove';
+    return `${action} ${subject}${name?` ${name}`:''}`;
+  }
+  return '';
+}
+
+// Visible labels already explain many controls. Keep richer descriptions for
+// icon buttons and explicitly documented controls, without echoing every field.
+export function isUsefulTooltip(desc={}){
+  if(clean(desc.tooltip||datasetValue(desc.dataset,'tooltip')||desc.title))return true;
+  if(['INPUT','TEXTAREA','SELECT'].includes(desc.tagName))return false;
+  const text=clean(desc.text),tip=clean(tooltipForDescriptor(desc));
+  if(!tip)return false;
+  const normalize=s=>s.toLowerCase().replace(/[.\s]+$/g,'');
+  return !text||normalize(text)!==normalize(tip);
+}
 
 export const TOOLTIP_TARGET_SELECTOR = [
   '[data-tooltip]',
@@ -223,22 +249,26 @@ export function annotateTooltips(root=document){
   nodes.push(...scope.querySelectorAll(TOOLTIP_TARGET_SELECTOR));
   let count=0;
   for(const el of nodes){
+    if(el.closest?.('#artboard,.menubar,.app-menu,.canvas-ctx-menu'))continue;
+    const iconLabel=iconActionLabel({tagName:el.tagName,ariaLabel:el.getAttribute('aria-label'),labelledBy:el.getAttribute('aria-labelledby'),title:el.getAttribute('title')||el.dataset.designerNativeTitle,text:el.textContent,dataset:el.dataset});
+    if(iconLabel)el.setAttribute('aria-label',iconLabel);
+    const nativeTitle=el.getAttribute('title');
+    if(nativeTitle&&!el.matches(':disabled,[aria-disabled="true"]')){el.dataset.designerNativeTitle=nativeTitle;el.removeAttribute('title')}
     const text=tooltipTextForElement(el);
     if(!text)continue;
     el.dataset.designerTooltip=text;
-    el.setAttribute('aria-description',text);
-    if(el.matches('button:disabled,[aria-disabled="true"]')&&!el.getAttribute('title'))el.setAttribute('title',text);
+    if(!el.hasAttribute('aria-description'))el.setAttribute('aria-description',text);
     count++;
   }
   return count;
 }
 
-export function installTooltipSystem({root=document,delay=420,hideDelay=70}={}){
+export function installTooltipSystem({root=document,delay=900,hideDelay=70}={}){
   if(typeof document==='undefined')return {refresh:()=>0,destroy:()=>{}};
   const doc=root?.ownerDocument||document;
   let tooltip=doc.getElementById('designer-tooltip');
   if(!tooltip){tooltip=doc.createElement('div');tooltip.id='designer-tooltip';tooltip.className='designer-tooltip';tooltip.setAttribute('role','tooltip');tooltip.hidden=true;doc.body.appendChild(tooltip)}
-  let active=null,showTimer=0,hideTimer=0;
+  let active=null,showTimer=0,hideTimer=0,keyboardFocus=false;
   const clearTimers=()=>{clearTimeout(showTimer);clearTimeout(hideTimer)};
   const hide=()=>{clearTimers();active=null;tooltip.classList.remove('visible');tooltip.hidden=true};
   const place=el=>{
@@ -252,6 +282,7 @@ export function installTooltipSystem({root=document,delay=420,hideDelay=70}={}){
     tooltip.style.left=`${Math.round(left)}px`;tooltip.style.top=`${Math.round(top)}px`;
   };
   const show=el=>{
+    if(!el?.isConnected)return hide();
     const text=el?.dataset?.designerTooltip||tooltipTextForElement(el);
     if(!text)return hide();
     clearTimeout(hideTimer);active=el;tooltip.textContent=text;tooltip.hidden=false;tooltip.classList.remove('visible');place(el);
@@ -259,23 +290,26 @@ export function installTooltipSystem({root=document,delay=420,hideDelay=70}={}){
   };
   const scheduleShow=(el,immediate=false)=>{
     clearTimers();
+    if(!el?.isConnected||el.closest?.('#artboard,.menubar,.app-menu,.canvas-ctx-menu')||el.matches(':disabled,[aria-disabled="true"]')||!isUsefulTooltip(descriptorForElement(el))){hide();return}
     if(active===el&&tooltip.classList.contains('visible'))return;
+    if(active!==el)hide();
     const text=el?.dataset?.designerTooltip||tooltipTextForElement(el);if(!text)return;
     showTimer=setTimeout(()=>show(el),immediate?0:delay);
   };
   const scheduleHide=()=>{clearTimeout(showTimer);clearTimeout(hideTimer);hideTimer=setTimeout(hide,hideDelay)};
-  const over=e=>{const el=nearestTooltipTarget(e.target);if(!el)return;const from=nearestTooltipTarget(e.relatedTarget);if(from===el)return;scheduleShow(el,false)};
+  const over=e=>{if(e.pointerType==='touch'||e.buttons)return;const el=nearestTooltipTarget(e.target);if(!el)return;const from=nearestTooltipTarget(e.relatedTarget);if(from===el)return;scheduleShow(el,false)};
   const out=e=>{const el=nearestTooltipTarget(e.target);if(!el)return;const to=nearestTooltipTarget(e.relatedTarget);if(to===el)return;scheduleHide()};
-  const focus=e=>{const el=nearestTooltipTarget(e.target);if(el)scheduleShow(el,true)};
+  const focus=e=>{const el=nearestTooltipTarget(e.target);if(el&&keyboardFocus)scheduleShow(el,true)};
   const blur=e=>{if(nearestTooltipTarget(e.target))scheduleHide()};
-  const key=e=>{if(e.key==='Escape')hide()};
+  const key=e=>{if(e.key==='Escape')hide();else if(['Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))keyboardFocus=true};
+  const pointerDown=()=>{keyboardFocus=false;hide()};
   const reposition=()=>{if(active&&!tooltip.hidden&&active.isConnected)place(active);else if(active)hide()};
-  doc.addEventListener('pointerover',over,true);doc.addEventListener('pointerout',out,true);doc.addEventListener('focusin',focus,true);doc.addEventListener('focusout',blur,true);doc.addEventListener('keydown',key,true);window.addEventListener('resize',reposition);doc.addEventListener('scroll',reposition,true);
+  doc.addEventListener('pointerover',over,true);doc.addEventListener('pointerout',out,true);doc.addEventListener('pointerdown',pointerDown,true);doc.addEventListener('focusin',focus,true);doc.addEventListener('focusout',blur,true);doc.addEventListener('keydown',key,true);window.addEventListener('resize',reposition);doc.addEventListener('scroll',reposition,true);
   annotateTooltips(root);
   const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node instanceof Element)annotateTooltips(node)});
   observer.observe(root===document?document.body:root,{childList:true,subtree:true});
   return {
     refresh:()=>annotateTooltips(root),
-    destroy:()=>{hide();observer.disconnect();doc.removeEventListener('pointerover',over,true);doc.removeEventListener('pointerout',out,true);doc.removeEventListener('focusin',focus,true);doc.removeEventListener('focusout',blur,true);doc.removeEventListener('keydown',key,true);window.removeEventListener('resize',reposition);doc.removeEventListener('scroll',reposition,true);tooltip.remove();}
+    destroy:()=>{hide();observer.disconnect();doc.removeEventListener('pointerover',over,true);doc.removeEventListener('pointerout',out,true);doc.removeEventListener('pointerdown',pointerDown,true);doc.removeEventListener('focusin',focus,true);doc.removeEventListener('focusout',blur,true);doc.removeEventListener('keydown',key,true);window.removeEventListener('resize',reposition);doc.removeEventListener('scroll',reposition,true);for(const el of doc.querySelectorAll('[data-designer-native-title]')){if(!el.hasAttribute('title'))el.setAttribute('title',el.dataset.designerNativeTitle);delete el.dataset.designerNativeTitle}tooltip.remove();}
   };
 }

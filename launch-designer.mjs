@@ -35,7 +35,7 @@ function apiRequestProblem(req,{token=apiToken,hosts=allowedHosts}={}){
   return '';
 }
 const securityHeaders={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN','Cross-Origin-Resource-Policy':'same-origin'};
-let workspaceRoot=''; let previewProc=null; let previewPort=4321; let previewUrl=''; let previewProxy=null; let tkPreview=null;
+let workspaceRoot=''; let browsedCandidate=''; let browsedPrevious=null; let previewProc=null; let previewPort=4321; let previewUrl=''; let previewProxy=null; let tkPreview=null;
 const roundTripRuntime=createRoundTripNodeRuntime();
 
 function resolveStatic(raw){let pathname='/';try{pathname=decodeURIComponent(new URL(raw,url).pathname)}catch{}if(pathname==='/')pathname='/index.html';const fp=path.resolve(root,'.'+pathname);return fp.startsWith(path.resolve(root)+path.sep)||fp===path.resolve(root)?fp:null;}
@@ -83,8 +83,10 @@ async function handleApi(req,res,pathname){
   try{
     if(pathname==='/api/workspace/info')return json(res,200,{available:true,rootPath:workspaceRoot,preview:{running:Boolean(previewProc),url:previewUrl}});
     if(req.method!=='POST')return json(res,405,{error:'POST required'});const data=await body(req);
-    if(pathname==='/api/workspace/open'){workspaceRoot=safeRoot(data.rootPath);const scan=await scanWorkspace(workspaceRoot);return json(res,200,scan)}
-    if(pathname==='/api/workspace/browse'){const selected=browseFolderNative(data.initialPath||workspaceRoot||'');if(!selected)return json(res,200,{canceled:true});workspaceRoot=safeRoot(selected);const scan=await scanWorkspace(workspaceRoot);return json(res,200,{...scan,rootPath:workspaceRoot,browsed:true})}
+    if(pathname==='/api/workspace/open'){const requested=safeRoot(data.rootPath);const scan=await scanWorkspace(requested);if(requested===browsedCandidate)browsedPrevious={root:workspaceRoot};workspaceRoot=requested;return json(res,200,scan)}
+    if(pathname==='/api/workspace/finish-browse'){if(data.restore&&browsedPrevious)workspaceRoot=browsedPrevious.root;browsedPrevious=null;browsedCandidate='';return json(res,200,{ok:true})}
+    if(pathname==='/api/workspace/browse'){const selected=browseFolderNative(data.initialPath||workspaceRoot||'');if(!selected)return json(res,200,{canceled:true});const candidate=safeRoot(selected);const scan=await scanWorkspace(candidate);if(data.staged)browsedCandidate=candidate;else workspaceRoot=candidate;return json(res,200,{...scan,rootPath:candidate,browsed:true})}
+    if(pathname==='/api/workspace/read-browsed'){if(!browsedCandidate)throw new Error('No selected folder is awaiting review');const file=safeJoin(browsedCandidate,data.relativePath),st=fs.statSync(file);if(st.size>2_000_000)throw new Error('File exceeds the import size limit');return json(res,200,{relativePath:data.relativePath,content:readFile(browsedCandidate,data.relativePath),bytes:st.size})}
     if(pathname==='/api/agent/context')return json(res,200,await workspaceAgentContext(data,workspaceRoot));
     if(pathname==='/api/agent/chat'||pathname==='/api/agent/models'){
       const controller=new AbortController();
@@ -106,7 +108,7 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/workspace/write')return json(res,200,writeFile(wr,data.relativePath,data.content));
     if(pathname==='/api/workspace/rescan')return json(res,200,await scanWorkspace(wr));
     if(pathname==='/api/git/status'){const text=git(wr,['status','--short','--branch']);return json(res,200,{text,lines:text.split(/\r?\n/).filter(Boolean)});}
-    if(pathname==='/api/git/diff'){const args=['diff','--'];if(data.relativePath)args.push(data.relativePath);return json(res,200,{text:git(wr,args)});}
+    if(pathname==='/api/git/diff'){const args=['diff',...(data.staged?['--cached']:[]),'--'];if(data.relativePath)args.push(data.relativePath);return json(res,200,{text:git(wr,args)});}
     if(pathname==='/api/git/stage'){git(wr,['add',data.relativePath||'.']);return json(res,200,{ok:true});}
     if(pathname==='/api/git/commit'){if(!String(data.message||'').trim())throw new Error('Commit message is required');const text=git(wr,['commit','-m',String(data.message)]);return json(res,200,{ok:true,text});}
     if(pathname==='/api/preview/literals')return json(res,200,await findPreviewLiterals({...data,root:wr}));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { COMPONENTS } from '../standalone/js/registry.js';
-import { STATIC_CONTROL_TOOLTIPS, MENU_TOOLTIPS, DOCK_PANEL_TOOLTIPS, tooltipForDescriptor, TOOLTIP_TARGET_SELECTOR } from '../standalone/js/tooltips.js';
+import { STATIC_CONTROL_TOOLTIPS, MENU_TOOLTIPS, DOCK_PANEL_TOOLTIPS, tooltipForDescriptor, isUsefulTooltip, iconActionLabel, TOOLTIP_TARGET_SELECTOR } from '../standalone/js/tooltips.js';
 
 const html=fs.readFileSync(new URL('../standalone/index.html',import.meta.url),'utf8');
 const attr=(raw,name)=>raw.match(new RegExp(`${name}=["']([^"']*)["']`,'i'))?.[1]||'';
@@ -21,7 +21,7 @@ for(const m of buttons){
 }
 
 // All top-level menus have purpose-specific help, not only a generic label.
-for(const id of ['file','edit','form','layout','view','project','build','help'])assert.ok(MENU_TOOLTIPS[id]?.length>20,`missing menu tooltip: ${id}`);
+for(const id of ['file','edit','object','arrange','page','view','sync','check','help'])assert.ok(MENU_TOOLTIPS[id]?.length>20,`missing menu tooltip: ${id}`);
 
 // Every registered dock tab has a semantic description.
 for(const m of html.matchAll(/data-(?:left|right|bottom)-tab=["']([^"']+)["']/g))assert.ok(DOCK_PANEL_TOOLTIPS[m[1]],`missing dock tooltip: ${m[1]}`);
@@ -45,6 +45,14 @@ for(const desc of [
   {dataset:{textAlign:'center'},tagName:'BUTTON',text:'Center'}
 ]) assert.ok(tooltipForDescriptor(desc));
 
+assert.equal(isUsefulTooltip({tagName:'BUTTON',text:'Save',dataset:{}}),false,'do not repeat visible labels');
+assert.equal(isUsefulTooltip({tagName:'INPUT',label:'Name',dataset:{}}),false,'ordinary fields do not need popups');
+assert.equal(isUsefulTooltip({tagName:'BUTTON',id:'save-btn',text:'Save',dataset:{}}),true,'documented commands keep contextual help');
+assert.equal(isUsefulTooltip({tagName:'INPUT',title:'Use a unique name',dataset:{}}),true);
+assert.equal(iconActionLabel({tagName:'BUTTON',text:'×',dataset:{tokenDel:'color-bg'}}),'Remove token color-bg');
+assert.equal(iconActionLabel({tagName:'BUTTON',text:'×',ariaLabel:'Delete',dataset:{tokenDel:'color-bg'}}),'');
+assert.equal(iconActionLabel({tagName:'BUTTON',text:'✎',dataset:{componentRename:'component-1'}}),'Rename component');
+assert.equal(iconActionLabel({tagName:'BUTTON',text:'＋',title:'Insert instance',dataset:{componentInsert:'component-1'}}),'Insert instance');
 assert.match(TOOLTIP_TARGET_SELECTOR,/button/);
 assert.ok(Object.keys(STATIC_CONTROL_TOOLTIPS).length>=35);
 console.log('tooltips.test.mjs passed');

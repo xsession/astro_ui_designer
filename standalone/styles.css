@@ -875,3 +875,30 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 /* Rulers sit outside the artboard so they do not cover imported UI content. */
 .canvas-ruler.horizontal{left:0;top:-18px}
 .canvas-ruler.vertical{top:0;left:-18px}
+
+/* Keep the editor usable when the application window is narrower than its
+   preferred dock widths; stored dock sizes are retained when it grows again. */
+@media (max-width: 920px){
+  .app,.menubar,.toolbar,.workspace,.bottom-dock,.statusbar{min-width:0}
+  .workspace{grid-template-columns:minmax(0,min(var(--left-dock-width),22vw)) 3px minmax(0,1fr) 3px minmax(0,min(var(--right-dock-width),28vw))}
+  .menubar{overflow-x:auto;scrollbar-width:none}
+  .menubar::-webkit-scrollbar{display:none}
+  .property-row{grid-template-columns:minmax(70px,38%) minmax(0,1fr)}
+}
+.source-pane .source-pane-toolbar{min-width:0;overflow-x:auto;white-space:nowrap;overscroll-behavior-x:contain}
+.source-pane .source-pane-toolbar > *{flex:none}
+/* The palette follows the dock width, including when a user resizes a dock. */
+.left-dock{container-type:inline-size}
+.palette-item[hidden],.palette-category[hidden]{display:none!important}
+@container (max-width:200px){
+  .palette-grid{grid-template-columns:minmax(0,1fr)}
+  .palette-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+  .palette-toolbar [data-palette-search],.palette-toolbar [data-palette-category]{width:100%;min-width:0}
+}
+.custom-guide-row{display:flex;flex-wrap:wrap;gap:6px}
+.custom-guide-row [data-custom-guide-position]{width:72px;min-width:0}
+.custom-guide-row label{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.provider-info{padding:7px 8px;border:1px solid var(--n7);border-radius:var(--radius-sm);margin-top:4px;color:var(--n11)}
+.provider-info strong,.provider-info small{display:block}
+.provider-info strong{color:var(--n12);margin:0}
+.provider-info small{margin-top:2px;line-height:1.35}

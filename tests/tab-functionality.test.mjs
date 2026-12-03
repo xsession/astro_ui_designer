@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {gitStatusPath} from '../standalone/js/functional-workbenches.js';
 const html=fs.readFileSync(new URL('../standalone/index.html',import.meta.url),'utf8');
 const wb=fs.readFileSync(new URL('../standalone/js/functional-workbenches.js',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../standalone/js/app.js',import.meta.url),'utf8');
@@ -12,4 +13,7 @@ assert.match(app,/renderHotkeysPanel/);assert.match(app,/deletePageEntity/);asse
 assert.match(wb,/pageEditor:\(page=null\)=>pageEditor\(ctx,page\)/,'page editor must be context-bound');
 assert.match(wb,/deletePageUi:\(pageId\)=>deletePageUi\(ctx,pageId\)/,'page delete must be context-bound');
 assert.ok(tabs('bottom').includes('hotkeys'));
+assert.equal(gitStatusPath('A  "new 1440.txt"'),'new 1440.txt');
+assert.equal(gitStatusPath('R  "old -> name" -> "new -> name"'),'new -> name');
+assert.equal(gitStatusPath(' M "caf\\303\\251.txt"'),'café.txt');
 console.log(`tab-functionality.test.mjs passed (${tabs('left').length+tabs('right').length+tabs('bottom').length} tabs audited)`);

@@ -93,6 +93,8 @@ The import review always exposes an adapter override so a project with mixed tec
 
 Project-folder import does not immediately rewrite source. Design-to-source changes are still dry-run/reviewed operations with baseline fingerprints, source checkpoints and stale-source rejection.
 
+Source refresh stops when the canvas has unapplied design changes, so importing source does not silently replace those edits. Apply or undo the design changes first. If a file cannot be read or inspected, the refresh reports the failure and leaves that file marked as changed. Source-backed imports use reviewed element patches instead of bulk design export.
+
 
 ### Select elements in a running React preview
 

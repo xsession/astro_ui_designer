@@ -54,9 +54,13 @@ export function openLiveRoundtripDialog({ api, title = 'Live import ↔ export l
       const debounceMs = Number(overlay.querySelector('[data-live-debounce]')?.value || 750);
       await api.setLiveLoop({ enabled, mode, debounceMs });
     };
-    overlay.querySelector('[data-live-enabled]')?.addEventListener('change', async () => { await applySettings(); await render(); });
-    overlay.querySelector('[data-live-mode]')?.addEventListener('change', async () => { await applySettings(); await render(); });
-    overlay.querySelector('[data-live-debounce]')?.addEventListener('change', async () => { await applySettings(); await render(); });
+    const changeSettings = async () => {
+      try { await applySettings(); await render(); }
+      catch (error) { await render(error.message || String(error)); }
+    };
+    overlay.querySelector('[data-live-enabled]')?.addEventListener('change', changeSettings);
+    overlay.querySelector('[data-live-mode]')?.addEventListener('change', changeSettings);
+    overlay.querySelector('[data-live-debounce]')?.addEventListener('change', changeSettings);
     const action = async (button, fn, label) => {
       if (busy) return;
       busy = true; button.disabled = true; button.textContent = 'Working…';

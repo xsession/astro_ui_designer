@@ -77,6 +77,7 @@ const model = http.createServer(async (req, res) => {
   let body = '';
   for await (const chunk of req) body += chunk;
   const { messages, tools, model: modelId } = JSON.parse(body);
+  if(modelId==='designer-error'){res.statusCode=503;return res.end(JSON.stringify({error:'fixture unavailable'}));}
   const request = messages.findLast(message => message.role === 'user').content;
   const [context, task] = request.split('\n\n', 2);
   const target = JSON.parse(context.slice('Context: '.length)).selection[0].id;
@@ -103,6 +104,10 @@ fs.writeFileSync(path.join(project, 'AGENTS.md'), 'Project browser instructions.
 fs.writeFileSync(path.join(personal, 'AGENTS.md'), 'Personal browser instructions.');
 fs.writeFileSync(path.join(projectSkill, 'SKILL.md'), '---\ndescription: Browser exercise\n---\nProject typography recipe.');
 fs.writeFileSync(path.join(personalSkill, 'SKILL.md'), 'Personal fallback recipe.');
+const gitProject=path.join(fixtures,'git-project');fs.mkdirSync(gitProject,{recursive:true});fs.writeFileSync(path.join(gitProject,'demo.txt'),'original\n');
+let gitAvailable=true;
+for(const args of [['init','-q'],['config','user.name','Workbench Test'],['config','user.email','workbench@example.invalid'],['add','demo.txt'],['commit','-qm','Initial fixture']]){const result=spawnSync('git',['-C',gitProject,...args],{encoding:'utf8'});if(result.status!==0){gitAvailable=false;break}}
+
 const server = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], { env: { ...process.env, ASTRO_UI_DESIGNER_PORT: String(appPort), ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_E2E: '1', LLM_BASE_URL: `http://127.0.0.1:${model.address().port}/v1`, AUD_AGENT_HOME: personal }, stdio: ['ignore', 'ignore', 'inherit'] });
 const browserArgs = ['--headless=new', '--no-sandbox', '--no-first-run', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars'];
 if (path.basename(browserPath).startsWith('vivaldi')) browserArgs.push('--disable-vivaldi');
@@ -124,6 +129,7 @@ try {
       { label: `designer boot at ${width}px` });
     await cdp.eval(`new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/__e2e/scenarios.js'; s.onload = res; s.onerror = () => rej(new Error('scenario script not served')); document.head.appendChild(s); })`);
     await cdp.eval(`window.__AUD_E2E_AGENT_WORKSPACE = ${JSON.stringify(project)}`);
+    await cdp.eval(`window.__AUD_E2E_GIT_WORKSPACE = ${JSON.stringify(gitAvailable?gitProject:'')}`);
     const names = process.env.E2E_SCENARIOS?.split(',').filter(Boolean) ||
       (i === 0 ? await cdp.eval('window.__AUD_E2E.names') : WIDTH_SENSITIVE);
     for (const name of names) {

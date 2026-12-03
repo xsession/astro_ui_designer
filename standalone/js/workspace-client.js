@@ -1,7 +1,9 @@
 const apiToken=()=>globalThis.document?.querySelector?.('meta[name="aud-api-token"]')?.content||'';
 async function api(path, body=null, signal){if(window.__ASTRO_UI_VSCODE__?.request)return window.__ASTRO_UI_VSCODE__.request(path,body,signal);const headers={'X-AUD-Token':apiToken()};const init=body==null?{headers,signal}:{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),signal};const r=await fetch(`/api/${path}`,init);if(!r.ok){const problem=await r.text();let detail;try{detail=JSON.parse(problem).error}catch{}throw new Error(detail||problem||`${r.status} ${r.statusText}`)}return r.json();}
 export async function openWorkspace(rootPath){return api('workspace/open',{rootPath});}
-export async function browseWorkspace(initialPath=''){return api('workspace/browse',{initialPath});}
+export async function browseWorkspace(initialPath='',{staged=false}={}){return api('workspace/browse',{initialPath,staged});}
+export async function readBrowsedWorkspaceFile(relativePath){return api('workspace/read-browsed',{relativePath});}
+export async function finishBrowsedWorkspace(restore=false){return api('workspace/finish-browse',{restore});}
 export async function rescanWorkspace(){return api('workspace/rescan',{});}
 export async function readWorkspaceFile(relativePath){return api('workspace/read',{relativePath});}
 export async function writeWorkspaceFile(relativePath,content){return api('workspace/write',{relativePath,content});}
@@ -14,7 +16,7 @@ export async function agentChat(body,signal){return requestAgent('agent/chat',bo
 export async function agentModels(baseUrl=''){return requestAgent('agent/models',{baseUrl});}
 export async function agentContext(workspaceRoot='',skills=[],signal){return requestAgent('agent/context',{workspaceRoot,skills},signal);}
 export async function gitStatus(){return api('git/status',{});}
-export async function gitDiff(relativePath=''){return api('git/diff',{relativePath});}
+export async function gitDiff(relativePath='',{staged=false}={}){return api('git/diff',{relativePath,staged});}
 export async function gitStage(relativePath=''){return api('git/stage',{relativePath});}
 export async function gitCommit(message){return api('git/commit',{message});}
 export async function startTkPreview(entry){return api('preview/tk-start',{entry});}

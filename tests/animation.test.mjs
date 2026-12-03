@@ -5,6 +5,8 @@ import { generateAstroProject } from '../standalone/js/astro-exporter.js';
 
 const n=createNode('card');
 const a=ensureAnimation(n);
+assert.equal(ensureAnimation(n),a,'normalization preserves the timeline object held by controls');
+const scroll=a.scroll;ensureAnimation(n);assert.equal(n.timeline.scroll,scroll,'normalization preserves scroll settings references');
 assert.equal(a.engine,'auto'); assert.equal(a.trigger,'manual'); assert.equal(a.duration,500);
 assert.equal(resolveAnimationEngine(a),'waapi','manual auto uses WAAPI');
 a.trigger='hover';assert.equal(resolveAnimationEngine(a),'css','hover auto uses CSS');

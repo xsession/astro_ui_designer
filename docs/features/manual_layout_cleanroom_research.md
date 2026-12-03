@@ -184,6 +184,10 @@ Open **Layout Tools** from the canvas toolbar or bottom workbench.
 - Grid size
 - Big keyboard nudge
 
+Use **Custom guides** in Layout Tools to add a vertical or horizontal guide,
+change its position, lock or hide it, and remove it. Ruler dragging also creates
+guides directly on the canvas.
+
 ### Responsive layout guides
 
 For every breakpoint:

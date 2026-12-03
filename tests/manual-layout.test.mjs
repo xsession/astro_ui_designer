@@ -11,9 +11,10 @@ assert.ok(p.schemaVersion>=8,`schema ${p.schemaVersion}`);
 const ml=ensureManualLayoutProject(p);
 assert.equal(ml.settings.rulers,true);
 assert.equal(ml.settings.snapDistance,6);
+const settings=ml.settings;ensureManualLayoutProject(p);assert.equal(ml.settings,settings,'normalization preserves settings references used by controls');
 
 const n=createNode('button');
-assert.equal(ensureManualLayoutNode(n).sizingX,'fixed');
+const manual=ensureManualLayoutNode(n);assert.equal(manual.sizingX,'fixed');assert.equal(ensureManualLayoutNode(n),manual,'node layout controls retain their settings reference');
 applySizingMode(n,'x','fill');assert.equal(n.style.base.width,'100%');
 applySizingMode(n,'x','hug');assert.equal(n.style.base.width,'fit-content');
 setPositionMode(n,'absolute',{left:12,top:18});assert.equal(n.style.base.position,'absolute');assert.equal(n.style.base.left,'12px');
