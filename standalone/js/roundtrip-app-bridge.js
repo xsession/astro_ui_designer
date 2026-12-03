@@ -12,7 +12,8 @@ import { validateGeneratedOutput } from './roundtrip-runnability.js';
 import { neutralToDesignerProject,designerProjectToNeutral,replaceDesignerProjectContents } from './roundtrip-conversion.js';
 import { findProjectNode, allNodes, routeToFilename, createNode } from './model.js';
 import { COMPONENTS } from './registry.js';
-import { roundTripAdapterManifest,resolveRoundTripAdapter,getRoundTripAdapter,importWithRoundTripAdapter } from './roundtrip-adapter-sdk.js';
+import { roundTripAdapterManifest,resolveRoundTripAdapter,getRoundTripAdapter,importWithRoundTripAdapter,roundTripAdapterIds,scoreRoundTripAdapter } from './roundtrip-adapter-sdk.js';
+import { findGuiEntries } from './entry-finder.js';
 import { restoreLearnedPlugins } from './framework-learning.js';
 import './roundtrip-builtins.js';
 restoreLearnedPlugins();
@@ -23,7 +24,19 @@ function updateWorkspaceSnapshot(project,relativePath,source){project.workspace?
 function deriveMapping(project,node){const rt=ensureRoundTripProject(project);let m=rt.mappings.find(x=>x.nodeId===node?.id);if(m)return m;const legacy=(project.workspace?.sourceMappings||[]).find(x=>x.nodeId===node?.id);if(!legacy)return null;const file=(project.workspace?.files||[]).find(x=>(x.filename||x.relativePath)===legacy.filename),selector=node.meta?.className?`.${String(node.meta.className).trim().split(/\s+/)[0]}`:null;m=upsertSourceIdentity(project,node.id,createSourceIdentity({relativeFilePath:legacy.filename,nodePath:node.id,selectorPath:selector,symbolPath:node.meta?.sourceSymbol||node.name||null,confidence:1,sourceFingerprint:sourceFingerprint(fileText(file))}));return m}
 function findInspectionNode(inspection,mapping){return (inspection?.nodes||[]).find(n=>(mapping.nodePath&&n.dataUiId===mapping.nodePath)||(mapping.symbolPath&&n.symbolPath===mapping.symbolPath)||(mapping.selectorPath&&n.selectorPath===mapping.selectorPath))||null}
 function normalizeImportFiles(files=[]){return (files||[]).map(f=>({filename:String(f.filename||f.relativePath||f.path||'').replace(/\\+/g,'/').replace(/^\.\//,''),content:String(f.content??f.source??'')})).filter(f=>f.filename)}
-function analyzeFileSet(files=[],{preferred='',projectPath='',entryFile=''}={}){const normalized=normalizeImportFiles(files),adapter=resolveRoundTripAdapter(normalized,preferred);if(!adapter)return {ok:false,backend:'',label:'Unknown',entryFile:'',files:normalized.length,graph:null,message:'No installed round-trip adapter recognized this project.'};const detectedEntry=entryFile||(adapter.metadata?.learned?normalized.find(f=>/(?:^|\/)(?:main|app)\.py$/i.test(f.filename)&&adapter.detect([f]))?.filename||normalized.find(f=>adapter.detect([f]))?.filename:'');const graph=buildRoundTripGraph(normalized,{backend:adapter.id,projectPath,entryFile:detectedEntry});return {ok:true,backend:adapter.id,label:adapter.label,family:adapter.family,entryFile:graph.entryFile,files:normalized.length,reachableFiles:graph.reachableFiles.length,graph,capabilities:adapter.capabilities}}
+// The adapter that can import a GUI entry candidate: its framework's built-in adapter, else any adapter (trained plugins included) that claims the entry or UI file.
+function adapterForEntry(candidate,normalized){if(!candidate)return null;if(candidate.adapter){const a=getRoundTripAdapter(candidate.adapter);if(a)return a}const probe=[candidate.uiFile,candidate.file].filter(Boolean).map(n=>normalized.find(f=>f.filename===n)).filter(Boolean);if(!probe.length)return null;let best=null,score=0;for(const id of roundTripAdapterIds()){const a=getRoundTripAdapter(id),v=scoreRoundTripAdapter(a,probe);if(v>score||(v===score&&best&&a.priority>best.priority)){best=a;score=v}}return score>=0.5?best:null}
+function analyzeFileSet(files=[],{preferred='',projectPath='',entryFile=''}={}){const normalized=normalizeImportFiles(files),entries=findGuiEntries(normalized),describe=c=>{const a=adapterForEntry(c,normalized);return {file:c.file,uiFile:c.uiFile,framework:c.framework,label:c.label,score:c.score,reasons:c.reasons,adapter:a?.id||'',adapterLabel:a?.label||''}},entryCandidates=entries.candidates.slice(0,8).map(describe);
+  let adapter=preferred?getRoundTripAdapter(preferred):null,chosen=null;
+  if(adapter)chosen=entryCandidates.find(c=>c.adapter===adapter.id)||null;
+  else{chosen=entryCandidates.find(c=>c.adapter)||null;adapter=chosen?getRoundTripAdapter(chosen.adapter):null}
+  if(!adapter)adapter=resolveRoundTripAdapter(normalized,preferred);
+  if(!adapter){const best=entryCandidates[0];return {ok:false,backend:'',label:'Unknown',entryFile:'',files:normalized.length,graph:null,entryCandidates,suggestTraining:best?{framework:best.framework,label:best.label,file:best.file,uiFile:best.uiFile}:null,message:best?`This looks like a ${best.label} project (entry point ${best.file||'not found'}: ${best.reasons.join('; ')}). No installed plugin can import ${best.label} yet.`:'No installed round-trip adapter recognized this project.'}}
+  const accepts=name=>{const f=name&&normalized.find(x=>x.filename===name);return Boolean(f)&&scoreRoundTripAdapter(adapter,[f])>0};
+  const fromEntry=chosen?(adapter.metadata?.learned||['qml','vanilla-js','vanilla-ts'].includes(adapter.id)?[chosen.uiFile,chosen.file]:[chosen.file,chosen.uiFile]).find(accepts)||'':'';
+  const detectedEntry=entryFile||fromEntry||(adapter.metadata?.learned?normalized.find(f=>/(?:^|\/)(?:main|app)\.py$/i.test(f.filename)&&adapter.detect([f]))?.filename||normalized.find(f=>adapter.detect([f]))?.filename:'');
+  const graph=buildRoundTripGraph(normalized,{backend:adapter.id,projectPath,entryFile:detectedEntry});
+  return {ok:true,backend:adapter.id,label:adapter.label,family:adapter.family,entryFile:graph.entryFile,entrySource:entryFile?'chosen':fromEntry?'detected':'fallback',entryReasons:fromEntry&&chosen?chosen.reasons:[],framework:chosen?.label||'',entryCandidates,files:normalized.length,reachableFiles:graph.reachableFiles.length,graph,capabilities:adapter.capabilities}}
 async function loadWorkspaceFiles(project,graph,{allForImport=true}={}){
   const rows=project.workspace?.files||[],wanted=new Set(graph?.reachableFiles||[]);
   for(const f of rows){

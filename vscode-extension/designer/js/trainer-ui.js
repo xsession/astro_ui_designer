@@ -11,9 +11,9 @@ const MAX_FILE = 2_000_000, MAX_TOTAL = 8_000_000;
  * ctx: { project(), notify(kind,msg), download(name,text,mime), workspaceFiles() → Promise<[{filename,content}]>,
  *        bundleIntoProject(spec), removeFromProject(id), bundled() → specs }
  */
-export function openFrameworkTrainer(ctx, { editId = '', step = '' } = {}) {
+export function openFrameworkTrainer(ctx, { editId = '', step = '', files = [], label = '' } = {}) {
   const layer = document.getElementById('modal-layer');
-  const st = { step: step || 'examples', files: [], label: '', syntax: '', draft: null, report: null, filter: '', hideIgnored: false, testFile: '', output: null, preview: null };
+  const st = { step: step || 'examples', files: (files || []).map(f => ({ filename: String(f.filename), content: String(f.content ?? f.source ?? '') })), label: String(label || ''), syntax: '', draft: null, report: null, filter: '', hideIgnored: false, testFile: '', output: null, preview: null };
   if (editId) {
     const spec = [...readLearnedPlugins(), ...(ctx.bundled?.() || [])].find(p => p.id === editId && p.version === 2);
     if (spec) { st.draft = JSON.parse(JSON.stringify(spec)); st.label = spec.label; st.step = step || 'map'; }

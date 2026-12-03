@@ -2,6 +2,12 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Import finds the GUI entry point.**
+  - It searches the whole project for manifests (`package.json`, `pubspec.yaml`, `Cargo.toml`, `pyproject.toml`, `CMakeLists.txt`, Gradle, `.csproj` …) and startup code (`runApp`, `createRoot().render`, `mainloop`, `QQmlApplicationEngine.load`, `eframe::run_native` …).
+  - It follows references to the file that holds the UI, and ranks test and example code lower.
+  - The best entry point decides the adapter and entry file, instead of file-extension counts. The import dialog lists the candidates with reasons.
+  - Frameworks without a plugin get a **Train a plugin** shortcut.
+  - The importer now also collects Dart, Kotlin, Swift, Java, C#, XAML, `.ui`, Go, Slint and their manifests.
 - **`start_electron.sh` / `start_electron.bat`**: one-click desktop start.
   - Checks Node.js 22+, installs Electron on first run (`--install` forces it), and repairs an interrupted Electron download.
   - On Linux, detects a blocked Chromium sandbox and prints the fix: an AppArmor profile, or a setuid helper where the drive supports it.
