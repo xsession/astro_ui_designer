@@ -956,3 +956,5 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .bp-companion:hover .bp-companion-board{opacity:1;box-shadow:0 0 0 2px var(--accent),0 18px 40px rgba(0,0,0,.35)}
 .bp-companion-board *{cursor:pointer!important}
 .bp-companion-board .node-badge{display:none}
+/* Menus opened near the right edge (Export) size to their content before being shifted back on screen. */
+.menu-popover.app-menu{width:max-content;max-width:calc(100vw - 16px)}

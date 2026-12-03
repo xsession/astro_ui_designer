@@ -66,6 +66,7 @@ Generated from the packaged test directory.
 | `tests/preview-proxy.test.mjs` | 36 |
 | `tests/preview-runtime-plan.test.mjs` | 26 |
 | `tests/project-import-ui.test.mjs` | 23 |
+| `tests/prototype-bundle.test.mjs` | 92 |
 | `tests/release_workflow.test.mjs` | 29 |
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
@@ -84,7 +85,7 @@ Generated from the packaged test directory.
 | `tests/runtime-canvas.test.mjs` | 55 |
 | `tests/runtime-modules.test.mjs` | 11 |
 | `tests/server-security.test.mjs` | 66 |
-| `tests/shell-controls.test.mjs` | 94 |
+| `tests/shell-controls.test.mjs` | 98 |
 | `tests/simulation-ui.test.mjs` | 21 |
 | `tests/simulation.test.mjs` | 30 |
 | `tests/starter_scripts.test.mjs` | 21 |
@@ -106,4 +107,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **99** test modules.
+Total: **100** test modules.

@@ -17,7 +17,8 @@ const boolAttr = (name,v) => v ? name : '';
 function decodeBase64(data='') { const bin=atob(data); const out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; }
 function binding(node,key){ return String(node.bindings?.[key]||'').trim(); }
 function stateInitial(ctx,name){ const v=ctx?.project?.variables?.find(x=>x.name===name); return v ? v.initial : ''; }
-function exprOrAttr(node,key,value,ctx){ const b=binding(node,key); if(!b) return `"${escAttr(value ?? '')}"`; const m=b.match(/^state\.([A-Za-z_$][\w$]*)$/); if(m) return JSON.stringify(stateInitial(ctx,m[1])); return `{${b}}`; }
+function htmlBindingValue(node,key,fallback,ctx){ const b=binding(node,key); if(!b) return fallback; const m=b.match(/^(state|props)\.([A-Za-z_$][\w$]*)$/); if(!m) return fallback; if(m[1]==='state') return stateInitial(ctx,m[2]); const v=ctx?.props?.[m[2]]; return v==null?fallback:v; }
+function exprOrAttr(node,key,value,ctx){ const b=binding(node,key); if(ctx?.html) return `"${escAttr(htmlBindingValue(node,key,value??'',ctx))}"`; if(!b) return `"${escAttr(value ?? '')}"`; const m=b.match(/^state\.([A-Za-z_$][\w$]*)$/); if(m) return JSON.stringify(stateInitial(ctx,m[1])); return `{${b}}`; }
 function actionAttr(node){ if(!node.actions?.length) return ''; const json=JSON.stringify(node.actions.map(({id,...a})=>a.type==='navigate'&&a.target&&exportProject?.pages?.some(p=>p.id===a.target)?{...a,value:resolveNavigateUrl(exportProject,a),target:undefined}:a)); return `data-ui-actions="${escAttr(json)}"`; }
 function prototypeAttr(node,ctx){ const items=node.design?.interactions||[]; if(!items.length)return ''; const normalized=items.map(({id,...i})=>{const x={...i};if(i.destination){const page=ctx?.project?.pages?.find(p=>p.id===i.destination);if(page)x.url=page.route||'/';}return x});return `data-ui-prototype="${escAttr(JSON.stringify(normalized))}"`; }
 
@@ -48,11 +49,13 @@ function renderNode(node, ctx, depth=2) {
   const indent='  '.repeat(depth); const p=node.props||{};
   if(node.type==='componentInstance'){
     const def=ctx.project.components.find(c=>c.id===p.definitionId); if(!def) return `${indent}<!-- Missing component ${escAttr(p.definitionId)} -->`;
+    if(ctx.html){ const seen=ctx.componentStack||[]; if(seen.includes(def.id)) return `${indent}<!-- Recursive component ${escAttr(def.name)} -->`; const props={}; for(const cp of def.props||[]){let v=Object.prototype.hasOwnProperty.call(p.propValues||{},cp.name)?p.propValues[cp.name]:cp.default; if(cp.type==='boolean')v=(v===true||v==='true'); props[cp.name]=v??'';} const slotHtml=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n'); const inner=renderNode(def.root,{...ctx,props,slotHtml,componentStack:[...seen,def.id]},depth+1); return `${indent}<div ${commonAttrs(node,[],ctx)}>\n${inner}\n${indent}</div>`; }
     const sym=ctx.componentSymbols.get(def.id); const attrs=commonAttrs(node,[],ctx);
     const propAttrs=(def.props||[]).filter(cp=>Object.prototype.hasOwnProperty.call(p.propValues||{},cp.name)).map(cp=>{let v=p.propValues[cp.name]; if(cp.type==='number')v=Number(v); else if(cp.type==='boolean')v=(v===true||v==='true'); return `${cp.name}={${JSON.stringify(v)}}`;}).join(' ');
     const children=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n');
     return children ? `${indent}<div ${attrs}>\n${indent}  <${sym}${propAttrs?` ${propAttrs}`:''}>\n${children}\n${indent}  </${sym}>\n${indent}</div>` : `${indent}<div ${attrs}><${sym}${propAttrs?` ${propAttrs}`:''} /></div>`;
   }
+  if(ctx.html&&(node.type==='externalComponent'||node.type==='island')) return `${indent}<div ${commonAttrs(node,['data-ui-placeholder'],ctx)}>${esc(p.symbol||node.name||node.type)}</div>`;
   if(node.type==='externalComponent'){
     const desc=ctx.project.workspace?.externalComponents?.find(x=>x.id===p.descriptorId)||{};
     const sym=symbol(p.symbol||desc.symbol||desc.name||'ExternalComponent'); const importPath=p.importPath||desc.importPath||''; if(importPath)ctx.externals.set(`${sym}|${importPath}`,{sym,path:importPath});
@@ -61,7 +64,7 @@ function renderNode(node, ctx, depth=2) {
     return children?`${indent}<${sym}${client}${props?` ${props}`:''}>\n${children}\n${indent}</${sym}>`:`${indent}<${sym}${client}${props?` ${props}`:''} />`;
   }
   if(node.type==='repeater'){
-    const name=String(p.source||'').trim(); if(!name){const children=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n');return `${indent}<div ${commonAttrs(node,[],ctx)}>${children?`\n${children}\n${indent}`:''}</div>`;}
+    const name=String(p.source||'').trim(); if(!name||ctx.html){const children=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n');return `${indent}<div ${commonAttrs(node,[],ctx)}>${children?`\n${children}\n${indent}`:''}</div>`;}
     const variable=`__collection_${slug(name).replace(/-/g,'_')}`; ctx.collections.set(name,variable); const alias=String(p.itemAlias||'item').replace(/[^A-Za-z0-9_$]/g,'_')||'item';
     let expr=variable; if(p.filter)expr+=`.filter((${alias}) => (${p.filter}))`; if(p.sort)expr+=`.toSorted((a,b)=>String(a.data?.[${JSON.stringify(p.sort)}]??'').localeCompare(String(b.data?.[${JSON.stringify(p.sort)}]??'')))`; if(Number(p.limit)>0)expr+=`.slice(0,${Number(p.limit)})`;
     const body=(node.children||[]).map(c=>renderNode(c,ctx,depth+2)).join('\n'); return `${indent}<div ${commonAttrs(node,[],ctx)}>\n${indent}  {${expr}.map((${alias}) => (\n${indent}    <div data-ui-repeat-item>\n${body}\n${indent}    </div>\n${indent}  ))}\n${indent}</div>`;
@@ -70,6 +73,7 @@ function renderNode(node, ctx, depth=2) {
     const sym=symbol(p.symbol||'InteractiveWidget'); ctx.islands.set(`${sym}|${p.importPath}`,{sym,path:p.importPath}); let client=''; if(p.client==='media') client=` client:media=\"${escAttr(p.media||'(max-width: 50em)')}\"`; else if(p.client==='only') client=` client:only=\"${escAttr(p.framework||'react')}\"`; else if(p.client && p.client!=='none') client=` client:${p.client}`; const props=renderPropsObject(p.propsJson); return `${indent}<${sym}${client}${props?` ${props}`:''} />`;
   }
   if(node.type==='slot'){
+    if(ctx.html){ const fallback=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n'); return !p.name&&ctx.slotHtml?ctx.slotHtml:fallback; }
     const name=p.name?` name="${escAttr(p.name)}"`:''; const fallback=(node.children||[]).map(c=>renderNode(c,ctx,depth+1)).join('\n'); return fallback ? `${indent}<slot${name}>\n${fallback}\n${indent}</slot>` : `${indent}<slot${name} />`;
   }
   if(node.type==='svgPath'){
@@ -78,7 +82,7 @@ function renderNode(node, ctx, depth=2) {
   }
   if(node.type==='rawSvg'){
     const attrs=commonAttrs(node,[],ctx); const markup=String(p.markup||'').replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*')/gi,'');
-    return `${indent}<div ${attrs} set:html={${JSON.stringify(markup)}}></div>`;
+    return ctx.html?`${indent}<div ${attrs}>${markup}</div>`:`${indent}<div ${attrs} set:html={${JSON.stringify(markup)}}></div>`;
   }
   let tag=node.type==='heading'?`h${Math.min(6,Math.max(1,Number(p.level)||2))}`:(spec.tag||'div');
   if(node.type==='list') tag=p.ordered?'ol':'ul';
@@ -86,7 +90,7 @@ function renderNode(node, ctx, depth=2) {
   if(node.type==='section'&&p.ariaLabel) extra.push(`aria-label=${exprOrAttr(node,'ariaLabel',p.ariaLabel,ctx)}`);
   if(node.type==='nav'&&p.ariaLabel) extra.push(`aria-label="${escAttr(p.ariaLabel)}"`);
   if(node.type==='link'){ extra.push(`href=${exprOrAttr(node,'href',ctx.assetUrl(p.href||'#'),ctx)}`); if(p.target) extra.push(`target="${escAttr(p.target)}"`, p.target==='_blank'?'rel="noopener noreferrer"':''); }
-  if(node.type==='image'){ const sb=binding(node,'src'); const sm=sb.match(/^state\.([A-Za-z_$][\w$]*)$/); const src=sb?(sm?`"${escAttr(ctx.assetUrl(String(stateInitial(ctx,sm[1])||'')))}"`:`{${sb}}`):`"${escAttr(ctx.assetUrl(p.src||''))}"`; extra.push(`src=${src}`,`alt=${exprOrAttr(node,'alt',p.alt||'',ctx)}`,`loading="${escAttr(p.loading||'lazy')}"`); }
+  if(node.type==='image'){ const sb=binding(node,'src'); const sm=sb.match(/^state\.([A-Za-z_$][\w$]*)$/); const src=ctx.html?`"${escAttr(ctx.assetUrl(String(htmlBindingValue(node,'src',p.src||'',ctx)||'')))}"`:sb?(sm?`"${escAttr(ctx.assetUrl(String(stateInitial(ctx,sm[1])||'')))}"`:`{${sb}}`):`"${escAttr(ctx.assetUrl(p.src||''))}"`; extra.push(`src=${src}`,`alt=${exprOrAttr(node,'alt',p.alt||'',ctx)}`,`loading="${escAttr(p.loading||'lazy')}"`); }
   if(node.type==='video'){ extra.push(`src="${escAttr(ctx.assetUrl(p.src||''))}"`,p.poster?`poster="${escAttr(ctx.assetUrl(p.poster))}"`:'',boolAttr('controls',p.controls),boolAttr('autoplay',p.autoplay),boolAttr('muted',p.muted),boolAttr('loop',p.loop)); }
   if(node.type==='button'){const dm=binding(node,'disabled').match(/^state\.([A-Za-z_$][\w$]*)$/);extra.push(`type="${escAttr(p.buttonType||'button')}"`,boolAttr('disabled',dm?Boolean(stateInitial(ctx,dm[1])):p.disabled));}
   if(node.type==='label'&&p.htmlFor) extra.push(`for="${escAttr(p.htmlFor)}"`);
@@ -114,7 +118,7 @@ function renderNode(node, ctx, depth=2) {
     const items=String(p.items||'').split(/\r?\n/).filter(Boolean).map(x=>`${indent}  <li>${esc(x)}</li>`).join('\n'); return `${indent}<${tag} ${attrs}>\n${items}\n${indent}</${tag}>`;
   }
   let inner='';
-  if(['heading','text','badge','button','link','label','icon'].includes(node.type)) { const b=binding(node,'text'); const m=b.match(/^state\.([A-Za-z_$][\w$]*)$/); inner=b?(m?esc(stateInitial(ctx,m[1])):`{${b}}`):esc(p.text||''); }
+  if(['heading','text','badge','button','link','label','icon'].includes(node.type)) { const b=binding(node,'text'); const m=b.match(/^state\.([A-Za-z_$][\w$]*)$/); inner=ctx.html?esc(htmlBindingValue(node,'text',p.text||'',ctx)):b?(m?esc(stateInitial(ctx,m[1])):`{${b}}`):esc(p.text||''); }
   else if(node.children?.length) inner=`\n${node.children.map(c=>renderNode(c,ctx,depth+1)).join('\n')}\n${indent}`;
   return `${indent}<${tag} ${attrs}>${inner}</${tag}>`;
 }
@@ -211,6 +215,22 @@ function zodType(f){let t=f.type==='number'?'z.number()':f.type==='boolean'?'z.b
 function contentConfig(project){const lines=[`import { defineCollection } from 'astro:content';`,`import { z } from 'astro/zod';`,`import { glob } from 'astro/loaders';`,''];for(const c of project.content.collections||[]){const n=symbol(c.name);lines.push(`const ${n}=defineCollection({ loader: glob({ pattern: ${JSON.stringify(c.pattern||'**/*.{md,mdx,json}')}, base: ${JSON.stringify(c.base||`./src/content/${c.name}`)} }), schema: z.object({ ${(c.schema||[]).map(f=>`${JSON.stringify(f.name)}: ${zodType(f)}`).join(', ')} }) });`);}lines.push(`export const collections={${(project.content.collections||[]).map(c=>symbol(c.name)).join(',')}};`);return lines.join('\n')+'\n';}
 function liveContentConfig(project){const sources=(project.content.dataSources||[]).filter(d=>d.kind==='live-collection');return `// Generated live-collection stubs. Replace loader bodies with project-specific API code.\nimport { defineLiveCollection } from 'astro:content';\n${sources.map(d=>`const ${symbol(d.name)}=defineLiveCollection({loader:{name:${JSON.stringify(d.name)},loadCollection:async()=>({entries:[]}),loadEntry:async()=>undefined}});`).join('\n')}\nexport const collections={${sources.map(d=>symbol(d.name)).join(',')}};\n`;}
 
+/** Plain-HTML body of a page (components inlined, bindings resolved to initial values) for the prototype bundle. */
+export function renderPageHtml(page,project,{assetUrl:mapAsset=null}={}){
+  exportProject=project;
+  const ctx={project,html:true,componentSymbols:new Map(),islands:new Map(),externals:new Map(),collections:new Map(),assetUrl:(src)=>{const url=assetUrl(project,src);return mapAsset?mapAsset(src,url):url;}};
+  const children=(page.root.children||[]).map(c=>renderNode(c,ctx,2)).join('\n');
+  return `<main class="ui-${slug(page.root.id)}" data-ui-id="${escAttr(page.root.id)}"${actionAttr(page.root)?` ${actionAttr(page.root)}`:''}>\n${children}\n</main>`;
+}
+/** CSS, runtime and animation definitions shared by every exported page. */
+export function exportRuntimeParts(project){
+  exportProject=project; ensureStorybookProject(project); ensureCompositionModel(project);
+  const bps=project.settings?.breakpoints||[]; let css=themeCss(project);
+  for(const c of project.components||[]) css+=`\n/* Component: ${c.name} */\n${cssForRoot(c.root,bps,project)}\n`;
+  for(const p of project.pages||[]) css+=`\n/* Page: ${p.name} */\n${cssForRoot(p.root,bps,project)}\n`;
+  const needsRuntime=(project.pages||[]).some(p=>pageNeedsRuntime(p.root,project));
+  return {css,runtime:needsRuntime?runtimeSource(project):'',animations:needsRuntime?animationDefinitionsSource(project):''};
+}
 export function generateAstroProject(project){
   exportProject=project;
   ensureStorybookProject(project); ensureCompositionModel(project);

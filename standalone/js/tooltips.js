@@ -38,7 +38,7 @@ export const STATIC_CONTROL_TOOLTIPS = Object.freeze({
   'dock-layout-btn':'Manage relocatable docks. Drag any dock tab to move, reorder or float it.',
   'roundtrip-btn':'Open Round-trip Studio for reviewed design ↔ source synchronization.',
   'command-btn':'Open the command palette.',
-  'export-btn':'Export the current project as a generated Astro project ZIP.',
+  'export-btn':'Export the project: Astro or Next.js code, or a shareable single-file prototype.',
   'bottom-toggle-btn':'Expand or collapse the bottom dock.',
   'source-file-select':'Choose the workspace source file shown in the source editor.',
   'source-reload-btn':'Reload the selected source file from the workspace.',

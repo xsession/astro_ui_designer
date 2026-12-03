@@ -22,7 +22,7 @@ These four features close the remaining P1 items from the [competitor gap report
   - Shorthands that have no faithful utility (`border*`, `transform`, `filter`, `transition`, `outline`) stay in `style={{…}}`.
 - **Plain-CSS mode** (`project.exportNextCss`) keeps the per-element rules of the Astro export in `globals.css` instead.
 - Every element keeps its `ui-<id>` class and `data-ui-id`. Actions, bindings and visibility rules are written as `data-ui-*` attributes, the same as in the Astro export. As a result, behaviour, shared state and cross-page events work unchanged.
-- The local MCP server and the in-editor agent accept `export` with `target: "next"` or `"next-css"`.
+- The local MCP server and the in-editor agent accept `export` with `target: "next"` or `"next-css"` (and `"prototype"` for the [shareable prototype](../how_to/share_prototype.md)).
 
 ## Code component mapping
 

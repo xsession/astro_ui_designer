@@ -2,6 +2,10 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Shareable prototype** (Export menu, `Ctrl+Alt+P`): one offline HTML file with every page, interactions, shared state, cross-page events and inlined images.
+  - The viewer has a page picker with deep links, device widths that follow your breakpoints, hotspots, and Restart.
+  - The MCP/agent `export` tool accepts `prototype`.
+- **The Export button opens a menu**: Astro, Next.js + Tailwind, Next.js (CSS), the prototype, and code component mapping.
 - **All breakpoints side by side** (View menu, `Ctrl+Alt+B`): live previews of every breakpoint next to the canvas. Click a preview to edit that breakpoint and select the clicked element.
 - **Project-wide find and replace** (`Ctrl+F` / `Ctrl+H`):
   - Searches text, props, style values at every breakpoint and layer names.

@@ -4,7 +4,7 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (90)
+## Core commands (91)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
@@ -12,6 +12,7 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `project.open` | Project | Open Project JSON | `Ctrl+O` | — |
 | `project.save` | Project | Save Designer Project | `Ctrl+S` | — |
 | `project.exportAstro` | Project | Export Astro ZIP | `Ctrl+Shift+E` | — |
+| `project.exportPrototype` | Project | Export Prototype (HTML) | `Ctrl+Alt+P` | One self-contained HTML file with every page, interactions, state and images. Opens offline in any browser. |
 | `project.settings` | Project | Project Settings | — | — |
 | `project.breakpoints` | Project | Manage Breakpoints | — | — |
 | `project.exampleMprog` | Project | Load MProg Draw.io Example | — | Load the bundled MProg Firmware Collector project derived from design.drawio. |

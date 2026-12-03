@@ -63,6 +63,7 @@ nav:
       - Plugin SDK: reference/plugin_sdk.md
       - Local LLM integration: reference/local_llm_integration.md
       - Next.js export, code components, lint and PRs: features/nextjs_tailwind_export.md
+      - Shareable prototype: how_to/share_prototype.md
       - VS Code extension: how_to/vscode.md
       - Troubleshooting: how_to/troubleshooting.md
       - GitHub releases and Pages: operations/github_release_and_pages.md

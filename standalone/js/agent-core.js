@@ -69,7 +69,7 @@ export const TOOLS = [
   { name: 'events', description: 'Show the cross-page event map: emitters, listeners, navigations, page hooks.', inputSchema: S({}) },
   { name: 'check', description: 'Validate the project; returns error/warning list.', inputSchema: S({}) },
   { name: 'simulate', description: 'Run interactions without a browser: steps like [{"click":"button-id"},{"input":"field-id","value":"x"}]. Returns page, state, changed text.', inputSchema: S({ page: str('start page'), steps: { type: 'array', items: { type: 'object', additionalProperties: true } } }) },
-  { name: 'export', description: 'Write code into a folder inside the project: target=astro|next|next-css|react|vue|svelte|html (next = Next.js App Router + Tailwind).', inputSchema: S({ target: { type: 'string', enum: ['astro', 'next', 'next-css', 'react', 'vue', 'svelte', 'html'] }, dir: str('relative folder') }) },
+  { name: 'export', description: 'Write code into a folder inside the project: target=astro|next|next-css|prototype|react|vue|svelte|html (next = Next.js App Router + Tailwind; prototype = one shareable offline HTML file).', inputSchema: S({ target: { type: 'string', enum: ['astro', 'next', 'next-css', 'prototype', 'react', 'vue', 'svelte', 'html'] }, dir: str('relative folder') }) },
   { name: 'undo', description: 'Restore the project from before the last change.', inputSchema: S({}) },
 ];
 

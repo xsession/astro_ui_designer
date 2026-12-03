@@ -77,7 +77,11 @@ try {
   await browser.click('#save-btn');
   assert.equal(await browser.evaluate(`window.__downloads.at(-1)?.download.endsWith('.astro-ui.json')`),true,'Save JSON download');
   await browser.click('#export-btn');
+  await browser.click('[data-menu-command="project.exportAstro"]');
   assert.equal(await browser.evaluate(`window.__downloads.at(-1)?.download.endsWith('-astro.zip')`),true,'Astro ZIP download');
+  await browser.click('#export-btn');
+  await browser.click('[data-menu-command="project.exportPrototype"]');
+  assert.equal(await browser.evaluate(`window.__downloads.at(-1)?.download.endsWith('-prototype.html')`),true,'Prototype download');
 
   // JSON open path through actual file input.
   const nameBefore=await browser.evaluate(`AstroUIDesigner.getProject().name`);

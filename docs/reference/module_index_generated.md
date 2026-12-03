@@ -12,8 +12,8 @@ Generated from the packaged source tree.
 | `standalone/js/agent-ops.js` | 280 | `MAX_TEXT`, `ToolError`, `closest`, `clip`, `normalizeArgs`, `catalog`, `outline`, `inspect`, `check`, `events`, `addNode`, `updateNode`, `removeNode`, `moveNode`, `wire`, `pageOp`, `setVariable`, `batch`, `simulate`, `TOOL_NAMES` |
 | `standalone/js/agent-panel.js` | 395 | `createAgentPanel` |
 | `standalone/js/animation.js` | 141 | `ANIMATION_PROPERTIES`, `ANIMATION_TRIGGERS`, `ANIMATION_ENGINES`, `EASING_PRESETS`, `ANIMATION_PRESETS`, `createDefaultAnimation`, `ensureAnimation`, `createAnimationTrack`, `addAnimationKeyframe`, `removeAnimationKeyframe`, `moveAnimationKeyframe`, `applyAnimationPreset`, `resolveAnimationEngine`, `compiledKeyframes`, `animationOptions`, `animationName`, `generateAnimationCss`, `generateAnimationJs`, `animationRuntimePayload`, `validateAnimation` |
-| `standalone/js/app.js` | 954 | — |
-| `standalone/js/astro-exporter.js` | 253 | `uiAnimationDefinitions`, `collections`, `collections`, `generateAstroProject`, `renderAstroCodePreview` |
+| `standalone/js/app.js` | 958 | — |
+| `standalone/js/astro-exporter.js` | 273 | `uiAnimationDefinitions`, `collections`, `collections`, `renderPageHtml`, `exportRuntimeParts`, `generateAstroProject`, `renderAstroCodePreview` |
 | `standalone/js/canvas-css.js` | 231 | `ensureCanvasCssProject`, `parseCssRules`, `resolveCanvasStyle`, `applyCanvasStyle`, `styleRuleSpecificity` |
 | `standalone/js/color-picker.js` | 66 | `isColorEditableProperty`, `containsColorCode`, `resolveCssVariable`, `colorPickerHex`, `replaceColorInCssValue`, `shouldOfferColorPicker` |
 | `standalone/js/css-tools.js` | 33 | `CSS_PSEUDO_STATES`, `ensureCssNode`, `styleTarget`, `parseQuad`, `serializeQuad`, `parseRadius`, `serializeRadius`, `gradientCss`, `shadowCss`, `filterCss`, `transformCss`, `transitionCss`, `CSS_QUICK_PRESETS`, `cssPresetDeclarations`, `applyCssPreset`, `customPropertyName`, `cssDeclarations` |
@@ -38,6 +38,7 @@ Generated from the packaged source tree.
 | `standalone/js/platform-io.js` | 182 | `importPenpotV3`, `exportPenpotV3`, `exportStaticHtml`, `exportReact`, `App`, `exportVue`, `exportSvelte`, `exportSvg`, `exportNeutralJson`, `exportFigmaJson`, `importFigmaJson`, `importHtmlText`, `importSvgText`, `importNeutralJson`, `PLATFORM_ADAPTERS`, `listPlatformAdapters` |
 | `standalone/js/plugin-api.js` | 10 | `registerDesignerPlugin`, `getDesignerPlugins`, `getDesignerContributions`, `DESIGNER_CONTRIBUTION_KINDS` |
 | `standalone/js/project-pages.js` | 81 | `createPageEntity`, `updatePageEntity`, `duplicatePageEntity`, `deletePageEntity`, `movePageEntity`, `validatePageEntities` |
+| `standalone/js/prototype-bundle.js` | 184 | `assetDataUrl`, `stripRuntimeTypes`, `prototypeRuntime`, `generatePrototypeBundle` |
 | `standalone/js/prototype-workflow.js` | 194 | `PROTOTYPE_TRIGGERS`, `PROTOTYPE_ACTIONS`, `PROTOTYPE_ANIMATIONS`, `PROTOTYPE_DIRECTIONS`, `PROTOTYPE_EASINGS`, `ensurePrototypeProject`, `normalizePrototypeInteraction`, `prototypeEdges`, `flowForPage`, `prototypeFlowSummary`, `prototypeTargetLabel`, `interactionColor` |
 | `standalone/js/qml-io.js` | 112 | `inspectQmlSource`, `parseQmlNeutral`, `importQmlFiles`, `generateQmlFromNeutral`, `patchQmlSource` |
 | `standalone/js/registry.js` | 70 | `DEFAULT_BREAKPOINTS`, `COMPONENTS`, `STYLE_GROUPS`, `ACTION_TYPES`, `DEFAULT_TOKENS` |
