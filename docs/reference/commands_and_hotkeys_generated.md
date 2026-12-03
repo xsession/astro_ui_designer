@@ -4,7 +4,7 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (95)
+## Core commands (96)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
@@ -86,6 +86,7 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `view.toggleBottom` | View | Toggle Bottom Dock | `Ctrl+J` | — |
 | `view.docks` | View | Dock Layout Menu | `Ctrl+Shift+D` | — |
 | `workspace.importRendered` | Workspace | Import Rendered UI… | — | Run a web app (or connect to it) and capture its rendered interface as editable layers. For UIs built at runtime: custom elements, DOM code, Lit, Angular, jQuery. |
+| `workspace.captureScreen` | Workspace | Capture Screen as Page | — | Capture what the running app shows now (Live view) as a new page of editable layers. |
 | `workspace.trainFramework` | Workspace | Train a Framework… | — | Teach the designer an unsupported UI framework from example code, map its widgets, and save a shareable import/export plugin. |
 | `project.exportTrained` | Project | Export with a Trained Plugin… | — | Write the current page in a framework you trained (Train a Framework). |
 | `workspace.learnFramework` | Workspace | Learn a Framework… | — | Analyze Python GUI examples and save a reusable importer plugin. |

@@ -2,6 +2,9 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Capture screen as page** (Live toolbar, File menu): after Import Rendered UI the app keeps running. Navigate it, for example Chili3D → New Document, and capture each screen as a new page at the project's desktop width.
+- **Fixed: Raw SVG layers were invisible on the canvas.** The canvas read `props.svg`, but the component stores `props.markup`. Raw SVG now renders, with scripts and event handlers removed.
+- **Captured projects never write to the source.** Design → source and Live Loop are blocked for them, and the sync status shows "Captured UI". Each layer keeps its original classes, text and style for a future reviewed write-back.
 - **Import Rendered UI** (File menu, and offered by the import review for runtime-built UIs): starts the app's dev server (or connects to a URL), waits for the interface to settle, and captures the rendered DOM as editable layers.
   - Captures structure, text, computed styles that differ from browser defaults, resolved SVG icons, inlined images and form controls. Canvases become placeholders.
   - Makes apps built entirely in code importable: custom elements, DOM API, Lit, Angular. Chili3D imports as 322 layers.

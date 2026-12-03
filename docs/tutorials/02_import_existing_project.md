@@ -56,7 +56,19 @@ The importer recognises this. It reads the bundle entry from the `rspack`, `webp
 3. It captures every visible element: structure, text, computed styles (only what differs from browser defaults), inline SVG icons (sprite `<use>` references are resolved), images (inlined) and form controls. `<canvas>` content such as a 3D viewport is drawn at runtime and appears as a labelled placeholder.
 4. The capture becomes a new project. Custom elements keep their tag as the layer name, and CSS-module classes become readable names (`home-left`).
 
-The result is a **visual copy**: you can edit, restyle and export it like any design, but edits do not change the app's source.
+### More screens: Capture screen as page
+
+The app keeps running in **Live** view after the import. Use it like the real app: open a document, a dialog or a settings panel. Then choose **Capture screen as page** in the Live toolbar (also **File → Capture Screen as Page**). Every screen is captured at the project's desktop width, so all pages share one layout width. For Chili3D, click **New Document** and capture again to get the ribbon editor: the ribbon, the Items and Properties panels, the view controls and the snap bar.
+
+Screens that need WebGL, such as Chili3D's editor with its 3D view, open in the desktop app (`start_electron`) or a normal Chrome. The built-in browser pane of some IDE hosts has WebGL disabled, and those apps fail to open there.
+
+### Does editing sync back to the source?
+
+**No.** A captured project is a **visual copy**: you can edit, restyle and export it like any design, but nothing is written to the app's source.
+
+- **Design → source and Live Loop are blocked** for captured projects. A generated export would otherwise overwrite the app's real files.
+- **The sync status shows "Captured UI"** instead of "Design changed".
+- **The capture keeps each layer's original classes, text and style.** That is what a reviewed write-back needs: a CSS-module class such as `_packages_ui_src_home_home_module_css-left` names the rule `.left` in `packages/ui/src/home/home.module.css`, and a text such as "New Document" can be found in the app's i18n files.
 
 - **Dependencies.** The dev server needs the project's dependencies. If the app cannot start, run `npm install` in its folder first.
 - **File watcher limit.** If the system runs out of file watchers (`EMFILE` / `ENOSPC`), the designer restarts the dev server once with polling watchers.

@@ -43,6 +43,9 @@ assert.equal(home.name, 'chili-home');
 assert.equal(home.style.base.display, 'flex');
 const left = home.children[0];
 assert.equal(left.name, 'div.home-left');
+assert.deepEqual(left.meta.captured.classes, ['_x_home_module_css-left'], 'original classes are kept for tracing edits to CSS-module rules');
+assert.equal(left.children[0].meta.captured.text, 'New Document');
+assert.equal(left.children[0].meta.captured.style.backgroundColor, 'rgb(60, 60, 60)');
 const types = left.children.map(n => n.type);
 assert.deepEqual(types, ['button', 'select', 'rawSvg', 'image', 'checkbox']);
 assert.equal(left.children[0].props.text, 'New Document');
@@ -94,6 +97,24 @@ assert.ok(WATCHER.test("Error: EMFILE: too many open files, watch '/x/public'"))
 assert.ok(launch.includes("CHOKIDAR_USEPOLLING:'1'") && launch.includes("WATCHPACK_POLLING:'true'"), 'retries with polling watchers');
 
 const app = readFileSync(new URL('../standalone/js/app.js', import.meta.url), 'utf8');
+assert.ok(app.includes("{id:'workspace.captureScreen'") && app.includes('id="live-screen-btn"') === false, 'capture screen command');
+assert.ok(readFileSync(new URL('../standalone/index.html', import.meta.url), 'utf8').includes('id="live-screen-btn"'), 'Live toolbar button');
+assert.ok(app.includes("el.innerHTML=String(n.props?.markup??n.props?.svg"), 'Raw SVG layers render their markup on the canvas');
+assert.ok(app.includes("ws.renderedImport){"), 'sync status marks captured projects');
+const bridgeJs = readFileSync(new URL('../standalone/js/roundtrip-app-bridge.js', import.meta.url), 'utf8');
+assert.ok(bridgeJs.includes("if(p?.workspace?.renderedImport)throw new Error"), 'design → source is blocked for captures');
 assert.ok(app.includes("{id:'workspace.importRendered'") && app.includes("'workspace.importExisting','workspace.importRendered'"), 'File menu command');
 assert.ok(app.includes('data-import-rendered'), 'offered in the import review for runtime-built UIs');
 console.log('rendered-import.test.mjs passed');
+
+// A captured project can never be written back over the app's files.
+{
+  const { installRoundTripAppBridge } = await import('../standalone/js/roundtrip-app-bridge.js');
+  const { project: captured } = projectFromSnapshot(snapshot, { name: 'cap' });
+  captured.workspace.rootPath = '/tmp/does-not-matter';
+  const api = installRoundTripAppBridge({ getProject: () => captured, getSelected: () => captured.pages[0].root, markDirty() {}, render() {} });
+  await assert.rejects(api.syncNow('design-to-source'), /capture of a running app/);
+  await assert.rejects(api.setLiveLoop({ enabled: true, mode: 'design-to-source' }), /not available for a captured running app/);
+  await api.dispose();
+  console.log('captured projects are protected from design → source');
+}

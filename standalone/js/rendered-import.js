@@ -106,7 +106,8 @@ export function snapshotToNodes(snapshot) {
     if (textLeaf) stats.text++;
     const node = createNode(type, { name: nameFor(r), props });
     node.style = { base: style };
-    node.meta = { ...node.meta, className: '', domId: r.domId || '', title: r.title || '', ariaLabel: r.ariaLabel || '', sourceTag: r.tag, renderedSnapshot: true };
+    // The original classes, text and style are kept so edits can later be traced back to the app's source (CSS-module rules, i18n strings).
+    node.meta = { ...node.meta, className: '', domId: r.domId || '', title: r.title || '', ariaLabel: r.ariaLabel || '', sourceTag: r.tag, renderedSnapshot: true, captured: { classes: (r.classes || []).slice(0, 8), text: textLeaf ? text : '', style: { ...style } } };
     if (r.tag === 'canvas') {
       stats.canvases++;
       node.name = `canvas (${r.rect?.w || 0}×${r.rect?.h || 0})`;

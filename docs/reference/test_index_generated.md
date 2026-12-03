@@ -72,7 +72,7 @@ Generated from the packaged test directory.
 | `tests/project-import-ui.test.mjs` | 23 |
 | `tests/prototype-bundle.test.mjs` | 92 |
 | `tests/release_workflow.test.mjs` | 29 |
-| `tests/rendered-import.test.mjs` | 100 |
+| `tests/rendered-import.test.mjs` | 121 |
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
 | `tests/roundtrip-adapter-sdk.test.mjs` | 14 |
