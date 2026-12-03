@@ -12,7 +12,7 @@ Generated from the packaged source tree.
 | `standalone/js/agent-ops.js` | 280 | `MAX_TEXT`, `ToolError`, `closest`, `clip`, `normalizeArgs`, `catalog`, `outline`, `inspect`, `check`, `events`, `addNode`, `updateNode`, `removeNode`, `moveNode`, `wire`, `pageOp`, `setVariable`, `batch`, `simulate`, `TOOL_NAMES` |
 | `standalone/js/agent-panel.js` | 395 | `createAgentPanel` |
 | `standalone/js/animation.js` | 141 | `ANIMATION_PROPERTIES`, `ANIMATION_TRIGGERS`, `ANIMATION_ENGINES`, `EASING_PRESETS`, `ANIMATION_PRESETS`, `createDefaultAnimation`, `ensureAnimation`, `createAnimationTrack`, `addAnimationKeyframe`, `removeAnimationKeyframe`, `moveAnimationKeyframe`, `applyAnimationPreset`, `resolveAnimationEngine`, `compiledKeyframes`, `animationOptions`, `animationName`, `generateAnimationCss`, `generateAnimationJs`, `animationRuntimePayload`, `validateAnimation` |
-| `standalone/js/app.js` | 1043 | — |
+| `standalone/js/app.js` | 1046 | — |
 | `standalone/js/astro-exporter.js` | 279 | `uiAnimationDefinitions`, `collections`, `collections`, `renderPageHtml`, `renderNodeHtml`, `exportRuntimeParts`, `generateAstroProject`, `renderAstroCodePreview` |
 | `standalone/js/canvas-css.js` | 231 | `ensureCanvasCssProject`, `parseCssRules`, `resolveCanvasStyle`, `applyCanvasStyle`, `styleRuleSpecificity` |
 | `standalone/js/color-picker.js` | 66 | `isColorEditableProperty`, `containsColorCode`, `resolveCssVariable`, `colorPickerHex`, `replaceColorInCssValue`, `shouldOfferColorPicker` |

@@ -2,6 +2,7 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Fixed: design tokens on the canvas.** The editor never defined the project's design tokens as CSS variables. Every `var(--token)` style fell back, so the sample page's primary button rendered blank (white on transparent) and token colours and radii were lost. Tokens now apply on the canvas, breakpoint previews, the Component Lab and the simulation.
 - **Train a Framework** (Sync menu): teach the designer an unsupported UI toolkit from example code.
   - It handles nested-call code (Flutter, Compose, SwiftUI), imperative code (Swing, Tkinter) and markup (XAML, GTK/Qt `.ui`, Android XML).
   - Map each widget to a designer type and edit export templates, which are taken from your own examples.
