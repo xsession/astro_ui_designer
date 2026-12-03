@@ -1094,6 +1094,7 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .wb-edits{margin:6px 0;padding:0 12px 0 28px;line-height:1.5}
 .wb-edits small{color:var(--n10)}
 .wb-warn{margin:3px 0;padding:4px 8px;border-radius:4px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);font-size:11px}
+.writeback-modal .wb-auto{margin-right:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .wb-diff{max-height:240px;overflow:auto;background:var(--n1);border-top:1px solid var(--n6);font:11px/1.5 ui-monospace,SFMono-Regular,monospace}
 .wb-line{display:grid;grid-template-columns:38px 38px minmax(0,1fr)}
 .wb-line span{color:var(--n9);text-align:right;padding-right:6px;user-select:none}

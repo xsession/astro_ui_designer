@@ -90,6 +90,19 @@ A captured project is a visual copy, so the generic **Design → source** export
 
   These are listed as **Not written**, with the reason.
 
+### Writing edits back automatically
+
+Turn on **Sync → Start Writing Design Changes Automatically** (or the **Live** toolbar button, or the *Write future changes automatically* box in the review) to skip the review for routine edits. About a second after each edit, the changed CSS rule or text literal is written and the app's dev server reloads, so the running app follows the canvas.
+
+- **Held for review instead of written:**
+  - changes that would replace a design token (`var(--…)`) with a fixed value;
+  - texts that appear more than once, until you choose the occurrence once in the review (the choice is remembered).
+
+  The status bar shows **Live** while it is on, and counts held edits ("Captured UI · 1 edit held for review · Live"). **Write Design Changes to Source…** writes them after review.
+- **Safety:** a file that changed on disk is never overwritten. It is read again and the edit is planned on the new content.
+- **Undo** writes the previous value back to the source.
+- Turn it off with **Sync → Stop Writing Design Changes Automatically**. The setting is saved with the project.
+
 ## Important distinction
 
 A live workspace can write reviewed patches to the original folder. A browser directory snapshot cannot write back to the original filesystem. It is still useful for visual analysis and cross-framework export.

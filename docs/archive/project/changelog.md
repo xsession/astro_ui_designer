@@ -2,6 +2,9 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Automatic write-back for captured apps** (Sync → Start Writing Design Changes Automatically, the Live button, or the box in the review): about a second after each edit, the CSS rule or text literal behind it is written and the app's dev server reloads.
+  - Design-token replacements and texts that appear more than once are held for review; a chosen occurrence is remembered.
+  - Files changed on disk are re-read and re-planned, never overwritten. Undo writes the previous value back.
 - **Write Design Changes to Source** (Sync menu) for captured apps: style edits are patched into the CSS rule behind each layer's class, and text edits into the matching string literal (i18n files first).
   - Supports CSS modules in rspack/css-loader and Next.js/Vite naming, and unique global classes.
   - Keeps nesting, indentation and CRLF line endings.

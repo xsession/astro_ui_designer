@@ -143,7 +143,7 @@ function replaceLiteral(source, hit, nextText) {
  * Build the write-back plan. files: [{filename, content}] from the app's workspace.
  * Returns { patches: [{file, before, after, edits:[...]}], unresolved: [{nodeName, kind, reason}] }.
  */
-export function planWriteback(project, files, { choices = {} } = {}) {
+export function planWriteback(project, files, { choices = {}, auto = false } = {}) {
   const byFile = new Map(), unresolved = [];
   const content = name => (byFile.get(name)?.after ?? files.find(f => f.filename === name)?.content ?? '');
   const record = (file, before, after, edit) => {
@@ -160,6 +160,8 @@ export function planWriteback(project, files, { choices = {} } = {}) {
       if (after == null) { unresolved.push({ nodeName: edit.nodeName, kind: 'style', reason: `Rule .${target.local} not found in ${target.file}.` }); continue; }
       const existing = ruleDeclarations(current, target.local) || {};
       const tokens = edit.changes.filter(c => /var\(--/.test(existing[c.property] || '') && !/var\(--/.test(c.after)).map(c => ({ property: c.property, was: existing[c.property] }));
+      // Automatic write-back never replaces a design token on its own: that edit waits for a review.
+      if (auto && tokens.length) { unresolved.push({ nodeId: edit.nodeId, nodeName: edit.nodeName, kind: 'style', held: true, reason: `Replaces design token ${tokens[0].was} on ${tokens[0].property}; held for review (Sync → Write Design Changes to Source).` }); continue; }
       record(target.file, byFile.get(target.file)?.before ?? before, after, { ...edit, target: `${target.file} .${target.local}`, tokens });
     } else {
       const hits = findTextLiteral(edit.before, files);
@@ -189,4 +191,24 @@ export function acceptWrittenEdits(project, nodeIds) {
 /** Which workspace files the plan needs: stylesheets, i18n files and text-bearing sources. */
 export function writebackCandidates(paths) {
   return paths.map(norm).filter(p => !/(^|\/)(node_modules|dist|build|\.git|coverage)\//.test(p) && (CSS_EXT.test(p) || I18N_PATH.test(p) || /\.(ts|tsx|js|jsx|mjs|vue|svelte|html?|json)$/i.test(p))).slice(0, 4000);
+}
+
+/** The written baseline of some layers, kept outside undo history so undo can write the old value back. */
+export function baselineOf(project, nodeIds) {
+  const ids = new Set(nodeIds), out = {};
+  for (const page of project.pages || []) walk(page.root, node => {
+    if (ids.has(node.id) && node.meta?.captured) out[node.id] = { style: { ...(node.meta.captured.style || {}) }, text: node.meta.captured.text || '' };
+  });
+  return out;
+}
+
+/** Put a remembered written baseline back onto layers (after undo/redo restored older ones). */
+export function applyBaseline(project, baseline = {}) {
+  for (const page of project.pages || []) walk(page.root, node => {
+    const b = baseline[node.id];
+    if (!b || !node.meta?.captured) return;
+    node.meta.captured.style = { ...b.style };
+    if (node.meta.captured.text) node.meta.captured.text = b.text;
+  });
+  return project;
 }
