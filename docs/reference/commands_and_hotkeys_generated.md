@@ -4,7 +4,7 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (91)
+## Core commands (92)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `edit.duplicate` | Edit | Duplicate Node | `Ctrl+D` | — |
 | `edit.find` | Edit | Find in Project | `Ctrl+F` | Search text, props, style values and layer names across every page and component. |
 | `edit.replace` | Edit | Find and Replace | `Ctrl+H` | Replace text, props, style values or layer names project-wide as one undoable change. |
+| `view.handoff` | View | Dev Mode (Inspect & Handoff) | `F9` | Read-only canvas: inspect specs and code, measure distances, mark ready for dev and review changes. |
 | `view.allBreakpoints` | View | Show All Breakpoints Side by Side | `Ctrl+Alt+B` | Render every breakpoint next to the active canvas; click one to edit it. |
 | `edit.copyFormat` | Edit | Copy Format | `Ctrl+Shift+C` | Copy the style and effects of the selection. |
 | `edit.pasteFormat` | Edit | Paste Format | `Ctrl+Shift+V` | Apply a copied style to the selection (keeps size and position). |

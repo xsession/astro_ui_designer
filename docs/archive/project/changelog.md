@@ -2,6 +2,10 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Dev mode** (`F9`): a read-only canvas for developer handoff.
+  - Click to inspect and hover for redline distances.
+  - The Inspect panel shows layout and box model, typography, colours with token names, tokens used, and CSS / Tailwind / HTML code.
+  - **Mark ready for dev** stores a snapshot. Later edits are flagged as **Changed** and can be reviewed as a before/after diff, then accepted with **Mark ready again**.
 - **Shareable prototype** (Export menu, `Ctrl+Alt+P`): one offline HTML file with every page, interactions, shared state, cross-page events and inlined images.
   - The viewer has a page picker with deep links, device widths that follow your breakpoints, hotspots, and Restart.
   - The MCP/agent `export` tool accepts `prototype`.

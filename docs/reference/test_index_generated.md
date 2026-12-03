@@ -36,6 +36,7 @@ Generated from the packaged test directory.
 | `tests/git-workflow.test.mjs` | 50 |
 | `tests/gui-browser.test.mjs` | 208 |
 | `tests/gui-elements.test.mjs` | 52 |
+| `tests/handoff.test.mjs` | 85 |
 | `tests/hermes-mcp.test.mjs` | 32 |
 | `tests/hermes-skill.test.mjs` | 2 |
 | `tests/history.test.mjs` | 70 |
@@ -107,4 +108,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **100** test modules.
+Total: **101** test modules.

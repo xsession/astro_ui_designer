@@ -20,6 +20,7 @@
 - [Manual editing](how_to/manual_editing.md)
 - [Responsive breakpoints](how_to/responsive_breakpoints.md)
 - [Share a clickable prototype](how_to/share_prototype.md)
+- [Hand off to developers (Dev mode)](how_to/dev_handoff.md)
 - [Manage pages](how_to/manage_pages.md)
 - [Build a design system](how_to/design_system.md)
 - [Round-trip sync](how_to/roundtrip_sync.md)

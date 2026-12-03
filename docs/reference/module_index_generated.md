@@ -12,8 +12,8 @@ Generated from the packaged source tree.
 | `standalone/js/agent-ops.js` | 280 | `MAX_TEXT`, `ToolError`, `closest`, `clip`, `normalizeArgs`, `catalog`, `outline`, `inspect`, `check`, `events`, `addNode`, `updateNode`, `removeNode`, `moveNode`, `wire`, `pageOp`, `setVariable`, `batch`, `simulate`, `TOOL_NAMES` |
 | `standalone/js/agent-panel.js` | 395 | `createAgentPanel` |
 | `standalone/js/animation.js` | 141 | `ANIMATION_PROPERTIES`, `ANIMATION_TRIGGERS`, `ANIMATION_ENGINES`, `EASING_PRESETS`, `ANIMATION_PRESETS`, `createDefaultAnimation`, `ensureAnimation`, `createAnimationTrack`, `addAnimationKeyframe`, `removeAnimationKeyframe`, `moveAnimationKeyframe`, `applyAnimationPreset`, `resolveAnimationEngine`, `compiledKeyframes`, `animationOptions`, `animationName`, `generateAnimationCss`, `generateAnimationJs`, `animationRuntimePayload`, `validateAnimation` |
-| `standalone/js/app.js` | 958 | — |
-| `standalone/js/astro-exporter.js` | 273 | `uiAnimationDefinitions`, `collections`, `collections`, `renderPageHtml`, `exportRuntimeParts`, `generateAstroProject`, `renderAstroCodePreview` |
+| `standalone/js/app.js` | 1032 | — |
+| `standalone/js/astro-exporter.js` | 279 | `uiAnimationDefinitions`, `collections`, `collections`, `renderPageHtml`, `renderNodeHtml`, `exportRuntimeParts`, `generateAstroProject`, `renderAstroCodePreview` |
 | `standalone/js/canvas-css.js` | 231 | `ensureCanvasCssProject`, `parseCssRules`, `resolveCanvasStyle`, `applyCanvasStyle`, `styleRuleSpecificity` |
 | `standalone/js/color-picker.js` | 66 | `isColorEditableProperty`, `containsColorCode`, `resolveCssVariable`, `colorPickerHex`, `replaceColorInCssValue`, `shouldOfferColorPicker` |
 | `standalone/js/css-tools.js` | 33 | `CSS_PSEUDO_STATES`, `ensureCssNode`, `styleTarget`, `parseQuad`, `serializeQuad`, `parseRadius`, `serializeRadius`, `gradientCss`, `shadowCss`, `filterCss`, `transformCss`, `transitionCss`, `CSS_QUICK_PRESETS`, `cssPresetDeclarations`, `applyCssPreset`, `customPropertyName`, `cssDeclarations` |
@@ -25,6 +25,7 @@ Generated from the packaged source tree.
 | `standalone/js/find-replace.js` | 131 | `FIND_SCOPES`, `buildMatcher`, `findInProject`, `replaceInProject` |
 | `standalone/js/framework-learning.js` | 115 | `LEARNED_PLUGIN_STORAGE`, `validateLearnedPlugin`, `learnFrameworkPlugin`, `importLearnedPython`, `activateLearnedPlugin`, `readLearnedPlugins`, `saveLearnedPlugin`, `removeLearnedPlugin`, `restoreLearnedPlugins` |
 | `standalone/js/functional-workbenches.js` | 337 | `gitStatusPath`, `rerenderSearch`, `createFunctionalWorkbenches` |
+| `standalone/js/handoff.js` | 178 | `HANDOFF_STATUS`, `ensureHandoff`, `snapshotNode`, `markReady`, `clearMark`, `markFor`, `coveringMark`, `diffSnapshots`, `markStatus`, `handoffSummary`, `changedNodeIds`, `resolveTokens`, `nodeSpec` |
 | `standalone/js/history.js` | 121 | `createHistory`, `isDestructiveLabel`, `coalesceKeyFor`, `encodeDelta`, `decodeDelta`, `historyBytes`, `fullSnapshots`, `record`, `dropLast`, `canUndo`, `canRedo`, `undo`, `redo`, `jumpTo`, `redoSteps`, `listHistory`, `clearHistory` |
 | `standalone/js/hotkeys.js` | 32 | `normalizeHotkey`, `eventToHotkey`, `effectiveHotkeys`, `findHotkeyConflicts`, `commandForEvent`, `isEditableTarget`, `shouldHandleHotkey`, `setHotkeyOverride`, `clearHotkeyOverride`, `hotkeyLabel` |
 | `standalone/js/layout-interaction.js` | 144 | `layoutMode`, `preservesFlow`, `flowDropIndex`, `reorderFlowChildren`, `flowDragPreview`, `flowGroupStyle`, `flowAlignDeclaration` |

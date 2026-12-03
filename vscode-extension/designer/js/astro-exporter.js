@@ -222,6 +222,12 @@ export function renderPageHtml(page,project,{assetUrl:mapAsset=null}={}){
   const children=(page.root.children||[]).map(c=>renderNode(c,ctx,2)).join('\n');
   return `<main class="ui-${slug(page.root.id)}" data-ui-id="${escAttr(page.root.id)}"${actionAttr(page.root)?` ${actionAttr(page.root)}`:''}>\n${children}\n</main>`;
 }
+/** Plain-HTML markup of one element (for Dev mode's code tab). */
+export function renderNodeHtml(node,project){
+  exportProject=project;
+  const ctx={project,html:true,componentSymbols:new Map(),islands:new Map(),externals:new Map(),collections:new Map(),assetUrl:(src)=>assetUrl(project,src)};
+  return renderNode(node,ctx,0);
+}
 /** CSS, runtime and animation definitions shared by every exported page. */
 export function exportRuntimeParts(project){
   exportProject=project; ensureStorybookProject(project); ensureCompositionModel(project);
