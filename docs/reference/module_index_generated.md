@@ -12,7 +12,7 @@ Generated from the packaged source tree.
 | `standalone/js/agent-ops.js` | 280 | `MAX_TEXT`, `ToolError`, `closest`, `clip`, `normalizeArgs`, `catalog`, `outline`, `inspect`, `check`, `events`, `addNode`, `updateNode`, `removeNode`, `moveNode`, `wire`, `pageOp`, `setVariable`, `batch`, `simulate`, `TOOL_NAMES` |
 | `standalone/js/agent-panel.js` | 395 | `createAgentPanel` |
 | `standalone/js/animation.js` | 141 | `ANIMATION_PROPERTIES`, `ANIMATION_TRIGGERS`, `ANIMATION_ENGINES`, `EASING_PRESETS`, `ANIMATION_PRESETS`, `createDefaultAnimation`, `ensureAnimation`, `createAnimationTrack`, `addAnimationKeyframe`, `removeAnimationKeyframe`, `moveAnimationKeyframe`, `applyAnimationPreset`, `resolveAnimationEngine`, `compiledKeyframes`, `animationOptions`, `animationName`, `generateAnimationCss`, `generateAnimationJs`, `animationRuntimePayload`, `validateAnimation` |
-| `standalone/js/app.js` | 910 | — |
+| `standalone/js/app.js` | 954 | — |
 | `standalone/js/astro-exporter.js` | 253 | `uiAnimationDefinitions`, `collections`, `collections`, `generateAstroProject`, `renderAstroCodePreview` |
 | `standalone/js/canvas-css.js` | 231 | `ensureCanvasCssProject`, `parseCssRules`, `resolveCanvasStyle`, `applyCanvasStyle`, `styleRuleSpecificity` |
 | `standalone/js/color-picker.js` | 66 | `isColorEditableProperty`, `containsColorCode`, `resolveCssVariable`, `colorPickerHex`, `replaceColorInCssValue`, `shouldOfferColorPicker` |
@@ -22,6 +22,7 @@ Generated from the packaged source tree.
 | `standalone/js/dock-layout.js` | 182 | `DOCK_ZONES`, `DOCK_LAYOUT_VERSION`, `dockPanelKey`, `createDockPanelRegistry`, `defaultDockLayout`, `normalizeDockLayout`, `locateDockPanel`, `moveDockPanel`, `reorderDockPanel`, `floatDockPanel`, `updateFloatingRect`, `activateDockPanel`, `resetDockLayout`, `panelSequence`, `moveSectionOrder` |
 | `standalone/js/drawio-io.js` | 482 | `DRAWIO_MIME`, `DRAWIO_EXTENSIONS`, `parseDrawioStyle`, `serializeDrawioStyle`, `isDrawioText`, `importDrawioText`, `exportDrawio` |
 | `standalone/js/egui-io.js` | 16 | `parseEguiNeutral` |
+| `standalone/js/find-replace.js` | 131 | `FIND_SCOPES`, `buildMatcher`, `findInProject`, `replaceInProject` |
 | `standalone/js/framework-learning.js` | 115 | `LEARNED_PLUGIN_STORAGE`, `validateLearnedPlugin`, `learnFrameworkPlugin`, `importLearnedPython`, `activateLearnedPlugin`, `readLearnedPlugins`, `saveLearnedPlugin`, `removeLearnedPlugin`, `restoreLearnedPlugins` |
 | `standalone/js/functional-workbenches.js` | 337 | `gitStatusPath`, `rerenderSearch`, `createFunctionalWorkbenches` |
 | `standalone/js/history.js` | 121 | `createHistory`, `isDestructiveLabel`, `coalesceKeyFor`, `encodeDelta`, `decodeDelta`, `historyBytes`, `fullSnapshots`, `record`, `dropLast`, `canUndo`, `canRedo`, `undo`, `redo`, `jumpTo`, `redoSteps`, `listHistory`, `clearHistory` |

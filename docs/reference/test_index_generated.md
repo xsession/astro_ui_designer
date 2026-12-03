@@ -30,6 +30,7 @@ Generated from the packaged test directory.
 | `tests/export-import-runnability.test.mjs` | 57 |
 | `tests/export-research.test.mjs` | 37 |
 | `tests/exporter.test.mjs` | 30 |
+| `tests/find-replace.test.mjs` | 74 |
 | `tests/framework-learning.test.mjs` | 49 |
 | `tests/generate-example.mjs` | 2 |
 | `tests/git-workflow.test.mjs` | 50 |
@@ -105,4 +106,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **98** test modules.
+Total: **99** test modules.

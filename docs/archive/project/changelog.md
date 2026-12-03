@@ -2,6 +2,13 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **All breakpoints side by side** (View menu, `Ctrl+Alt+B`): live previews of every breakpoint next to the canvas. Click a preview to edit that breakpoint and select the clicked element.
+- **Project-wide find and replace** (`Ctrl+F` / `Ctrl+H`):
+  - Searches text, props, style values at every breakpoint and layer names.
+  - Supports match case, whole word and regex with `$1` groups.
+  - **Replace all**, or replace only the checked results, as one undo step.
+- **Layout polish**: a wider default left dock, and palette labels that fit in two columns (`Container`, `Rectangle`, `Vector Path` were cut off). The breakpoint picker no longer truncates.
+
 - **Next.js export** (File → Export): an App Router project with Tailwind CSS v4 utilities, or plain CSS.
   - Breakpoints become `max-[960px]:` and `max-[640px]:` variants. Tokens live in `globals.css`.
   - The shared runtime keeps actions, state and cross-page events working.

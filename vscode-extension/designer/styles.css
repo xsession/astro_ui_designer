@@ -106,7 +106,7 @@ body.manual-dragging,body.manual-dragging *{cursor:grabbing!important;user-selec
   --accent-soft:var(--n7);
   --hover:var(--n5);
   --focus-ring:var(--accent);
-  --left-dock-width:228px;
+  --left-dock-width:248px;
   --right-dock-width:318px;
   --bottom-dock-height:210px;
 }
@@ -911,3 +911,48 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 
 /* Grid items must not widen the app shell with nowrap content (long status messages, workspace paths). */
 .app>*{min-width:0}
+
+/* Palette labels fit in the default dock width: tighter item chrome in narrow docks. */
+@container (max-width:290px){
+  .palette-item{gap:6px;padding:0 5px}
+  .palette-icon{width:20px;height:20px}
+}
+#breakpoint-select{min-width:150px}
+
+/* Find and replace (Ctrl+F / Ctrl+H): a non-modal panel over the canvas, so selection stays visible. */
+.find-panel{position:fixed;top:92px;right:calc(var(--right-dock-width) + 18px);z-index:4800;width:min(440px,calc(100vw - 40px));max-height:min(560px,calc(100vh - 140px));display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--n4);border:1px solid var(--n8);border-radius:var(--radius-md,8px);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.find-row{display:flex;gap:4px;align-items:center}
+.find-row input{flex:1;min-width:0;height:28px;padding:0 8px;background:var(--n2);color:var(--text);border:1px solid var(--n8);border-radius:var(--radius-sm,6px);outline:none}
+.find-row input:focus{border-color:var(--accent)}
+.find-row button{height:28px;min-width:28px;padding:0 7px}
+.find-row [aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+.find-toggle-replace{transition:transform .12s ease}
+.find-panel.with-replace .find-toggle-replace{transform:rotate(90deg)}
+.find-replace-row{display:none;padding-left:32px}
+.find-panel.with-replace .find-replace-row{display:flex}
+.find-scopes{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 2px;color:var(--n11);font-size:11px}
+.find-scopes label{display:inline-flex;align-items:center;gap:4px}
+.find-summary{color:var(--n10);font-size:11px;padding:0 2px}
+.find-summary.is-error{color:var(--danger)}
+.find-results{overflow:auto;min-height:0;display:grid;align-content:start;gap:1px;border-top:1px solid var(--n6);padding-top:4px}
+.find-results:empty{display:none}
+.find-owner{padding:6px 4px 2px;color:var(--n10);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.find-hit{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;border-radius:var(--radius-sm,6px)}
+.find-hit:hover{background:var(--n6)}
+.find-hit.active{background:var(--accent-soft)}
+.find-hit>button{height:auto;min-height:36px;padding:3px 6px;border:0;background:transparent;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0}
+.find-where{color:var(--n10);font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-text{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--n12)}
+.find-text mark{background:color-mix(in srgb,var(--warn) 45%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+
+/* All breakpoints side by side (View → Show All Breakpoints, Ctrl+Alt+B). */
+.artboard-shell.all-breakpoints{justify-content:safe center;gap:40px;padding-top:46px}
+.artboard-shell.all-breakpoints>.artboard{flex:none}
+.artboard.bp-active::before{content:attr(data-bp-label);position:absolute;left:0;bottom:100%;margin-bottom:calc(8px / var(--canvas-zoom,1));font-size:calc(11px / var(--canvas-zoom,1));font-weight:600;color:var(--accent-strong);white-space:nowrap;pointer-events:none}
+.bp-companion{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:-27px;cursor:pointer}
+.bp-companion-label{height:19px;padding:0;border:0;background:transparent;color:var(--n11);font-size:11px;font-weight:600}
+.bp-companion:hover .bp-companion-label{color:var(--accent-strong)}
+.bp-companion-board{transform-origin:top center;opacity:.92;transition:opacity .1s ease,box-shadow .1s ease}
+.bp-companion:hover .bp-companion-board{opacity:1;box-shadow:0 0 0 2px var(--accent),0 18px 40px rgba(0,0,0,.35)}
+.bp-companion-board *{cursor:pointer!important}
+.bp-companion-board .node-badge{display:none}

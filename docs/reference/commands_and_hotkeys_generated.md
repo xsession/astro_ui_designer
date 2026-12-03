@@ -4,7 +4,7 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (87)
+## Core commands (90)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
@@ -25,6 +25,9 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `edit.copy` | Edit | Copy Node | `Ctrl+C` | — |
 | `edit.paste` | Edit | Paste Node | `Ctrl+V` | — |
 | `edit.duplicate` | Edit | Duplicate Node | `Ctrl+D` | — |
+| `edit.find` | Edit | Find in Project | `Ctrl+F` | Search text, props, style values and layer names across every page and component. |
+| `edit.replace` | Edit | Find and Replace | `Ctrl+H` | Replace text, props, style values or layer names project-wide as one undoable change. |
+| `view.allBreakpoints` | View | Show All Breakpoints Side by Side | `Ctrl+Alt+B` | Render every breakpoint next to the active canvas; click one to edit it. |
 | `edit.copyFormat` | Edit | Copy Format | `Ctrl+Shift+C` | Copy the style and effects of the selection. |
 | `edit.pasteFormat` | Edit | Paste Format | `Ctrl+Shift+V` | Apply a copied style to the selection (keeps size and position). |
 | `edit.quickInsert` | Edit | Quick Insert… | — | Insert a common element at the cursor (double-click empty canvas). |
