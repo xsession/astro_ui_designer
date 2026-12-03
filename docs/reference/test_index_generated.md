@@ -15,7 +15,7 @@ Generated from the packaged test directory.
 | `tests/button-audit.test.mjs` | 18 |
 | `tests/canvas-layout-interaction.test.mjs` | 104 |
 | `tests/canvas-theme.test.mjs` | 23 |
-| `tests/capture-writeback-frameworks.test.mjs` | 208 |
+| `tests/capture-writeback-frameworks.test.mjs` | 235 |
 | `tests/capture-writeback.test.mjs` | 108 |
 | `tests/cdp-harness.mjs` | 224 |
 | `tests/color-picker-browser.test.mjs` | 69 |
@@ -73,6 +73,7 @@ Generated from the packaged test directory.
 | `tests/preview-runtime-plan.test.mjs` | 26 |
 | `tests/project-import-ui.test.mjs` | 23 |
 | `tests/prototype-bundle.test.mjs` | 92 |
+| `tests/react-import-linking.test.mjs` | 67 |
 | `tests/release_workflow.test.mjs` | 29 |
 | `tests/rendered-import.test.mjs` | 121 |
 | `tests/research-browser.test.mjs` | 31 |
@@ -114,4 +115,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **107** test modules.
+Total: **108** test modules.

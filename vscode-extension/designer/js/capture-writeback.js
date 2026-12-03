@@ -223,7 +223,10 @@ function patchBody(body, masked, changes, nl) {
     if (d) splices.push([d.valueStart, d.valueEnd, ch.after]); else adds.push(`${ch.property}: ${ch.after};`);
   }
   if (adds.length) {
-    const last = decls.at(-1), lastEnd = last ? (last.semi ? masked.indexOf(';', last.end) + 1 : last.end) : 0;
+    let last = decls.at(-1), lastEnd = last ? (last.semi ? masked.indexOf(';', last.end) + 1 : last.end) : 0;
+    // `@apply …;` and other at-statements count as statements: new declarations go after them so they win
+    const stmt = lastStatement(masked);
+    if (stmt && stmt.end > lastEnd) { last = { start: stmt.start, semi: true, end: stmt.end - 1 }; lastEnd = stmt.end; }
     if (!body.trim()) splices.push([0, body.length, `${nl}    ${adds.join(`${nl}    `)}${nl}`]);
     else if (last && !body.includes('\n')) splices.push([lastEnd, lastEnd, `${last.semi ? '' : ';'} ${adds.join(' ')}`]);
     else {
@@ -234,6 +237,16 @@ function patchBody(body, masked, changes, nl) {
   splices.sort((a, b) => b[0] - a[0]);
   let out = body; for (const [a, b, t] of splices) out = out.slice(0, a) + t + out.slice(b);
   return out;
+}
+/** The last top-level `…;` statement of a rule body (start of its text, position after its `;`). */
+function lastStatement(body) {
+  let depth = 0, seg = 0, found = null;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c === '{') depth++; else if (c === '}') { depth--; if (!depth) seg = i + 1; }
+    else if (c === ';' && !depth) { const text = body.slice(seg, i); if (text.trim()) found = { start: seg + text.length - text.trimStart().length, end: i + 1 }; seg = i + 1; }
+  }
+  return found;
 }
 const lineIndent = (src, pos) => /^[ \t]*/.exec(src.slice(src.lastIndexOf('\n', pos - 1) + 1))[0];
 
@@ -371,6 +384,60 @@ function classAttrs(src) {
   return out;
 }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+/** className={`static ${c ? "a" : "b"}`} / className={clsx("x", c && "y")}: the string pieces of the expression, with positions. */
+/** Index of the `}` closing the JSX expression that opens at src[open] (strings, templates and ${…} aware). */
+function expressionEnd(src, open) {
+  const stack = ['{'];
+  for (let i = open + 1; i < src.length && i < open + 4000; i++) {
+    const c = src[i], top = stack[stack.length - 1];
+    if (top === '`') { if (c === '\\') i++; else if (c === '`') stack.pop(); else if (c === '$' && src[i + 1] === '{') { stack.push('${'); i++; } continue; }
+    if (top === '"' || top === "'") { if (c === '\\') i++; else if (c === top) stack.pop(); continue; }
+    if (c === '"' || c === "'" || c === '`') stack.push(c);
+    else if (c === '{') stack.push('{');
+    else if (c === '}') { stack.pop(); if (!stack.length) return i; }
+  }
+  return -1;
+}
+export function classExpressions(src) {
+  const out = [], re = /\b(?:class|className)\s*=\s*\{/g; let m;
+  while ((m = re.exec(src))) {
+    const open = m.index + m[0].length - 1, end = expressionEnd(src, open);
+    if (end < 0) continue;
+    const expr = src.slice(open + 1, end), pieces = [];
+    // template static text (outside ${…}) and every quoted string inside the expression
+    const lit = /`([^`]*)`|"([^"\n]*)"|'([^'\n]*)'/g; let s;
+    while ((s = lit.exec(expr))) {
+      if (s[1] != null) {
+        const body = s[1], base = open + 1 + s.index + 1; let i = 0, d = 0, from = 0;
+        for (; i <= body.length; i++) {
+          if (i === body.length || (!d && body[i] === '$' && body[i + 1] === '{')) { if (i > from) pieces.push({ start: base + from, end: base + i, value: body.slice(from, i), fixed: true }); if (i === body.length) break; d = 1; i++; continue; }
+          if (d) { if (body[i] === '{') d++; else if (body[i] === '}') { d--; if (!d) from = i + 1; } else if (body[i] === '"' || body[i] === "'") { const qq = body[i], j = body.indexOf(qq, i + 1); if (j > i) { pieces.push({ start: base + i + 1, end: base + j, value: body.slice(i + 1, j), fixed: false }); i = j; } } }
+        }
+      } else { const v = s[2] ?? s[3], start = open + 1 + s.index + 1; pieces.push({ start, end: start + v.length, value: v, fixed: false }); }
+    }
+    for (const pc of pieces) pc.tokens = pc.value.split(/\s+/).filter(Boolean);
+    if (pieces.length) out.push({ start: open + 1, end, pieces: pieces.filter(pc => pc.tokens.length) });
+  }
+  return out;
+}
+/** Rewrite utility tokens inside a text (class string or @apply list) in place, keeping its whitespace. null when a change has no utility. */
+export function patchUtilityText(text, changes, variant = '') {
+  const src = String(text), toks = [...src.matchAll(/\S+/g)].map(m => ({ t: m[0], i: m.index }));
+  const next = patchUtilityClasses(toks.map(x => x.t), changes, variant);
+  if (!next) return null;
+  if (!src.includes('\n')) { const lead = /^\s*/.exec(src)[0], trail = /\s*$/.exec(src)[0]; return lead + next.join(' ') + trail; }
+  // Multi-line (@apply across lines): swap tokens where they stand, drop the rest, append leftovers after the last token.
+  const kept = new Set(next), removed = toks.filter(x => !kept.has(x.t)), added = next.filter(t => !toks.some(x => x.t === t));
+  let out = src;
+  for (let k = removed.length - 1; k >= 0; k--) {
+    const x = removed[k];
+    if (k < added.length) out = out.slice(0, x.i) + added[k] + out.slice(x.i + x.t.length);
+    else { const a = x.i - (/[ \t]*$/.exec(out.slice(0, x.i))[0].length); out = out.slice(0, a) + out.slice(x.i + x.t.length); }
+  }
+  const extra = added.slice(removed.length);
+  if (extra.length) { const trail = /\s*$/.exec(out)[0]; out = `${out.slice(0, out.length - trail.length)} ${extra.join(' ')}${trail}`; }
+  return out;
+}
 /** Rewrite a utility class list for the changes; null when some change has no utility. */
 export function patchUtilityClasses(tokens, changes, variant = '') {
   let out = [...tokens];
@@ -423,7 +490,11 @@ export function findTextLiteral(text, files) {
   let pool = hits.filter(h => !TEST_PATH.test(norm(h.file)));
   if (!pool.length) pool = hits;
   const i18n = pool.filter(h => h.i18n);
-  if (!i18n.length) return pool;
+  if (!i18n.length) {
+    const tier = h => /\.(jsx|tsx|vue|svelte|astro|html?)$/i.test(h.file) || h.markup ? 0 : /\.[cm]?[jt]s$/i.test(h.file) ? 1 : 2;
+    const best = Math.min(...pool.map(tier));
+    return pool.filter(h => tier(h) === best);
+  }
   const primary = i18n.filter(h => DEFAULT_LANG(h.file));
   return primary.length ? primary : i18n;
 }
@@ -570,6 +641,28 @@ export function planWriteback(project, files, { choices = {}, auto = false } = {
       // Automatic write-back never replaces a design token on its own: that edit waits for a review.
       if (auto && tokens.length) { fail(edit, `Replaces design token ${tokens[0].was} on ${tokens[0].property}; held for review (Sync → Write Design Changes to Source).`, { held: true }); continue; }
       const nl = at.current.includes('\r\n') ? '\r\n' : '\n';
+      const applyRe = /@apply\s+([^;{}]+);/g, bodyM = at.masked.slice(at.rule.open + 1, at.rule.close);
+      if (utility && edit.bp === 'base' && /@apply\b/.test(bodyM)) {
+        let bodyText = at.text.slice(at.rule.open + 1, at.rule.close), patched = false; const rest = [];
+        for (const ch of own) {
+          let done = false; applyRe.lastIndex = 0; let am;
+          while ((am = applyRe.exec(bodyM))) {
+            if (enclosing(bodyM, am.index).length) continue;
+            const list = bodyText.slice(am.index + 7, am.index + 7 + (am[0].length - 8)).replace(/^\s+/, ''), off = am.index + am[0].indexOf(am[1]);
+            if (!TW[ch.property] || !am[1].split(/\s+/).some(t => !t.includes(':') && TW[ch.property][0].test(t))) continue;
+            const v = patchUtilityText(bodyText.slice(off, off + am[1].length), [ch], '');
+            if (v == null) break;
+            bodyText = bodyText.slice(0, off) + v + bodyText.slice(off + am[1].length); done = patched = true; void list; break;
+          }
+          if (!done) rest.push(ch);
+        }
+        if (patched) {
+          const textNow = at.text.slice(0, at.rule.open + 1) + bodyText + at.text.slice(at.rule.close), maskedNow = mask(textNow), ruleNow = locateRule(maskedNow, dest.local);
+          const finalText = rest.length && ruleNow ? textNow.slice(0, ruleNow.open + 1) + patchBody(textNow.slice(ruleNow.open + 1, ruleNow.close), maskedNow.slice(ruleNow.open + 1, ruleNow.close), rest, nl) + textNow.slice(ruleNow.close) : textNow;
+          record(dest.file, at.current.slice(0, at.reg.start) + finalText + at.current.slice(at.reg.end), { ...edit, changes: own, target: `${label(dest, at.rule)} (@apply)`, tokens, alsoAffects: (users.get(dest.cls) || []).filter(id => id !== edit.nodeId), cls: dest.cls });
+          continue;
+        }
+      }
       const nestedStyle = at.rule.nested || /^(scss|sass|less|styl|stylus)$/.test(at.reg.lang) || at.reg.kind === 'styled' || Boolean(at.rule.body);
       const nextText = edit.bp === 'base'
         ? at.text.slice(0, at.rule.open + 1) + patchBody(at.text.slice(at.rule.open + 1, at.rule.close), at.masked.slice(at.rule.open + 1, at.rule.close), own, nl) + at.text.slice(at.rule.close)
@@ -586,6 +679,10 @@ export function planWriteback(project, files, { choices = {}, auto = false } = {
       if (!MARKUP_EXT.test(norm(f.filename)) || TEST_PATH.test(norm(f.filename))) continue;
       const src = content(f.filename);
       for (const a of classAttrs(src)) if (legacy ? want.every(t => a.tokens.includes(t)) : sameSet(a.tokens, want)) found.push({ file: f.filename, ...a, src });
+      for (const x of classExpressions(src)) {
+        const fixed = x.pieces.filter(pc => pc.fixed).flatMap(pc => pc.tokens), all = new Set(x.pieces.flatMap(pc => pc.tokens));
+        if (fixed.length && fixed.every(t => want.includes(t)) && want.every(t => all.has(t))) found.push({ file: f.filename, start: x.start, end: x.end, tokens: want, src, pieces: x.pieces.filter(pc => pc.tokens.every(t => want.includes(t)) || pc.fixed) });
+      }
     }
     const key = `${edit.nodeId}#class`;
     if (!found.length) { fail(edit, `The class list "${want.join(' ').slice(0, 80)}" is not written literally in the source (built with clsx/cn or variables): ${changes.map(c => c.property).join(', ')}.`); return; }
@@ -594,8 +691,21 @@ export function planWriteback(project, files, { choices = {}, auto = false } = {
     const variant = edit.media ? `max-[${edit.media}px]:` : '';
     const next = patchUtilityClasses(chosen.tokens, changes, variant);
     if (!next) { fail(edit, `${changes.map(c => c.property).join(', ')}: no utility class for this value.`); return; }
+    let after;
+    if (chosen.pieces) {
+      // composed class list: patch the literal piece that holds each property's utility (the branch shown), new ones go to the fixed part
+      let src = chosen.src; const edits = [];
+      for (const ch of changes) {
+        const has = pc => pc.tokens.some(t => t.startsWith(variant) && (variant || !t.includes(':')) && TW[ch.property][0].test(t.slice(variant.length)));
+        const pc = chosen.pieces.find(has) || chosen.pieces.find(x => x.fixed) || chosen.pieces[0];
+        edits.push({ pc, ch });
+      }
+      const byPiece = new Map(); for (const { pc, ch } of edits) byPiece.set(pc, [...(byPiece.get(pc) || []), ch]);
+      for (const [pc, chs] of [...byPiece].sort((a, b) => b[0].start - a[0].start)) { const v = patchUtilityText(pc.value, chs, variant); if (v == null) { fail(edit, `${chs.map(c => c.property).join(', ')}: no utility class for this value.`); return; } src = src.slice(0, pc.start) + v + src.slice(pc.end); }
+      after = src;
+    } else after = chosen.src.slice(0, chosen.start) + patchUtilityText(chosen.value, changes, variant) + chosen.src.slice(chosen.end);
     liveClasses.set(edit.nodeId, next);
-    record(chosen.file, chosen.src.slice(0, chosen.start) + next.join(' ') + chosen.src.slice(chosen.end), { ...edit, changes, target: `${chosen.file}:${lineOf(chosen.src, chosen.start)} class`, tokens: [], alsoAffects: [], newClasses: next });
+    record(chosen.file, after, { ...edit, changes, target: `${chosen.file}:${lineOf(chosen.src, chosen.start)} class`, tokens: [], alsoAffects: [], newClasses: next });
   }
 
   function planText(edit) {

@@ -201,6 +201,33 @@ assert.equal(patchCssRule('.a {\n  flex-direction: row;\n  flex: 1;\n}\n', 'a', 
   assert.ok(plan.unresolved.some(u => /changes a value filled in at runtime/.test(u.reason)), 'a changed placeholder value is not written');
 }
 
+// --- Tailwind apps in the wild: @apply components, class lists built in templates, texts in markup over data ---
+{
+  const files = [
+    { filename: 'package.json', content: '{"devDependencies":{"tailwindcss":"^3"}}' },
+    { filename: 'src/index.css', content: '@layer components {\n  .btn-primary {\n    @apply inline-flex rounded-xl\n           bg-brand-600 px-6 py-3 text-sm;\n  }\n}\n' },
+    { filename: 'src/Intake.tsx', content: 'export const Intake = ({ active }) => (\n  <button className={`rounded-lg border p-3 text-left ${active ? "border-brand-500 bg-brand-50" : "border-surface-200 bg-white"}`}>\n    <h1 className="text-2xl font-bold">Quote your parts</h1>\n  </button>\n);\n' },
+    { filename: 'src/routes.ts', content: 'export const routes = [{ title: "Quote your parts" }];\n' },
+    { filename: 'design/captures/01.json', content: '{"text":"Quote your parts"}' },
+  ];
+  const { project, n } = capture([
+    rec(1, ['btn-primary'], { tag: 'button' }),
+    rec(2, ['rounded-lg', 'border', 'p-3', 'text-left', 'border-surface-200', 'bg-white'], { tag: 'button' }),
+    rec(3, ['text-2xl', 'font-bold'], { parentId: 2, tag: 'h1', text: 'Quote your parts' }),
+  ]);
+  n[1].style.base.padding = '10px 20px';
+  n[1].style.base.boxShadow = 'none';
+  n[2].style.base.backgroundColor = 'rgb(240, 249, 255)';
+  n[2].style.base.padding = '16px';
+  n[3].props.text = 'Quote your prototypes';
+  const plan = planWriteback(project, files);
+  assert.ok(after(plan, 'src/index.css').includes('    @apply inline-flex rounded-xl\n           bg-brand-600 p-[10px_20px] text-sm;\n    box-shadow: none;\n'), after(plan, 'src/index.css'));
+  const tsx = after(plan, 'src/Intake.tsx');
+  assert.ok(tsx.includes('className={`rounded-lg border p-[16px] text-left ${active ? "border-brand-500 bg-brand-50" : "border-surface-200 bg-[rgb(240,249,255)]"}`}'), 'the shown branch gets the colour, the fixed part the padding');
+  assert.ok(tsx.includes('<h1 className="text-2xl font-bold">Quote your prototypes</h1>'), 'the markup literal, not the route title or a data file');
+  assert.equal(plan.unresolved.length, 0, JSON.stringify(plan.unresolved));
+}
+
 // --- which files are read ---
 assert.deepEqual(writebackCandidates(['package.json', 'package-lock.json', 'src/App.vue', 'src/x.d.ts', '.next/static/a.css', 'lib/l10n/app_en.arb', 'res/values/strings.xml']), ['package.json', 'src/App.vue', 'lib/l10n/app_en.arb', 'res/values/strings.xml']);
 

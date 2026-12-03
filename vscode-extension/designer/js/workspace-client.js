@@ -26,7 +26,7 @@ export async function gitPush(){return api('git/push',{});}
 export async function gitCreatePullRequest(options){return api('git/pr',options);}
 export async function startTkPreview(entry){return api('preview/tk-start',{entry});}
 export async function stopTkPreview(){return api('preview/tk-stop',{});}
-export async function startPreview(){return api('preview/start',{});}
+export async function startPreview(cwd=''){return api('preview/start',cwd?{cwd}:{});}
 export async function findPreviewLiterals(files,value){return api('preview/literals',{files,value});}
 export async function planGeneratedExpression(data){return api('preview/generated-plan',data);}
 export async function planRuntimeExpression(data){return api('preview/runtime-plan',data);}

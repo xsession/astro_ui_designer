@@ -62,6 +62,16 @@ The app keeps running in **Live** view after the import. Use it like the real ap
 
 Screens that need WebGL, such as Chili3D's editor with its 3D view, open in the desktop app (`start_electron`) or a normal Chrome. The built-in browser pane of some IDE hosts has WebGL disabled, and those apps fail to open there.
 
+### React apps with routes, lazy screens and Tailwind
+
+- **Components show where they are used.** Each imported component is listed under Components, and every usage that imports it is linked to it as an instance. That covers `import Header from "./components/Header"`, named and aliased imports (`@/…`), and `React.lazy(() => import(…))`.
+- **Screens chosen by a variable** (`{route === "quote" && …}`):
+  - The first screen is shown. The others are hidden layers named `route = quote-single` and so on. Show one in Layers to work on it.
+  - `<Suspense fallback>` loading views are hidden.
+- **Texts with a fallback** (`{branding.company_name || "Shop"}`) show the literal fallback.
+- **Styling.** A source import uses each layer's own style. Utility classes (Tailwind) and stylesheet classes are not applied on the canvas. For a faithful look, use **File → Import Rendered UI**, then edit and write back.
+- **Monorepos.** Import Rendered UI lists every folder whose `package.json` has a `dev` script (for example `apps/web`, `packages/widget`), with UI apps first, and starts the one you pick.
+
 ### Writing edits back to the app's source
 
 A captured project is a visual copy, so the generic **Design → source** export and Live Loop stay blocked: they would replace the app's files with a generated project. Edits you make to captured layers can still go back to the source through **Sync → Write Design Changes to Source…**, which patches only what you changed after you review it.
@@ -77,7 +87,7 @@ A captured project is a visual copy, so the generic **Design → source** export
     | Angular | the component stylesheet or inline `styles:`; when several components define the class, the element's component (`app-header` → `header.component.scss`) wins |
     | Lit, web components | the `static styles = css\`…\`` template |
     | styled-components, emotion | the component's template (dev class names such as `Toolbar__Wrapper-sc-1x2y3z-0`, `css-1q2w3e-Button`) |
-    | Tailwind, UnoCSS | the utility classes in the markup: `p-4` becomes `p-[4px_8px]`, a colour becomes `bg-[rgb(…)]` |
+    | Tailwind, UnoCSS | the utility classes in the markup: `p-4` becomes `p-[4px_8px]`, a colour becomes `bg-[rgb(…)]`. Class lists built in templates or `clsx`/`cn` calls get the change in the piece that is shown (`` `… ${active ? "…" : "border-surface-200 bg-white"}` ``), and `@apply` lists in component classes (`.btn-primary`) are rewritten in place |
 
   - **Which rule.** For each property, the rule that already sets it is used (`.btn-primary` for its background, `.btn` for padding). New properties go to the element's first class. Rules for states, children or inside `@media` (`.btn:hover`, `.btn .icon`) are never the target.
   - **Breakpoints.** An edit made at a breakpoint goes to `@media (max-width: 820px)`. That is a block nested inside the rule when the file uses nesting, otherwise a top-level block that is reused next time. Tailwind gets `max-[820px]:` utilities.
@@ -85,6 +95,7 @@ A captured project is a visual copy, so the generic **Design → source** export
     - The default language's translation files come first: JSON, TS/JS, YAML (unquoted values too), `.properties`, `.po` (`msgstr`), Flutter `.arb` and Android `strings.xml`.
     - Then markup and code. Text that spans lines and HTML entities (`&amp;`) are handled.
     - Test and story files are ignored, and so are JSON keys that equal the text.
+    - Without a translation file, a literal in markup (JSX, templates) wins over one in plain code, and code wins over data files such as JSON fixtures.
     - **Interpolated strings:** editing "3 items selected" changes `"{{count}} items selected"` to `"{{count}} elements selected"`. An edit that changes the filled-in value (3 → 6) is not written.
 - **How the patch is made**
   - The rule is edited in place. Existing declarations change value, new ones are appended with the rule's indentation, and removals delete the line. Nested rules (`& .sidebar { … }`) and the file's line endings (CRLF or LF) are kept.

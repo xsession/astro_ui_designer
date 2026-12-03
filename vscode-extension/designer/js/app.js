@@ -972,16 +972,24 @@ async function captureScreenAsPage(){const bridge=state.livePreviewBridge,frame=
   mutate(()=>{page=createPageEntity(state.project,{name,title:snap.title||name,description:`Captured from ${snap.url||'the running app'}`});root.name=`${page.name.replace(/\s+/g,'')}Page`;root.meta={...root.meta,renderedSnapshot:true};page.root=root},`Captured screen ${name}`);
   state.doc={kind:'page',id:page.id};setSelection([page.root.id],page.root.id);setMode('design');renderAll();requestAnimationFrame(autoFitCanvas);
   notifyUser('success',`Captured “${name}”: ${stats.elements} elements${snap.truncated?' (element limit reached)':''}.`)}
+/** Folders of the workspace (root first, then up to 3 levels deep) whose package.json has a dev script; UI apps first. */
+async function devAppFolders(root){
+  let paths=[];try{const scan=await openWorkspace(root);paths=(scan.files||[]).map(f=>typeof f==='string'?f:f.relativePath||f.filename||'')}catch{}
+  const pkgs=paths.filter(p=>/(^|\/)package\.json$/.test(p)&&!/(^|\/)(node_modules|dist|build|\.git|vendor|target)\//.test(p)&&p.split('/').length<=4).sort((a,b)=>a.split('/').length-b.split('/').length).slice(0,40),out=[];
+  if(!pkgs.includes('package.json'))pkgs.unshift('package.json');
+  for(const p of pkgs){try{const j=JSON.parse((await readWorkspaceFile(p)).content||'{}');if(!j.scripts?.dev)continue;const deps={...j.dependencies,...j.devDependencies},ui=Object.keys(deps).some(d=>/^(react|react-dom|vue|svelte|@sveltejs\/kit|vite|next|nuxt|astro|@angular\/core|solid-js|lit|preact|@builder\.io\/qwik)$/.test(d));out.push({dir:p.replace(/\/?package\.json$/,''),dev:String(j.scripts.dev),ui})}catch{}}
+  const place=d=>/(^|\/)(apps?|web|frontend|client|ui|site|desktop)(\/|$)/i.test(d)?0:/(^|\/)(adapters?|packages|libs?|examples?|plugins?|integrations?|tools|demo)(\/|$)/i.test(d)?2:1;
+  return out.sort((a,b)=>(b.ui-a.ui)||(place(a.dir)-place(b.dir))||(a.dir.split('/').length-b.dir.split('/').length));
+}
 async function importRenderedUi({root='',name=''}={}){
   if(!state.workspaceApi)return uiAlert('Import Rendered UI needs the desktop or local host (start_designer / start_electron): it runs the app through a local preview proxy.','warn');
-  let pkg=null;if(root){try{if(state.project.workspace?.rootPath!==root)await openWorkspace(root);pkg=JSON.parse((await readWorkspaceFile('package.json')).content||'{}')}catch{}}
   if(!state.project.workspace?.rootPath&&!root)return uiAlert('Open the project folder first (File → Import Existing Project or Sync → Open Workspace), then run Import Rendered UI.','warn');
-  const hasDev=Boolean(pkg?.scripts?.dev);
-  const choice=await uiForm('Import rendered UI',[{name:'source',label:'Run the app',type:'select',value:hasDev?'dev':'url',options:[...(hasDev?[{value:'dev',label:`Start its dev server (npm run dev: ${String(pkg.scripts.dev).slice(0,60)})`}]:[]),{value:'url',label:'It is already running at a local URL'}]},{name:'url',label:'Local URL (when already running)',value:state.livePreviewUrl||'http://localhost:5173/',placeholder:'http://localhost:8080/'},{name:'settle',label:'Wait for the UI to settle (seconds, max)',type:'number',value:'40'}],{confirmLabel:'Run and capture'});
+  const apps=await devAppFolders(root||state.project.workspace.rootPath);
+  const choice=await uiForm('Import rendered UI',[{name:'source',label:'Run the app',type:'select',value:apps.length?`dev:${apps[0].dir}`:'url',options:[...apps.map(a=>({value:`dev:${a.dir}`,label:`Start ${a.dir?`${a.dir}'s`:'its'} dev server (npm run dev: ${a.dev.slice(0,50)})`})),{value:'url',label:'It is already running at a local URL'}]},{name:'url',label:'Local URL (when already running)',value:state.livePreviewUrl||'http://localhost:5173/',placeholder:'http://localhost:8080/'},{name:'settle',label:'Wait for the UI to settle (seconds, max)',type:'number',value:'40'}],{confirmLabel:'Run and capture'});
   if(!choice)return;
   let url;
   try{
-    if(choice.source==='dev'){notifyUser('info','Starting the dev server… The first start can take a while.');const started=await startPreview();url=started.url;state.livePreviewOwned=true}
+    if(String(choice.source).startsWith('dev')){const dir=String(choice.source).slice(4);notifyUser('info',`Starting the dev server${dir?` in ${dir}`:''}… The first start can take a while.`);const started=await startPreview(dir);url=started.url;state.livePreviewOwned=true}
     else{url=new URL(choice.url).href}
   }catch(error){const hint=/ENOENT|not found|Cannot find module|command not found|exited|did not report/i.test(error.message)?`\n\nIf the project's dependencies are not installed yet, run this in ${root||'the project folder'} first:\n  npm install`:'';return uiAlert(`Could not start the app: ${error.message}${hint}`,'error')}
   let bridge;try{bridge=await connectPreview(url)}catch(error){return uiAlert(`Could not connect to ${url}: ${error.message}`,'error')}

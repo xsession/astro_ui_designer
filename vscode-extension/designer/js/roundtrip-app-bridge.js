@@ -115,6 +115,75 @@ export function unwrapNeutralWebDocument(root,backend=''){
   if(backend==='vue'&&children.length===1&&String(children[0].tag||'').toLowerCase()==='template')return {...root,children:children[0].children||[]};
   return {...root,children};
 }
+const COMPONENT_EXT=['', '.tsx', '.jsx', '.ts', '.js', '/index.tsx', '/index.jsx', '/index.ts', '/index.js'];
+/** Imported component symbols of a JSX file → the workspace file that defines them (default, named and React.lazy imports). */
+export function reactImportMap(filename,source,known){
+  const out={},dir=String(filename).split('/').slice(0,-1).join('/'),src=String(source||'');
+  const resolve=spec=>{
+    let base;
+    if(spec.startsWith('.')){try{base=decodeURIComponent(new URL(spec,`https://workspace.invalid/${filename}`).pathname).replace(/^\//,'')}catch{return ''}}
+    else if(/^[@~]\//.test(spec)){const at=filename.lastIndexOf('/src/');base=`${at>=0?filename.slice(0,at+5):'src/'}${spec.slice(2)}`}
+    else return '';
+    return COMPONENT_EXT.map(e=>base+e).find(f=>known.has(f))||'';
+  };
+  for(const m of src.matchAll(/\bimport\s+(?:type\s+)?([A-Za-z_$][\w$]*)?\s*,?\s*(?:\{([^}]*)\})?\s*from\s*["']([^"']+)["']/g)){
+    if(/^\s*import\s+type\b/.test(m[0]))continue;
+    const file=resolve(m[3]);if(!file)continue;
+    if(m[1])out[m[1]]=file;
+    for(const part of String(m[2]||'').split(',')){const nm=/^\s*(?:type\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(part);if(nm&&!/^type\s/.test(part.trim()))out[nm[2]||nm[1]]=file}
+  }
+  for(const m of src.matchAll(/\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:React\.)?lazy\(\s*(?:async\s*)?\(\)\s*=>\s*import\(\s*["']([^"']+)["']\s*\)/g)){const file=resolve(m[2]);if(file)out[m[1]]=file}
+  void dir;
+  return out;
+}
+function walkDesigner(node,fn){if(!node)return;fn(node);for(const c of node.children||[])walkDesigner(c,fn)}
+/**
+ * After a React import: show each imported component where it is used. Usages of a
+ * component imported from the workspace become component instances of it; component
+ * roots lose their page styling (100vh, page background) so they fit where they are used.
+ * Returns the number of linked usages.
+ */
+export function linkReactComponents(project,files,entryFilename){
+  const known=new Set(files.map(f=>f.filename)),byFile=new Map((project.components||[]).map(c=>[c.filename,c]));
+  for(const c of project.components||[])if(c.root?.type==='page'){c.root.type='container';c.root.name=String(c.filename||c.name).split('/').pop().replace(/\.[jt]sx?$/,'');c.root.style={...(c.root.style||{}),base:{}}}
+  const roots=[...(project.pages||[]).map((pg,i)=>({root:pg.root,file:i===0?entryFilename:pg.filename||entryFilename})),...(project.components||[]).map(c=>({root:c.root,file:c.filename}))];
+  let linked=0;
+  for(const {root,file} of roots){
+    const source=files.find(f=>f.filename===file)?.content||files.find(f=>f.filename===file)?.source||'';
+    const map=reactImportMap(file,source,known);
+    walkDesigner(root,node=>{
+      const tag=node.meta?.sourceComponent;
+      if(!tag||node.type==='componentInstance')return;
+      const def=byFile.get(map[tag]);
+      if(!def||def.root===root||(node.children||[]).length)return; // children passed to a component stay visible as they are
+      node.type='componentInstance';node.name=tag;node.props={...(node.props||{}),definitionId:def.id,propValues:{}};node.children=[];linked++;
+    });
+  }
+  return linked;
+}
+/**
+ * Sibling screens chosen by one variable (`route === "quote" && …`): the first is shown,
+ * the others are hidden layers named after their condition; loading fallbacks are hidden.
+ */
+export function organizeConditionalScreens(project){
+  const found=[];
+  for(const page of project.pages||[])walkDesigner(page.root,node=>{
+    for(const k of node.children||[])if(k.meta?.sourceProp==='fallback'){k.meta.hidden=true;k.name=`Loading fallback${k.name?` · ${k.name}`:''}`}
+    const groups=new Map();
+    for(const k of node.children||[]){
+      const cond=String(k.meta?.sourceCondition||'');
+      const vals=[...cond.matchAll(/([A-Za-z_$][\w$.]*)\s*===?\s*["'`]([^"'`]+)["'`]/g)];
+      if(!vals.length||!vals.every(v=>v[1]===vals[0][1]))continue;
+      const g=groups.get(vals[0][1])||[];g.push({node:k,values:vals.map(v=>v[2])});groups.set(vals[0][1],g);
+    }
+    for(const [variable,list] of groups){
+      if(list.length<2)continue;
+      list.forEach((item,i)=>{item.node.name=`${variable.split('.').pop()} = ${item.values.join(' | ')}`;item.node.meta.hidden=i>0});
+      found.push({variable:variable.split('.').pop(),values:list.map(x=>x.values.join(' | '))});
+    }
+  });
+  return found;
+}
 export function resolveReactVisualEntry(docs,files,entry){
   const initial=docs.find(doc=>doc.filename===entry);if(!initial)return null;
   const source=files.find(file=>file.filename===entry)?.content||'';
@@ -274,9 +343,9 @@ export function installRoundTripAppBridge(ctx={}){
       if(!inspection.astValidated||!Array.isArray(inspection.tree))throw new Error(`Cannot safely parse ${filename}: ${(inspection.diagnostics||[]).join('; ')||'TypeScript compiler is unavailable.'}`);
       if(!inspection.tree.length)continue;
       const convert=n=>createNeutralNode({
-        type:/^h[1-6]$/i.test(n.tag)?'heading':/^(?:p|span)$/i.test(n.tag)?'text':/^label$/i.test(n.tag)?'label':/^a$/i.test(n.tag)?'link':/^select$/i.test(n.tag)?'select':/^button$/i.test(n.tag)?'button':/^(?:input|textarea|select)$/i.test(n.tag)?'input':/^img$/i.test(n.tag)?'image':/^(?:section|nav|header|main|footer|form)$/i.test(n.tag)?n.tag.toLowerCase():/^[A-Z]/.test(n.tag)?'component':'element',
+        type:/^[A-Z]/.test(n.tag)?'component':/^h[1-6]$/i.test(n.tag)?'heading':/^(?:p|span)$/i.test(n.tag)?'text':/^label$/i.test(n.tag)?'label':/^a$/i.test(n.tag)?'link':/^select$/i.test(n.tag)?'select':/^button$/i.test(n.tag)?'button':/^(?:input|textarea|select)$/i.test(n.tag)?'input':/^img$/i.test(n.tag)?'image':/^(?:section|nav|header|main|footer|form)$/i.test(n.tag)?n.tag.toLowerCase():/^[A-Z]/.test(n.tag)?'component':'element',
         tag:n.tag,name:typeof n.attributes?.id==='string'?n.attributes.id:n.tag,text:n.text||'',attrs:n.attributes,
-        source:{filename,backend:'react',symbolPath:n.symbolPath,selector:n.selectorPath,nodeId:n.dataUiId,conditional:Boolean(n.conditional)},children:n.children.map(convert)
+        source:{filename,backend:'react',symbolPath:n.symbolPath,selector:n.selectorPath,nodeId:n.dataUiId,conditional:Boolean(n.conditional),condition:n.condition||'',viaProp:n.viaProp||'',dynamicText:Boolean(n.dynamicText),component:/^[A-Z]/.test(n.tag)?n.tag:''},children:n.children.map(convert)
       });
       const root=createNeutralNode({type:'root',tag:'root',name:'Root',children:inspection.tree.map(convert)});
       docs.push({filename,document:createNeutralDocument({backend:'react',filename,root})});
@@ -299,12 +368,14 @@ export function installRoundTripAppBridge(ctx={}){
       }
       imported.workspace.roundTrip.mappings.push(...component.workspace.roundTrip.mappings);
     }
-    return {project:imported,files:docs.length,document:main.document};
+    const linked=linkReactComponents(imported,files,main.filename);
+    const routes=organizeConditionalScreens(imported);
+    return {project:imported,files:docs.length,document:main.document,linked,routes};
   }
   async function importFiles(files,{backend='',entryFile='',name='Imported UI',rootPath=''}={}){const p=project();if(!p)throw new Error('Project is unavailable.');const skippedFiles=files.skipped||[],normalized=normalizeImportFiles(files),analysis=analyzeFileSet(normalized,{preferred:backend,projectPath:rootPath,entryFile});if(!analysis.ok)throw new Error(analysis.message);let doc=analysis.backend==='react'&&rootPath?null:await importWithRoundTripAdapter(analysis.backend,{files:normalized,entryFile:entryFile||analysis.entryFile});let imported,importMode='source',pagesImported=1;
       const embedded=analysis.backend==='astro'?embeddedDesignerProject(normalized):null;
       if(embedded){imported=JSON.parse(JSON.stringify(embedded));imported.workspace={...(imported.workspace||{}),files:normalized.map(f=>({filename:f.filename,source:String(f.source??f.content??''),content:String(f.content??f.source??'')}))};for(const page of imported.pages){const file=normalized.find(f=>astroRouteForFile(f.filename)===(page.route||'/')&&/src\/pages\//.test(f.filename));if(!file)continue;try{const pdoc=importFilesToNeutral([file],{backend:'astro',entryFile:file.filename});const pseudo={root:{children:[neutralToDesignerProject({...pdoc,root:unwrapNeutralPage(pdoc.root)},{name:page.name}).pages[0].root]}};mergeLocalSourceIntoPage(imported,page,{root:{children:pseudo.root.children[0].children}},{relativePath:file.filename,backend:'astro'})}catch(e){(doc.diagnostics??=[]).push({level:'warning',message:`${file.filename}: ${e.message}`})}}importMode='designer-project';pagesImported=imported.pages.length}
-      else if(analysis.backend==='react'&&rootPath){const parsed=await importReactProject(normalized,analysis,name,rootPath);imported=parsed.project;doc=parsed.document;pagesImported=imported.pages.length;importMode='source';doc.diagnostics.push(`Imported JSX from ${parsed.files} source files. Dynamic expressions and event handlers remain in source. Conditional menus, dialogs, loading views, and banners are hidden in the static canvas; use Layers to reveal them or Live Preview for the running application.`)}
+      else if(analysis.backend==='react'&&rootPath){const parsed=await importReactProject(normalized,analysis,name,rootPath);imported=parsed.project;doc=parsed.document;pagesImported=imported.pages.length;importMode='source';doc.diagnostics.push(`Imported JSX from ${parsed.files} source files${parsed.linked?`; ${parsed.linked} component usages show the imported component`:''}. Dynamic expressions and event handlers remain in source. Conditional menus, dialogs, loading views, and banners are hidden in the static canvas; use Layers to reveal them or Live Preview for the running application.`);for(const r of parsed.routes||[])doc.diagnostics.push(`Screens chosen by ${r.variable}: ${r.values.join(', ')}. Showing “${r.values[0]}”; the others are hidden layers named “${r.variable} = …” (show one in Layers to edit it).`)}
       else{const pageFiles=analysis.backend==='astro'?astroPageFiles(normalized):[];if(pageFiles.length>1){let base=null;for(const file of pageFiles){const pdoc=importFilesToNeutral(normalized,{backend:'astro',entryFile:file});const route=astroRouteForFile(file),label=route==='/'?(name||'Home'):route.split('/').filter(Boolean).pop().replace(/[-_]/g,' ').replace(/^./,c=>c.toUpperCase());const one=neutralToDesignerProject({...pdoc,root:unwrapNeutralPage(pdoc.root)},{name:label,route,sourceFiles:normalized});if(!base)base=one;else base.pages.push(...one.pages)}base.name=name||base.name;imported=base;pagesImported=pageFiles.length}else imported=neutralToDesignerProject(analysis.backend==='astro'?{...doc,root:unwrapNeutralPage(doc.root)}:['vue','svelte','vanilla-js','vanilla-ts'].includes(analysis.backend)?{...doc,root:unwrapNeutralWebDocument(doc.root,analysis.backend)}:doc,{name:name||'Imported UI',sourceFiles:normalized})}preserveEditorPreferences(p,imported);imported.workspace.rootPath=rootPath||'';const irt=ensureRoundTripProject(imported);irt.backend=analysis.backend;irt.lastGraph=buildRoundTripGraph(normalized,{backend:analysis.backend,projectPath:rootPath||'',entryFile:entryFile||analysis.entryFile});irt.conversion.lastImport={at:new Date().toISOString(),backend:analysis.backend,files:normalized.length,mode:rootPath?'live-workspace':'snapshot',source:importMode,pages:pagesImported};irt.designDirty=false;irt.sourceDirtyFiles=[];suppressDesign=true;try{replaceDesignerProjectContents(p,imported);ctx.onProjectReplaced?.(p)}finally{suppressDesign=false;lastDesignHash=hashDesign(p)}recordRoundTripAudit(p,'project-import',{backend:analysis.backend,entryFile:analysis.entryFile,files:normalized.length,mode:rootPath?'live-workspace':'snapshot'});touch();lastDesignHash=hashDesign(p);setRoundTripDesignDirty(p,false);return {ok:true,backend:analysis.backend,label:analysis.label,entryFile:analysis.entryFile,files:normalized.length,pages:pagesImported,source:importMode,nodes:doc.root?.children?.length||0,skippedFiles,diagnostics:[...(doc.diagnostics||[]),...(skippedFiles.length?[`Skipped ${skippedFiles.length} oversized or unreadable files.`]:[])],mode:rootPath?'live-workspace':'snapshot'}}
   async function importWorkspace(options={}){const p=project();let analysis;try{analysis=await detectWorkspace(options.backend||'')}catch(error){let raw='';try{raw=(await readWorkspaceFile('designer-project.json')).content||''}catch{throw error}const embedded=embeddedDesignerProject([{filename:'designer-project.json',content:raw}]);if(!embedded)throw error;const imported=JSON.parse(JSON.stringify(embedded));imported.workspace={...(imported.workspace||{}),rootPath:p.workspace?.rootPath||'',files:[]};suppressDesign=true;try{replaceDesignerProjectContents(p,imported);ctx.onProjectReplaced?.(p)}finally{suppressDesign=false}lastDesignHash='';setRoundTripDesignDirty(p,false);touch();return {ok:true,backend:'designer',label:'Designer project',entryFile:'designer-project.json',files:1,pages:imported.pages.length,source:'designer-project',nodes:0,diagnostics:[],mode:'live-workspace'}}const files=await loadWorkspaceFiles(p,analysis.graph,{allForImport:true});return importFiles(files,{backend:analysis.backend,entryFile:options.entryFile||analysis.entryFile,name:options.name||p.name||'Imported UI',rootPath:p.workspace?.rootPath||''})}
   async function exportBackend(backend){if(String(backend).startsWith('learned.'))throw new Error('Learned plugins cannot generate source.');const p=project(),doc=designerProjectToNeutral(p),files=generateNeutralBackend(doc,backend,{componentName:'ImportedUI'}),validation=validateGeneratedOutput(backend,files),rt=ensureRoundTripProject(p);rt.conversion.lastExport={at:new Date().toISOString(),backend,files:Object.keys(files),validation};recordRoundTripAudit(p,'cross-framework-export',{backend,files:Object.keys(files),validation});touch({render:false});return {ok:validation.ok,backend,files,validation}}

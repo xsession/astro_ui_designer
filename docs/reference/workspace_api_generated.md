@@ -25,7 +25,7 @@ Generated from `standalone/js/workspace-client.js`. In VS Code the same logical 
 | `gitCreatePullRequest` | `options` | `/api/git/pr` |
 | `startTkPreview` | `entry` | `/api/preview/tk-start` |
 | `stopTkPreview` | `` | `/api/preview/tk-stop` |
-| `startPreview` | `` | `/api/preview/start` |
+| `startPreview` | `cwd=''` | `/api/preview/start` |
 | `findPreviewLiterals` | `files,value` | `/api/preview/literals` |
 | `planGeneratedExpression` | `data` | `/api/preview/generated-plan` |
 | `planRuntimeExpression` | `data` | `/api/preview/runtime-plan` |

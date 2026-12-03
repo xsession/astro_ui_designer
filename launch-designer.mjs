@@ -137,7 +137,9 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/preview/disconnect'){previewProxy?.stop();previewProxy=null;return json(res,200,{ok:true});}
     if(pathname==='/api/preview/start'){
       const requestedPort=Number(data.port||4321);if(!Number.isInteger(requestedPort)||requestedPort<1||requestedPort>65535)throw new Error('Invalid preview port.');
-      return json(res,200,await startManagedPreview(wr,requestedPort));
+      // Monorepos: the app may live in a subfolder (apps/web); it must stay inside the workspace and have a package.json.
+      const appDir=data.cwd?safeJoin(wr,String(data.cwd)):wr;if(!fs.existsSync(path.join(appDir,'package.json')))throw new Error(`No package.json in ${data.cwd||'the workspace'}.`);
+      return json(res,200,await startManagedPreview(appDir,requestedPort));
     }
     if(pathname==='/api/preview/stop'){stopPreview();return json(res,200,{running:false});}
     return json(res,404,{error:'Unknown API route'});

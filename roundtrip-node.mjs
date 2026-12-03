@@ -69,26 +69,29 @@ async function inspectReact(source,filename){
       }
       return {expression:a.initializer.getText(sf)};
     };
-    const conditionalJsx=node=>{for(let p=node.parent;p&&!ts.isJsxElement(p);p=p.parent){if(ts.isConditionalExpression(p)||(ts.isBinaryExpression(p)&&p.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken))return true;}return false};
-    function visit(n,parent){
+    // The condition guarding a JSX element (`route === "quote" && <X/>`, `a ? <X/> : <Y/>`), as source text.
+    const conditionOf=node=>{let child=node;for(let p=node.parent;p&&!ts.isJsxElement(p);child=p,p=p.parent){if(ts.isConditionalExpression(p)){const c=p.condition.getText(sf);return p.whenFalse===child?`!(${c})`:c}if(ts.isBinaryExpression(p)&&p.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken&&p.right===child)return p.left.getText(sf);}return null};
+    // Literal text an expression shows by default: "x", a || "x", a ?? "x", c ? "x" : …
+    const literalOf=e=>{while(e&&ts.isParenthesizedExpression(e))e=e.expression;if(!e)return null;if(ts.isStringLiteral(e)||ts.isNoSubstitutionTemplateLiteral(e))return {text:e.text,dynamic:false};if(ts.isBinaryExpression(e)&&[ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)){const r=literalOf(e.right);return r?{text:r.text,dynamic:true}:null}if(ts.isConditionalExpression(e)){const r=literalOf(e.whenTrue);return r?{text:r.text,dynamic:true}:null}return null};
+    function visit(n,parent,viaProp=''){
       if(ts.isJsxElement(n)||ts.isJsxSelfClosingElement(n)){
         const opening=ts.isJsxElement(n)?n.openingElement:n,attributes={};
         for(const prop of opening.attributes.properties)if(ts.isJsxAttribute(prop))attributes[prop.name.getText(sf)]=attrValue(prop);
         const tag=opening.tagName.getText(sf),children=ts.isJsxElement(n)?n.children:[],start=n.getStart(sf);
-        const plain=decodeJsxText(children.filter(c=>ts.isJsxText(c)).map(c=>c.getText(sf)).join('').replace(/\s+/g,' ').trim());
+        let dynamicText=false;const plain=decodeJsxText(children.map(c=>{if(ts.isJsxText(c))return c.getText(sf);if(ts.isJsxExpression(c)){const lit=literalOf(c.expression);if(lit){dynamicText||=lit.dynamic;return lit.text}}return ''}).join('').replace(/\s+/g,' ').trim());
         const lc=sf.getLineAndCharacterOfPosition(start),symbolPath=`jsx@${start}`;
         const item=compactNode({tag,attributes,text:plain||null,style:{},start,end:n.getEnd(),line:lc.line+1,column:lc.character+1,symbolPath,parser:'typescript',confidence:1});
         nodes.push(item);
-        const branch={...item,conditional:conditionalJsx(n),children:[]};parent.push(branch);
+        const condition=conditionOf(n),branch={...item,conditional:condition!=null,...(condition!=null?{condition:condition.slice(0,200)}:{}),...(viaProp?{viaProp}:{}),...(dynamicText?{dynamicText:true}:{}),children:[]};parent.push(branch);
         for(const prop of opening.attributes.properties){
           if(ts.isJsxAttribute(prop)&&prop.initializer&&!/^on[A-Z]/.test(prop.name.getText(sf))){
-            ts.forEachChild(prop.initializer,child=>visit(child,branch.children));
+            ts.forEachChild(prop.initializer,child=>visit(child,branch.children,prop.name.getText(sf)));
           }
         }
         for(const child of children)visit(child,branch.children);
         return;
       }
-      ts.forEachChild(n,child=>visit(child,parent));
+      ts.forEachChild(n,child=>visit(child,parent,viaProp));
     }
     visit(sf,tree);
     return {parser:'typescript',nodes,tree,styleRules:[],diagnostics:[],astValidated:true,confidence:1};

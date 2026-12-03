@@ -2,6 +2,12 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **React import of real apps (tested on manushop)**:
+  - Component usages are linked to the imported components (default, named, aliased and `React.lazy` imports). `<Header />` is no longer imported as an HTML `header`.
+  - Component roots fit where they are used (no 100vh page styling).
+  - Route screens (`route === "…"`) are named and only the first is shown. Suspense fallbacks are hidden, and `{x || "text"}` shows its literal.
+- **Import Rendered UI in monorepos**: offers each folder with a `dev` script (`apps/web` first) and starts the dev server there.
+- **Tailwind write-back in real code**: `@apply` lists, class lists built in template literals or `clsx`/`cn` (the shown branch is patched). New declarations go after `@apply` so they win. Texts prefer markup over plain code over data files.
 - **Write-back works beyond CSS modules**: Vue/Svelte/Astro `<style>` blocks, Angular component styles, Lit `css` templates, styled-components and emotion, SCSS BEM nesting, Vite module names, and Tailwind/UnoCSS utilities.
   - Each property goes to the rule that already sets it. State, child and `@media` rules are never targeted.
   - Same-named classes in several components are matched to the element's component, or offered as a choice.
