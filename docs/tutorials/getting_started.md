@@ -37,7 +37,15 @@ Pass `--no-browser` to start the host without opening a window. `--help` lists t
 
 ## Start the desktop app
 
-After `npm install`, run `./start_designer.sh --desktop` or `start_designer.bat --desktop`. Alternatively use `npm run desktop`. The desktop host uses port `18766`. Set `ASTRO_UI_DESIGNER_DESKTOP_PORT` before launch if that port is occupied; keep the chosen port stable to retain the desktop origin's local storage.
+Run `./start_electron.sh` (Linux and macOS) or `start_electron.bat` (Windows). The first start installs the dependencies, including the Electron runtime of about 100 MB. Later starts open the app directly.
+
+- `--install` reinstalls the dependencies first.
+- `--smoke-test` starts the app, checks that the window loads, and quits.
+- `--help` lists the options. Every other argument is passed to Electron.
+
+`./start_designer.sh --desktop`, `start_designer.bat --desktop` and `npm run desktop` also start the desktop app, but they do not install Electron for you.
+
+**Linux sandbox.** Ubuntu 23.10 and later block the user namespaces that Chromium's sandbox needs. In that case `start_electron.sh` stops before launching and prints a one-time fix: an AppArmor profile for the project's Electron binary or, on Linux filesystems, a setuid `chrome-sandbox`. On NTFS, FAT or exFAT drives only the AppArmor profile works. You can also start with `./start_electron.sh --no-sandbox`; the app only loads its own local pages. The desktop host uses port `18766`. Set `ASTRO_UI_DESIGNER_DESKTOP_PORT` before launch if that port is occupied; keep the chosen port stable to retain the desktop origin's local storage.
 
 `npm run desktop:pack` creates an unpacked application under `release/`, and `npm run desktop:dist` builds packages for the current platform. CI artifacts are unsigned unless a separate signing setup is added.
 

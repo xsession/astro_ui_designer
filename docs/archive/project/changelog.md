@@ -2,6 +2,9 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **`start_electron.sh` / `start_electron.bat`**: one-click desktop start.
+  - Checks Node.js 22+, installs Electron on first run (`--install` forces it), and repairs an interrupted Electron download.
+  - On Linux, detects a blocked Chromium sandbox and prints the fix: an AppArmor profile, or a setuid helper where the drive supports it.
 - **Fixed: design tokens on the canvas.** The editor never defined the project's design tokens as CSS variables. Every `var(--token)` style fell back, so the sample page's primary button rendered blank (white on transparent) and token colours and radii were lost. Tokens now apply on the canvas, breakpoint previews, the Component Lab and the simulation.
 - **Train a Framework** (Sync menu): teach the designer an unsupported UI toolkit from example code.
   - It handles nested-call code (Flutter, Compose, SwiftUI), imperative code (Swing, Tkinter) and markup (XAML, GTK/Qt `.ui`, Android XML).

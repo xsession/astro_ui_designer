@@ -91,7 +91,7 @@ Generated from the packaged test directory.
 | `tests/shell-controls.test.mjs` | 98 |
 | `tests/simulation-ui.test.mjs` | 21 |
 | `tests/simulation.test.mjs` | 30 |
-| `tests/starter_scripts.test.mjs` | 21 |
+| `tests/starter_scripts.test.mjs` | 36 |
 | `tests/storybook-browser.test.mjs` | 100 |
 | `tests/storybook-cleanroom.test.mjs` | 115 |
 | `tests/tab-functionality.test.mjs` | 20 |

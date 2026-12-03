@@ -18,3 +18,18 @@ try {
   const response=await fetch(address);assert.equal(response.status,200);assert.match(await response.text(),/aud-api-token/);
   console.log('Starter script test passed');
 } finally {if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill('SIGTERM');await exited;}}
+
+// Electron starters: help works without installing anything; both forward to --desktop and handle --install.
+import { readFileSync } from 'node:fs';
+const sh=readFileSync(path.join(root,'start_electron.sh'),'utf8'),bat=readFileSync(path.join(root,'start_electron.bat'),'utf8');
+if(process.platform!=='win32'){const h=spawnSync('sh',[path.join(root,'start_electron.sh'),'--help'],{cwd:root,encoding:'utf8'});assert.equal(h.status,0,h.stderr);assert.match(h.stdout,/desktop app \(Electron\)/);assert.match(h.stdout,/--install/);assert.doesNotMatch(h.stdout,/^#/m)}
+for(const [name,text] of [['start_electron.sh',sh],['start_electron.bat',bat]]){
+  assert.match(text,/start_designer\.mjs"? --desktop/,`${name} starts the desktop mode`);
+  assert.match(text,/--install/,`${name} supports --install`);
+  assert.match(text,/node_modules[\\/]electron[\\/]cli\.js/,`${name} installs Electron when missing`);
+  assert.match(text,/path\.txt/,`${name} repairs an interrupted Electron download`);
+  assert.match(text,/22/,`${name} checks the Node.js version`);
+}
+assert.match(sh,/apparmor_restrict_unprivileged_userns/,'Linux sandbox preflight');
+assert.match(sh,/fuseblk\|ntfs/,'no setuid advice on drives that cannot hold it');
+console.log('Electron starter script checks passed');

@@ -7,7 +7,7 @@ Start with the [documentation home](docs/index.md), [installation guide](docs/tu
 ```sh
 npm install
 ./start_designer.sh             # browser; on Windows use start_designer.bat
-./start_designer.sh --desktop   # Electron
+./start_electron.sh              # Electron desktop app; on Windows use start_electron.bat
 ```
 
 To build the documentation, install `docs/requirements.txt` and run `mkdocs build --strict`. The previous README and historical project documents are preserved in [docs/archive](docs/archive/index.md).
