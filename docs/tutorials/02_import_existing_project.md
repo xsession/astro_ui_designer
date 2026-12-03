@@ -62,17 +62,33 @@ The app keeps running in **Live** view after the import. Use it like the real ap
 
 Screens that need WebGL, such as Chili3D's editor with its 3D view, open in the desktop app (`start_electron`) or a normal Chrome. The built-in browser pane of some IDE hosts has WebGL disabled, and those apps fail to open there.
 
-### Does editing sync back to the source?
+### Writing edits back to the app's source
 
-**No.** A captured project is a **visual copy**: you can edit, restyle and export it like any design, but nothing is written to the app's source.
+A captured project is a visual copy, so the generic **Design → source** export and Live Loop stay blocked: they would replace the app's files with a generated project. Edits you make to captured layers can still go back to the source through **Sync → Write Design Changes to Source…**, which patches only what you changed after you review it.
 
-- **Design → source and Live Loop are blocked** for captured projects. A generated export would otherwise overwrite the app's real files.
-- **The sync status shows "Captured UI"** instead of "Design changed".
-- **The capture keeps each layer's original classes, text and style.** That is what a reviewed write-back needs: a CSS-module class such as `_packages_ui_src_home_home_module_css-left` names the rule `.left` in `packages/ui/src/home/home.module.css`, and a text such as "New Document" can be found in the app's i18n files.
+- **What can be written**
+  - **Style edits** go to the stylesheet rule behind the layer's class:
+    - CSS modules in rspack/css-loader naming (`_packages_ui_src_editor_module_css-sidebar` is `.sidebar` in `packages/ui/src/editor.module.css`);
+    - `Name_local__hash` naming (Next.js, Vite);
+    - a global class defined in exactly one stylesheet.
+  - **Text edits** go to the string literal that produced the text. Translation files of the default language come first (`i18n/`, `locales/`, `en.ts`, `en.json`), then other source files.
+- **How the patch is made**
+  - The rule is edited in place. Existing declarations change value, new ones are appended with the rule's indentation, and removals delete the line. Nested rules (`& .sidebar { … }`) and the file's line endings (CRLF or LF) are kept.
+  - Only differences from what was captured are written. Each layer remembers its original classes, text and style.
+- **The review**
+  - It shows a diff per file with a checkbox, and lists which layer each change comes from.
+  - It warns when a change would replace a design token (for example `var(--background-color)` with a fixed colour, which stops theme switching).
+  - When a text appears more than once (Chili3D's "Line" is `body.line`, `command.create.line` and `line.type.line`), you choose the occurrence.
+- **Writing**
+  - Every file is read again right before it is written. A file that changed on disk since the review is skipped, never overwritten.
+  - Written edits become the new baseline, so they are not written twice. The status bar shows how many edits are still unwritten ("Captured UI · 3 edits to write").
+  - The app's dev server reloads the running app.
+- **What cannot be written**
+  - Layers without a class: their style comes from inline code.
+  - Texts built at runtime: concatenated strings or values from data.
+  - Canvas content.
 
-- **Dependencies.** The dev server needs the project's dependencies. If the app cannot start, run `npm install` in its folder first.
-- **File watcher limit.** If the system runs out of file watchers (`EMFILE` / `ENOSPC`), the designer restarts the dev server once with polling watchers.
-- **Open the designer at `http://127.0.0.1:<port>`, not `localhost`.** The preview proxy only accepts pages from the same site.
+  These are listed as **Not written**, with the reason.
 
 ## Important distinction
 

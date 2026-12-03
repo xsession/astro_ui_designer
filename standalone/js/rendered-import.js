@@ -115,6 +115,7 @@ export function snapshotToNodes(snapshot) {
       const label = createNode('text', { name: 'Canvas note', props: { text: 'Canvas: drawn at runtime (3D/2D graphics are not captured)' } });
       label.style = { base: { color: '#8e9aa8', fontSize: '12px' } };
       node.children = [label];
+      node.meta.captured = { ...node.meta.captured, style: { ...node.style.base }, placeholder: true };
       return node;
     }
     // Mixed content: keep text runs in order between child elements.

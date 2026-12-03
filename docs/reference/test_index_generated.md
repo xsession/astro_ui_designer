@@ -15,6 +15,7 @@ Generated from the packaged test directory.
 | `tests/button-audit.test.mjs` | 18 |
 | `tests/canvas-layout-interaction.test.mjs` | 104 |
 | `tests/canvas-theme.test.mjs` | 23 |
+| `tests/capture-writeback.test.mjs` | 91 |
 | `tests/cdp-harness.mjs` | 224 |
 | `tests/color-picker-browser.test.mjs` | 69 |
 | `tests/color-picker.test.mjs` | 51 |
@@ -112,4 +113,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **105** test modules.
+Total: **106** test modules.

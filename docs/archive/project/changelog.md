@@ -2,6 +2,11 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Write Design Changes to Source** (Sync menu) for captured apps: style edits are patched into the CSS rule behind each layer's class, and text edits into the matching string literal (i18n files first).
+  - Supports CSS modules in rspack/css-loader and Next.js/Vite naming, and unique global classes.
+  - Keeps nesting, indentation and CRLF line endings.
+  - Per-file diff review, warnings when a design token would be replaced, and a picker when a text appears more than once.
+  - Files changed since the review are skipped. Written edits become the new baseline, and the status bar counts unwritten edits.
 - **Capture screen as page** (Live toolbar, File menu): after Import Rendered UI the app keeps running. Navigate it, for example Chili3D → New Document, and capture each screen as a new page at the project's desktop width.
 - **Fixed: Raw SVG layers were invisible on the canvas.** The canvas read `props.svg`, but the component stores `props.markup`. Raw SVG now renders, with scripts and event handlers removed.
 - **Captured projects never write to the source.** Design → source and Live Loop are blocked for them, and the sync status shows "Captured UI". Each layer keeps its original classes, text and style for a future reviewed write-back.
