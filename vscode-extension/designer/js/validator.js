@@ -3,6 +3,7 @@ import { collectProjectNodes, walk } from './model.js';
 import { getDesignerPlugins } from './plugin-api.js';
 import { validateAnimation } from './animation.js';
 import { eventProblems } from './page-events.js';
+import { designLint } from './design-lint.js';
 
 export function validateProject(project) {
   const issues=[]; const ids=new Set(); const namesByScope=new Map();
@@ -71,6 +72,7 @@ export function validateProject(project) {
   }
   for(const t of project.recordedTests||[]){if(!(t.steps||[]).length)add('info','TST10',`Recorded test ${t.name} has no steps.`);for(const step of t.steps||[])if(step.target&&!finalIds.has(step.target))add('warning','TST11',`Recorded test ${t.name} references missing target ${step.target}.`)}
   for(const plugin of getDesignerPlugins()) for(const fn of plugin.validators||[]) { try { fn(project,(severity,code,message,nodeId=null,ownerId=null)=>add(severity,code,message,nodeId,ownerId)); } catch(e) { add('warning','PLGERR',`Plugin ${plugin.id} validator failed: ${e.message}`); } }
+  for(const d of designLint(project)) add(d.severity,d.code,d.message,d.nodeId,d.pageId,d.fix);
   for(const pr of eventProblems(project)) add(pr.severity==='error'?'error':pr.severity==='info'?'info':'warning',pr.code,pr.message,pr.nodeId,pr.pageId);
   return issues;
 }

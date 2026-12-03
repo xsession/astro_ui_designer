@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
+
+- **Next.js export** (File → Export): an App Router project with Tailwind CSS v4 utilities, or plain CSS.
+  - Breakpoints become `max-[960px]:` and `max-[640px]:` variants. Tokens live in `globals.css`.
+  - The shared runtime keeps actions, state and cross-page events working.
+  - The MCP/agent `export` tool accepts `next` and `next-css`.
+- **Code component mapping**: map element types or designer components to real React components (import path, named or default export, prop mapping). The Next.js export imports and renders them.
+- **Design-system lint** in the Problems panel:
+  - DS001: a hard-coded value that equals a token. One-click **Fix**, or **Use tokens** for all.
+  - DS002: a raw colour with no token.
+  - DS003: spacing or radius off the token scale. **Snap to token** fix.
+- **Git branches, push and PRs** in the Git panel:
+  - A branch bar with switch and ahead/behind counts.
+  - New branch, Push (confirms before pushing the default branch), and Create PR through `gh pr create`.
+  - New token-protected `/api/git/branches|branch|switch|push|pr` routes.
+
 ## 2.29.0 · Local LLM agents and restored canvas tools
 
 **Local LLM integration** (`integrations/local-llm/`, guide in its README)

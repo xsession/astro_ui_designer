@@ -7,6 +7,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { createSampleProject, createProject, migrateProject } from '../../../standalone/js/model.js';
 import { generateAstroProject } from '../../../standalone/js/astro-exporter.js';
+import { generateNextProject } from '../../../standalone/js/next-exporter.js';
 import { exportReact, exportVue, exportSvelte, exportStaticHtml } from '../../../standalone/js/platform-io.js';
 import * as ops from './ops.mjs';
 import { TOOLS } from '../../../standalone/js/agent-core.js';
@@ -64,11 +65,13 @@ function exportTo({ target = 'astro', dir = '' } = {}) {
   const out = contained(dir || (t === 'astro' ? 'export-astro' : `export-${t}`));
   let files;
   if (t === 'astro') files = generateAstroProject(project);
+  else if (t === 'next' || t === 'nextjs') files = generateNextProject(project, { styling: 'tailwind' });
+  else if (t === 'next-css') files = generateNextProject(project, { styling: 'css' });
   else if (t === 'react') files = { 'DesignerPage.jsx': exportReact(project) };
   else if (t === 'vue') files = { 'DesignerPage.vue': exportVue(project) };
   else if (t === 'svelte') files = { 'DesignerPage.svelte': exportSvelte(project) };
   else if (t === 'html') { const r = exportStaticHtml(project); files = typeof r === 'string' ? { 'index.html': r } : r; }
-  else throw new ops.ToolError(`Unknown export target "${target}". Use astro|react|vue|svelte|html.`);
+  else throw new ops.ToolError(`Unknown export target "${target}". Use astro|next|next-css|react|vue|svelte|html.`);
   for (const [rel, content] of Object.entries(files)) { const p = path.join(out, rel); if (!p.startsWith(out)) continue; fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof content === 'string' ? content : Buffer.from(content)); }
   return `exported ${Object.keys(files).length} file${Object.keys(files).length === 1 ? '' : 's'} (${t}) to ${path.relative(projectDir, out) || '.'}/ (inside the project folder)`;
 }

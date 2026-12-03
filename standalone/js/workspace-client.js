@@ -19,6 +19,11 @@ export async function gitStatus(){return api('git/status',{});}
 export async function gitDiff(relativePath='',{staged=false}={}){return api('git/diff',{relativePath,staged});}
 export async function gitStage(relativePath=''){return api('git/stage',{relativePath});}
 export async function gitCommit(message){return api('git/commit',{message});}
+export async function gitBranches(){return api('git/branches',{});}
+export async function gitCreateBranch(name){return api('git/branch',{name});}
+export async function gitSwitchBranch(name){return api('git/switch',{name});}
+export async function gitPush(){return api('git/push',{});}
+export async function gitCreatePullRequest(options){return api('git/pr',options);}
 export async function startTkPreview(entry){return api('preview/tk-start',{entry});}
 export async function stopTkPreview(){return api('preview/tk-stop',{});}
 export async function startPreview(){return api('preview/start',{});}

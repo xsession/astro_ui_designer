@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { safeRoot, safeJoin, scanWorkspace, readFile, writeFile, git } from './workspace-tools.mjs';
+import { safeRoot, safeJoin, scanWorkspace, readFile, writeFile, git, gh } from './workspace-tools.mjs';
 import { createRoundTripNodeRuntime } from './roundtrip-node.mjs';
 import { requestAgentProvider } from './vscode-extension/lib/agent-provider.mjs';
 import { workspaceAgentContext } from './vscode-extension/lib/agent-context.mjs';
@@ -109,6 +109,11 @@ async function handleApi(req,res,pathname){
     if(pathname==='/api/workspace/rescan')return json(res,200,await scanWorkspace(wr));
     if(pathname==='/api/git/status'){const text=git(wr,['status','--short','--branch']);return json(res,200,{text,lines:text.split(/\r?\n/).filter(Boolean)});}
     if(pathname==='/api/git/diff'){const args=['diff',...(data.staged?['--cached']:[]),'--'];if(data.relativePath)args.push(data.relativePath);return json(res,200,{text:git(wr,args)});}
+    if(pathname==='/api/git/branches'){const tryGit=a=>{try{return git(wr,a).trim()}catch{return ''}};const current=tryGit(['rev-parse','--abbrev-ref','HEAD']);const branches=tryGit(['branch','--format=%(refname:short)']).split(/\r?\n/).filter(Boolean);const upstream=tryGit(['rev-parse','--abbrev-ref','--symbolic-full-name','@{u}']);const counts=upstream?tryGit(['rev-list','--left-right','--count',`${upstream}...HEAD`]).split(/\s+/).map(Number):[0,0];const remote=tryGit(['remote','get-url','origin']);const defaultBranch=(tryGit(['symbolic-ref','--short','refs/remotes/origin/HEAD'])||'').replace(/^origin\//,'')||(branches.includes('main')?'main':branches.includes('master')?'master':'');return json(res,200,{current,branches,upstream,behind:counts[0]||0,ahead:counts[1]||0,remote,defaultBranch,hasGh:commandExists('gh')});}
+    if(pathname==='/api/git/branch'){const name=String(data.name||'').trim();if(!name)throw new Error('Branch name is required');git(wr,['check-ref-format','--branch',name]);git(wr,['switch','-c',name]);return json(res,200,{ok:true,current:name});}
+    if(pathname==='/api/git/switch'){const name=String(data.name||'').trim();const branches=git(wr,['branch','--format=%(refname:short)']).split(/\r?\n/).filter(Boolean);if(!branches.includes(name))throw new Error(`Unknown branch: ${name}`);git(wr,['switch',name]);return json(res,200,{ok:true,current:name});}
+    if(pathname==='/api/git/push'){const current=git(wr,['rev-parse','--abbrev-ref','HEAD']).trim();if(current==='HEAD')throw new Error('Cannot push a detached HEAD; create a branch first.');const out=git(wr,['push','-u','origin',current]);return json(res,200,{ok:true,branch:current,text:out});}
+    if(pathname==='/api/git/pr'){const title=String(data.title||'').trim();if(!title)throw new Error('Pull request title is required');const current=git(wr,['rev-parse','--abbrev-ref','HEAD']).trim();const base=String(data.base||'').trim();if(base&&base===current)throw new Error('Base and head branch are the same; create a feature branch first.');const args=['pr','create','--title',title,'--body',String(data.body||'').slice(0,60000),'--head',current];if(base)args.push('--base',base);if(data.draft)args.push('--draft');const out=gh(wr,args).trim();return json(res,200,{ok:true,url:(out.match(/https?:\/\/\S+/)||[out])[0]});}
     if(pathname==='/api/git/stage'){git(wr,['add',data.relativePath||'.']);return json(res,200,{ok:true});}
     if(pathname==='/api/git/commit'){if(!String(data.message||'').trim())throw new Error('Commit message is required');const text=git(wr,['commit','-m',String(data.message)]);return json(res,200,{ok:true,text});}
     if(pathname==='/api/preview/literals')return json(res,200,await findPreviewLiterals({...data,root:wr}));

@@ -7,15 +7,22 @@ Generated from `standalone/js/workspace-client.js`. In VS Code the same logical 
 | Client function | Parameters | Host endpoint |
 |---|---|---|
 | `openWorkspace` | `rootPath` | `/api/workspace/open` |
-| `browseWorkspace` | `initialPath=''` | `/api/workspace/browse` |
+| `browseWorkspace` | `initialPath='',{staged=false}={}` | `/api/workspace/browse` |
+| `readBrowsedWorkspaceFile` | `relativePath` | `/api/workspace/read-browsed` |
+| `finishBrowsedWorkspace` | `restore=false` | `/api/workspace/finish-browse` |
 | `rescanWorkspace` | `` | `/api/workspace/rescan` |
 | `readWorkspaceFile` | `relativePath` | `/api/workspace/read` |
 | `writeWorkspaceFile` | `relativePath,content` | `/api/workspace/write` |
 | `statWorkspaceFile` | `relativePath` | `/api/workspace/stat` |
 | `gitStatus` | `` | `/api/git/status` |
-| `gitDiff` | `relativePath=''` | `/api/git/diff` |
+| `gitDiff` | `relativePath='',{staged=false}={}` | `/api/git/diff` |
 | `gitStage` | `relativePath=''` | `/api/git/stage` |
 | `gitCommit` | `message` | `/api/git/commit` |
+| `gitBranches` | `` | `/api/git/branches` |
+| `gitCreateBranch` | `name` | `/api/git/branch` |
+| `gitSwitchBranch` | `name` | `/api/git/switch` |
+| `gitPush` | `` | `/api/git/push` |
+| `gitCreatePullRequest` | `options` | `/api/git/pr` |
 | `startTkPreview` | `entry` | `/api/preview/tk-start` |
 | `stopTkPreview` | `` | `/api/preview/tk-stop` |
 | `startPreview` | `` | `/api/preview/start` |

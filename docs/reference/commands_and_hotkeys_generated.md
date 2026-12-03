@@ -4,7 +4,7 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (88)
+## Core commands (87)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `view.zoomReset` | View | Reset Zoom | `Ctrl+0` | — |
 | `view.fit` | View | Fit Artboard | `Ctrl+Shift+0` | — |
 | `view.commandPalette` | View | Command Palette | `Ctrl+Shift+P` | — |
-| `view.panelNavigator` | View | Panel Navigator | `Ctrl+Shift+L` | Find any relocatable panel without scrolling a tab strip. |
+| `view.panelNavigator` | View | Panel Navigator | `Ctrl+Alt+L` | Find any relocatable panel without scrolling a tab strip. |
 | `view.focusMode` | View | Toggle Focus Mode | `Ctrl+Shift+F` | Temporarily hide docks and give the canvas the full workspace. |
 | `view.themeSystem` | View | Theme: Follow System | — | — |
 | `view.themeContrast` | View | Theme: High Contrast | — | — |
@@ -87,15 +87,14 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `sync.sourceToDesign` | Workspace | Sync Source → Design | — | Import the current workspace source into the canvas. |
 | `sync.designToSource` | Workspace | Sync Design → Source | — | Export the edited design into the workspace source. |
 | `workspace.liveLoop` | Workspace | Live Loop Settings… | — | — |
-| `workspace.livePreview` | Workspace | Start / Stop Live Preview | — | — |
+| `workspace.livePreview` | Workspace | Live Preview | — | — |
 | `workspace.connectPreview` | Workspace | Connect Running Preview | — | — |
 | `help.startScreen` | Help | Start Screen | — | Templates, recent projects and appearance. |
 | `agent.open` | Workspace | Open Design Agent | — | Prompt a local model using the canvas selection and review its draft. |
 | `sync.agentLink` | Workspace | Toggle Agent Link (designer-project.json) | — | Two-way live sync with designer-project.json in the workspace, for local LLM agents using the MCP server. |
 | `help.about` | Help | About Universal UI Designer | — | — |
-| `help.audit` | Help | Functionality Audit | — | — |
 | `workspace.roundtrip` | Workspace | Open Round-trip Studio | `Ctrl+Alt+T` | — |
-| `build.validate` | Build | Validate Project | `Ctrl+Shift+V` | — |
+| `build.validate` | Build | Validate Project | `Ctrl+Alt+V` | — |
 
 ## Panel commands (45)
 
