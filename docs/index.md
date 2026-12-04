@@ -9,6 +9,7 @@ Design interfaces visually while keeping the project and its source files unders
 
 | If you want to… | Start here |
 | --- | --- |
+| See every major feature in two short videos | [Zero to hero](tutorials/zero_to_hero.md) |
 | Install and launch the application | [Install and start](tutorials/getting_started.md) |
 | Learn the editor through a small example | [Make your first edit](tutorials/first_design.md) |
 | Bring an existing application onto the canvas | [Import a project](tutorials/import_project.md) |

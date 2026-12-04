@@ -2,6 +2,18 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Zero-to-hero video tutorials**: two recorded walkthroughs, "Build a UI from zero" and "Rework an existing GUI", each with captions, chapters, screenshots and a written page. `npm run docs:tutorials` re-records them from the real app (scripted input in off-screen Electron, ffmpeg). Example apps are in `examples/tutorial/`.
+- **Plain HTML/CSS projects round-trip**:
+  - `.html` pages are parsed with a real HTML parser and stylesheets with a brace-checked CSS scan, so reviewed patches work for vanilla JS/TS projects. They used to fail with "portable-markup did not provide a validated syntax tree".
+  - Style edits on an element whose page has no matching rule are planned against the stylesheet that has the rule.
+- **Fixes found while recording**:
+  - Layout fields (padding, gap, width and others) could not be clicked: the unit picker covered the whole field.
+  - Applying a library colour theme now recolours the design: palette roles map onto the `--color-*` tokens.
+  - Extract component selects the new instance, so Duplicate and other actions apply to it.
+  - Import Rendered UI started from the import review of a newly picked folder kept the previous workspace, so write-back and Git used the wrong folder.
+  - A one-script app with an empty `<div id="app">` is recognised as built at runtime.
+  - New CSS declarations in reviewed patches no longer get a literal `\n` or a doubled `;`. A plain-colour `background` shorthand takes `background-color` edits in place, in both reviewed and automatic write-back.
+  - The review diff scrolls to the first change.
 - **React import of real apps (tested on manushop)**:
   - Component usages are linked to the imported components (default, named, aliased and `React.lazy` imports). `<Header />` is no longer imported as an HTML `header`.
   - Component roots fit where they are used (no 100vh page styling).

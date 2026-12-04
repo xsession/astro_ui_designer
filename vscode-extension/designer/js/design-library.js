@@ -135,8 +135,12 @@ export function applyPaletteToProject(project, palette) {
   project.theme ??= { active: 'default', themes: {} }; project.theme.active ??= 'default'; project.theme.themes ??= {};
   project.theme.themes[project.theme.active] ??= { label: 'Default', tokens: {} };
   const tokens = project.theme.themes[project.theme.active].tokens ??= {};
-  Object.assign(tokens, clone(p.tokens || {})); markLibraryRecent(project, p.id); return true;
+  Object.assign(tokens, clone(p.tokens || {}));
+  // Components use the --color-* tokens: map the palette roles onto them so applying a theme recolours the design.
+  for (const [role, token] of Object.entries(PALETTE_ROLES)) if (p.tokens?.[role]) tokens[token] = p.tokens[role];
+  markLibraryRecent(project, p.id); return true;
 }
+const PALETTE_ROLES = { canvas: 'color-bg', surface: 'color-surface', ink: 'color-text', primary: 'color-primary', accent: 'color-accent', muted: 'color-muted', border: 'color-border' };
 export function applyStyleToNode(node, style) {
   const s = typeof style === 'string' ? null : style; if (!s || !node) return false;
   node.style ??= { base: {} }; node.style.base ??= {};

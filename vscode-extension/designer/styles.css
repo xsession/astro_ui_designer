@@ -780,7 +780,7 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .field-combo>input{width:100%!important;padding-right:46px!important}
 .field-combo:has(.token-pick):not(:has(.unit-select))>input{padding-right:28px!important}
 .field-combo:has(.token-pick):has(.unit-select)>input{padding-right:46px!important}
-.unit-select{position:absolute;right:2px;top:2px;bottom:2px;width:42px;min-height:0!important;height:auto;border:0!important;box-shadow:none!important;background:transparent!important;text-align:right;cursor:pointer}
+.unit-select,.field-combo>.unit-select{position:absolute;right:2px;top:2px;bottom:2px;width:42px;min-height:0!important;height:auto;border:0!important;box-shadow:none!important;background:transparent!important;text-align:right;cursor:pointer}
 .unit-select:hover,.unit-select:focus{background:var(--n5)!important;color:var(--n13)!important}
 .token-pick{position:absolute;top:2px;bottom:2px;right:2px;width:22px;min-width:22px;min-height:0;height:auto;opacity:0;border-radius:4px}
 .field-combo:has(.unit-select) .token-pick{right:46px}

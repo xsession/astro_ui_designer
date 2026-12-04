@@ -216,8 +216,10 @@ export function findGuiEntries(files = []) {
     const framework = [...c.frameworks.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
     const uiFile = framework ? followUi(c.file, framework, byName) : '';
     if (uiFile && uiFile !== c.file) c.reasons.push(`the UI itself is in ${uiFile}`);
-    const runtimeRendered = (framework === 'dom' || ((framework === 'vanilla-ts' || framework === 'vanilla-js') && (customElements > 0 || domBuilders > 2))) || (/\.html?$/.test(c.file) && !/<body[^>]*>[\s\S]*<(?!script|noscript|\/body)[a-z]/i.test(fileText(byName.get(c.file))) && (customElements > 0 || domBuilders > 2));
-    if (runtimeRendered && (customElements || domBuilders)) c.reasons.push(`the interface is created at runtime (${customElements ? `${customElements} custom elements` : `${domBuilders} files build DOM`})`);
+    // An HTML shell whose body is only empty mount points (<div id="app"></div>) plus scripts: the page is drawn by code.
+    const emptyShell = /\.html?$/.test(c.file) && (() => { const body = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(fileText(byName.get(c.file)))?.[1]; if (body == null) return false; const rest = body.replace(/<script\b[\s\S]*?<\/script>|<noscript\b[\s\S]*?<\/noscript>|<!--[\s\S]*?-->/gi, ''); return !rest.replace(/<[^>]+>/g, '').trim() && (rest.match(/<[a-z]/gi) || []).length <= 3; })();
+    const runtimeRendered = (framework === 'dom' || ((framework === 'vanilla-ts' || framework === 'vanilla-js') && (customElements > 0 || domBuilders > 2 || (emptyShell && domBuilders > 0)))) || (/\.html?$/.test(c.file) && !/<body[^>]*>[\s\S]*<(?!script|noscript|\/body)[a-z]/i.test(fileText(byName.get(c.file))) && (customElements > 0 || domBuilders > 2));
+    if (runtimeRendered && (customElements || domBuilders)) c.reasons.push(`the interface is created at runtime (${customElements ? `${customElements} custom elements` : `${domBuilders} ${domBuilders === 1 ? "file builds" : "files build"} DOM`})`);
     candidates.push({ runtimeRendered, file: c.file, uiFile: uiFile && uiFile !== c.file ? uiFile : '', framework, label: FRAMEWORKS[framework]?.label || framework || 'Unknown', adapter: FRAMEWORKS[framework]?.adapter || '', score: Math.round(c.score), reasons: c.reasons });
   }
   candidates.sort((a, b) => b.score - a.score || a.file.split('/').length - b.file.split('/').length || a.file.localeCompare(b.file));

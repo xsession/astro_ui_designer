@@ -47,6 +47,9 @@ nav:
       - Framework learning and plugins: theory/framework_plugins.md
       - Agents and trust boundaries: theory/agents_and_security.md
   - Tutorials:
+      - Zero to hero (videos): tutorials/zero_to_hero.md
+      - 'Video: build a UI from zero': tutorials/zero_to_hero_build_from_zero.md
+      - 'Video: rework an existing GUI': tutorials/zero_to_hero_rework_existing_gui.md
       - Install and start: tutorials/getting_started.md
       - Make your first edit: tutorials/first_design.md
       - Import a project: tutorials/import_project.md

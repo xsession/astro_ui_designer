@@ -1,0 +1,71 @@
+body {
+  margin: 0;
+  font-family: Georgia, serif;
+  color: #222222;
+  background: #f4f1ea;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 40px;
+  border-bottom: 1px solid #d8d2c4;
+}
+
+.brand {
+  font-weight: bold;
+  color: #222222;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: 20px;
+}
+
+.site-nav a {
+  color: #555555;
+}
+
+.hero {
+  padding: 72px 40px;
+  text-align: center;
+}
+
+.hero-title {
+  font-size: 40px;
+  margin: 0 0 12px;
+}
+
+.hero-lead {
+  color: #555555;
+  margin: 0 0 24px;
+}
+
+.button {
+  display: inline-block;
+  padding: 10px 18px;
+  background: #8a5a2b;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.services {
+  display: flex;
+  gap: 16px;
+  padding: 0 40px 64px;
+}
+
+.service {
+  flex: 1;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #d8d2c4;
+}
+
+.site-footer {
+  padding: 24px 40px;
+  color: #777777;
+  font-size: 14px;
+}

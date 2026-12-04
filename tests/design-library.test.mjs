@@ -15,6 +15,8 @@ project.designCatalog.recent = [BUILTIN_ASSETS[3].id, BUILTIN_ASSETS[1].id];
 assert.deepEqual(libraryBrowserEntries(project, 'asset', { scope: 'recent', sort: 'recent' }).map(x => x.id), [BUILTIN_ASSETS[3].id, BUILTIN_ASSETS[1].id]);
 assert.equal(applyPaletteToProject(project, BUILTIN_PALETTES[0]), true);
 assert.equal(project.theme.themes.default.tokens.primary, BUILTIN_PALETTES[0].colors[2]);
+assert.equal(project.theme.themes.default.tokens['color-primary'], BUILTIN_PALETTES[0].colors[2], 'the palette recolours the tokens components use');
+assert.equal(project.theme.themes.default.tokens['color-bg'], BUILTIN_PALETTES[0].tokens.canvas);
 const node = createNode('card'); assert.equal(applyStyleToNode(node, BUILTIN_STYLES[0]), true); assert.equal(node.design.libraryRef, BUILTIN_STYLES[0].id);
 const asset = addLibraryAssetToProject(project, BUILTIN_ASSETS[0]); assert.equal(asset.mime, 'image/svg+xml'); assert.match(asset.text, /<svg/); assert.equal(project.assets.length, 1);
 const payload = exportDesignLibrary(project); const imported = createSampleProject(); importDesignLibrary(imported, JSON.stringify({ custom: { palettes: [{ id: 'custom-palette', name: 'Custom', colors: ['#000'] }] } })); assert.equal(libraryCounts(imported).palettes, 19); assert.match(payload, /palette-01/);

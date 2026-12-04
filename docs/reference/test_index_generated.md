@@ -23,7 +23,7 @@ Generated from the packaged test directory.
 | `tests/component-lab-integration.test.mjs` | 10 |
 | `tests/css-tools-browser.test.mjs` | 59 |
 | `tests/css-tools.test.mjs` | 18 |
-| `tests/design-library.test.mjs` | 22 |
+| `tests/design-library.test.mjs` | 24 |
 | `tests/dock-layout.test.mjs` | 42 |
 | `tests/dock-ui-integration.test.mjs` | 43 |
 | `tests/drawio-app-integration.test.mjs` | 20 |
@@ -104,15 +104,17 @@ Generated from the packaged test directory.
 | `tests/tk-preview.test.mjs` | 50 |
 | `tests/tooltips-app-integration.test.mjs` | 16 |
 | `tests/tooltips.test.mjs` | 59 |
+| `tests/tutorial-docs.test.mjs` | 43 |
 | `tests/typescript-compatibility.test.mjs` | 50 |
 | `tests/ui-density.test.mjs` | 31 |
 | `tests/ui-hardening.test.mjs` | 136 |
 | `tests/ux-regression.test.mjs` | 83 |
 | `tests/v221-cdp-workflow.mjs` | 235 |
 | `tests/validator.test.mjs` | 12 |
+| `tests/vanilla-html-roundtrip.test.mjs` | 51 |
 | `tests/visual-smoke.mjs` | 14 |
 | `tests/workspace-roundtrip-files.test.mjs` | 25 |
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **108** test modules.
+Total: **110** test modules.

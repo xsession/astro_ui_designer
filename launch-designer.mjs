@@ -78,6 +78,9 @@ function startManagedPreview(rootPath,requestedPort,{polling=false}={}){
   });
 }
 function browseFolderNative(initialPath=''){
+  // Scripted runs (tutorial recordings, automation) answer the folder picker without a dialog.
+  // A path-delimiter separated list is answered in order; the last answer repeats.
+  if(process.env.ASTRO_UI_DESIGNER_PICK_FOLDER){const list=process.env.ASTRO_UI_DESIGNER_PICK_FOLDER.split(path.delimiter).filter(Boolean);browseFolderNative.calls=(browseFolderNative.calls||0)+1;return list[Math.min(list.length,browseFolderNative.calls)-1]||''}
   const initial=String(initialPath||'').trim();
   if(process.platform==='win32'){
     const psInitial=initial?`$d.SelectedPath='${initial.replace(/'/g,"''")}';`:'';const ps=`Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Select project folder to import'; ${psInitial} if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){[Console]::Out.Write($d.SelectedPath)}`;

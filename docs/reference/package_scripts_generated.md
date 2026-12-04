@@ -36,5 +36,6 @@ Generated from root `package.json` (astro-ui-designer-pro 1.0.4).
 | `desktop:dist` | `electron-builder --publish never` |
 | `docs:generate` | `node docs/scripts/generate_reference.mjs` |
 | `docs:check` | `node docs/scripts/check_docs.mjs` |
+| `docs:tutorials` | `node docs/scripts/record_tutorials.mjs` |
 | `docs:build` | `mkdocs build --strict` |
 | `docs:serve` | `mkdocs serve` |

@@ -220,7 +220,10 @@ function patchBody(body, masked, changes, nl) {
       if (ownLine) { const eol = masked.indexOf('\n', end); if (eol >= 0 && !masked.slice(end, eol).trim()) end = eol + 1; splices.push([lineStart, end, '']); } else splices.push([d.start, end, '']);
       continue;
     }
-    if (d) splices.push([d.valueStart, d.valueEnd, ch.after]); else adds.push(`${ch.property}: ${ch.after};`);
+    // `background: #2f6f4e` is the colour: change it there instead of adding a background-color line under it
+    const shorthand = !d && ch.property === 'background-color' ? decls.filter(x => x.property === 'background').at(-1) : null;
+    const plainColor = shorthand && /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|var\(--[\w-]+\)|[a-z]+)$/i.test(body.slice(shorthand.valueStart, shorthand.valueEnd).trim()) && !/^(?:none|inherit|initial|unset|revert)$/i.test(body.slice(shorthand.valueStart, shorthand.valueEnd).trim());
+    if (d) splices.push([d.valueStart, d.valueEnd, ch.after]); else if (plainColor) splices.push([shorthand.valueStart, shorthand.valueEnd, ch.after]); else adds.push(`${ch.property}: ${ch.after};`);
   }
   if (adds.length) {
     let last = decls.at(-1), lastEnd = last ? (last.semi ? masked.indexOf(';', last.end) + 1 : last.end) : 0;
