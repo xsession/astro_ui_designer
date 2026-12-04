@@ -1137,7 +1137,7 @@ function toggleAgentLink(){agentLink.on?(stopAgentLink(),notifyUser('info','Agen
 function currentDockSizes(){const cs=getComputedStyle(document.documentElement);return {left:parseFloat(cs.getPropertyValue('--left-dock-width'))||235,right:parseFloat(cs.getPropertyValue('--right-dock-width'))||330,bottom:parseFloat(cs.getPropertyValue('--bottom-dock-height'))||220}}
 function applyWorkspace(project,ws){return wsApply(state,ws,{applyDockLayout:layout=>{dockState.layout=normalizeDockLayout(JSON.parse(JSON.stringify(layout)),dockState.registry);persistDockLayout();applyDockLayoutDom()},applyDockSizes:sizes=>{for(const [k,v] of Object.entries(sizes||{})){const name=k==='bottom'?'--bottom-dock-height':`--${k}-dock-width`;if(Number(v)>0)document.documentElement.style.setProperty(name,`${Math.round(v)}px`)}}})}
 function notifyUser(kind,message,options){log(message);return notify(kind,message,options)}
-function appVersion(){return '1.0.0'}
+function appVersion(){return '1.0.4'}
 function openAboutDialog(){uiConfirm(`Version ${appVersion()}\n\nVisual multi-framework UI editor: Astro, React, Vue, Svelte, Vanilla, Qt Quick/QML, Tkinter, NiceGUI, LVGL and pwtk round-trip, Penpot-style prototyping, simulation and MCP automation.`,{title:'Universal UI Designer',confirmLabel:'Close'})}
 let lastErrorToast='';
 function reportUnexpectedError(error){const message=error?.message||String(error||'Unknown error');if(!message||message===lastErrorToast||/ResizeObserver loop/.test(message))return;lastErrorToast=message;setTimeout(()=>{if(lastErrorToast===message)lastErrorToast=''},3000);notify('error',`${message}${error?.rolledBack?' — changes were rolled back.':''}`)}

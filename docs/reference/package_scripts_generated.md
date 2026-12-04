@@ -2,7 +2,7 @@
 
 # Package scripts
 
-Generated from root `package.json` (astro-ui-designer-pro 1.0.0).
+Generated from root `package.json` (astro-ui-designer-pro 1.0.4).
 
 | Script | Command |
 |---|---|
