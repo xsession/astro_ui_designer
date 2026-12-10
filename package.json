@@ -61,14 +61,14 @@
     "@astrojs/compiler": "4.0.0",
     "@vue/compiler-sfc": "3.5.47",
     "@vue/compiler-dom": "3.5.47",
-    "svelte": "5.60.0",
-    "typescript": "5.9.3",
-    "tree-sitter": "0.22.4",
-    "tree-sitter-c": "0.23.4"
+    "svelte": "5.60.2",
+    "typescript": "7.0.2",
+    "tree-sitter": "0.25.1",
+    "tree-sitter-c": "0.24.1"
   },
   "main": "electron/main.cjs",
   "devDependencies": {
-    "electron": "38.8.6",
-    "electron-builder": "26.15.3"
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
   }
 }
