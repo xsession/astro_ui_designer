@@ -17,13 +17,14 @@ fs.mkdirSync(work); g(work, 'init', '-b', 'main'); g(work, 'config', 'user.email
 fs.writeFileSync(path.join(work, 'index.html'), '<main data-ui-id="page-1"><h1>Hi</h1></main>\n');
 g(work, 'add', '.'); g(work, 'commit', '-m', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-u', 'origin', 'main');
 
+const token = 'git-workflow-test-token-0123456789abcdef';
 const port = await new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
-const proc = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], { env: { ...process.env, ASTRO_UI_DESIGNER_PORT: String(port), ASTRO_UI_DESIGNER_HOST: '127.0.0.1', PATH: process.env.PATH }, stdio: ['ignore', 'ignore', 'inherit'] });
+const proc = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], { env: { ...process.env, ASTRO_UI_DESIGNER_PORT: String(port), ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_TOKEN: token, PATH: process.env.PATH }, stdio: ['ignore', 'ignore', 'inherit'] });
 const request = (method, p, body) => new Promise((resolve, reject) => { const req = http.request({ host: '127.0.0.1', port, method, path: p, headers: { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}`, 'Content-Type': 'application/json', 'X-AUD-Token': token } }, res => { let d = ''; res.on('data', c => d += c); res.on('end', () => resolve({ status: res.statusCode, body: d ? JSON.parse(d) : {} })); }); req.on('error', reject); if (body) req.write(JSON.stringify(body)); req.end(); });
-let token = '';
 try {
-  for (let i = 0; i < 50 && !token; i++) { try { const page = await new Promise((res, rej) => http.get({ host: '127.0.0.1', port, path: '/', headers: { Host: `127.0.0.1:${port}` } }, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej)); token = page.match(/aud-api-token" content="([a-f0-9]+)"/)?.[1] || ''; } catch { await new Promise(r => setTimeout(r, 100)); } }
-  assert.ok(token, 'server started');
+  let started = false;
+  for (let i = 0; i < 50 && !started; i++) { try { await new Promise((res, rej) => http.get({ host: '127.0.0.1', port, path: '/styles.css', headers: { Host: `127.0.0.1:${port}` } }, r => { r.resume(); r.on('end', res); }).on('error', rej)); started = true; } catch { await new Promise(r => setTimeout(r, 100)); } }
+  assert.ok(started, 'server started');
   assert.equal((await request('POST', '/api/workspace/open', { rootPath: work })).status, 200);
   let info = (await request('POST', '/api/git/branches', {})).body;
   assert.equal(info.current, 'main'); assert.equal(info.defaultBranch, 'main'); assert.equal(info.upstream, 'origin/main');

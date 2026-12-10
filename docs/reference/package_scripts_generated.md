@@ -8,6 +8,8 @@ Generated from root `package.json` (astro-ui-designer-pro 1.0.4).
 |---|---|
 | `start` | `node launch-designer.mjs` |
 | `test` | `node tests/run-all.mjs` |
+| `sync:designer` | `node scripts/sync_designer_copy.mjs` |
+| `check:designer` | `node scripts/sync_designer_copy.mjs --check` |
 | `test:visual` | `node tests/visual-smoke.mjs` |
 | `test:e2e` | `node tests/browser-e2e.test.mjs` |
 | `test:hardening` | `node tests/ui-hardening.test.mjs && node tests/server-security.test.mjs` |
@@ -39,3 +41,5 @@ Generated from root `package.json` (astro-ui-designer-pro 1.0.4).
 | `docs:tutorials` | `node docs/scripts/record_tutorials.mjs` |
 | `docs:build` | `mkdocs build --strict` |
 | `docs:serve` | `mkdocs serve` |
+| `version:set` | `node scripts/set_version.mjs` |
+| `version:check` | `node scripts/set_version.mjs --check` |

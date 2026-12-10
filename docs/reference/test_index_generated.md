@@ -6,12 +6,11 @@ Generated from the packaged test directory.
 
 | Test file | Physical lines |
 |---|---:|
-| `tests/adhd-workflow.test.mjs` | 23 |
 | `tests/advanced-manual-edit.test.mjs` | 15 |
 | `tests/alignment-controls.test.mjs` | 24 |
 | `tests/animation-browser.test.mjs` | 34 |
 | `tests/animation.test.mjs` | 38 |
-| `tests/browser-e2e.test.mjs` | 157 |
+| `tests/browser-e2e.test.mjs` | 160 |
 | `tests/button-audit.test.mjs` | 18 |
 | `tests/canvas-layout-interaction.test.mjs` | 104 |
 | `tests/canvas-theme.test.mjs` | 23 |
@@ -24,12 +23,13 @@ Generated from the packaged test directory.
 | `tests/css-tools-browser.test.mjs` | 59 |
 | `tests/css-tools.test.mjs` | 18 |
 | `tests/design-library.test.mjs` | 24 |
+| `tests/designer-copy.test.mjs` | 9 |
 | `tests/dock-layout.test.mjs` | 42 |
 | `tests/dock-ui-integration.test.mjs` | 43 |
 | `tests/drawio-app-integration.test.mjs` | 20 |
 | `tests/drawio-io.test.mjs` | 90 |
 | `tests/editor-panels.test.mjs` | 79 |
-| `tests/electron-host.test.mjs` | 43 |
+| `tests/electron-host.test.mjs` | 50 |
 | `tests/entry-finder.test.mjs` | 126 |
 | `tests/export-import-runnability.test.mjs` | 57 |
 | `tests/export-research.test.mjs` | 37 |
@@ -38,16 +38,17 @@ Generated from the packaged test directory.
 | `tests/framework-learning.test.mjs` | 49 |
 | `tests/framework-trainer.test.mjs` | 222 |
 | `tests/generate-example.mjs` | 2 |
-| `tests/git-workflow.test.mjs` | 50 |
+| `tests/git-workflow.test.mjs` | 51 |
 | `tests/gui-browser.test.mjs` | 208 |
 | `tests/gui-elements.test.mjs` | 52 |
 | `tests/handoff.test.mjs` | 85 |
 | `tests/hermes-mcp.test.mjs` | 32 |
 | `tests/hermes-skill.test.mjs` | 2 |
 | `tests/history.test.mjs` | 70 |
-| `tests/hotkeys.test.mjs` | 13 |
+| `tests/hotkeys.test.mjs` | 26 |
 | `tests/interaction-parity.test.mjs` | 47 |
 | `tests/local-llm.test.mjs` | 185 |
+| `tests/low-friction-workflow.test.mjs` | 23 |
 | `tests/lvgl-import.test.mjs` | 37 |
 | `tests/managed-preview.test.mjs` | 29 |
 | `tests/manual-canvas-interaction.test.mjs` | 55 |
@@ -71,10 +72,11 @@ Generated from the packaged test directory.
 | `tests/preview-override.test.mjs` | 52 |
 | `tests/preview-proxy.test.mjs` | 36 |
 | `tests/preview-runtime-plan.test.mjs` | 26 |
+| `tests/project-file.test.mjs` | 107 |
 | `tests/project-import-ui.test.mjs` | 23 |
 | `tests/prototype-bundle.test.mjs` | 92 |
 | `tests/react-import-linking.test.mjs` | 67 |
-| `tests/release_workflow.test.mjs` | 29 |
+| `tests/release_workflow.test.mjs` | 48 |
 | `tests/rendered-import.test.mjs` | 121 |
 | `tests/research-browser.test.mjs` | 31 |
 | `tests/research-features.test.mjs` | 81 |
@@ -92,29 +94,31 @@ Generated from the packaged test directory.
 | `tests/run-all.mjs` | 13 |
 | `tests/runtime-canvas.test.mjs` | 55 |
 | `tests/runtime-modules.test.mjs` | 11 |
-| `tests/server-security.test.mjs` | 66 |
+| `tests/server-security.test.mjs` | 158 |
 | `tests/shell-controls.test.mjs` | 98 |
 | `tests/simulation-ui.test.mjs` | 21 |
 | `tests/simulation.test.mjs` | 30 |
-| `tests/starter_scripts.test.mjs` | 36 |
+| `tests/starter_scripts.test.mjs` | 40 |
 | `tests/storybook-browser.test.mjs` | 100 |
 | `tests/storybook-cleanroom.test.mjs` | 115 |
+| `tests/svg-sanitize.test.mjs` | 92 |
 | `tests/tab-functionality.test.mjs` | 20 |
 | `tests/tk-canvas-preview.test.mjs` | 19 |
 | `tests/tk-preview.test.mjs` | 50 |
 | `tests/tooltips-app-integration.test.mjs` | 16 |
 | `tests/tooltips.test.mjs` | 59 |
-| `tests/tutorial-docs.test.mjs` | 43 |
+| `tests/tutorial-docs.test.mjs` | 37 |
 | `tests/typescript-compatibility.test.mjs` | 50 |
 | `tests/ui-density.test.mjs` | 31 |
-| `tests/ui-hardening.test.mjs` | 136 |
+| `tests/ui-hardening.test.mjs` | 139 |
 | `tests/ux-regression.test.mjs` | 83 |
 | `tests/v221-cdp-workflow.mjs` | 235 |
 | `tests/validator.test.mjs` | 12 |
 | `tests/vanilla-html-roundtrip.test.mjs` | 51 |
+| `tests/version-source.test.mjs` | 41 |
 | `tests/visual-smoke.mjs` | 14 |
 | `tests/workspace-roundtrip-files.test.mjs` | 25 |
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **110** test modules.
+Total: **114** test modules.

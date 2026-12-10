@@ -5,7 +5,7 @@
 This exercise creates a reusable declarative importer from source examples. It does not create an executable adapter or run the examples.
 
 1. Open the example project folder with **Sync → Open Workspace**.
-2. Choose **Sync → Learn a Framework…**.
+2. Choose **Sync → Learn a Python Framework…**.
 3. Enter its Python import module, such as `pyqtgraph` or `PyQt5`, and an optional display name.
 4. Choose **Analyze workspace**. Review the observed classes, methods and limitations.
 5. Choose **Save plugin**. The plugin is activated and stored in local browser or desktop storage.

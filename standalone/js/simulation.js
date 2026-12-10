@@ -1,4 +1,4 @@
-// Deterministic page/project simulation for Astro UI Designer.
+// Deterministic page/project simulation for Universal UI Designer.
 // It intentionally interprets the designer's declarative action/prototype model
 // without executing arbitrary user code.
 import { deepClone, allNodes, findNode } from './model.js';

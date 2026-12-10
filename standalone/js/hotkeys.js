@@ -23,6 +23,12 @@ export function findHotkeyConflicts(map={}){
 export function commandForEvent(event,commands=[],overrides={}){
   const binding=eventToHotkey(event);if(!binding)return null;const map=effectiveHotkeys(commands,overrides);for(const command of commands)if((map[command.id]||[]).includes(binding))return {command,binding};return null;
 }
+// A browser keeps these for itself in a normal tab: the page never sees the key press.
+// They work in the desktop app and in VS Code, where no browser window sits around the designer.
+const BROWSER_RESERVED=new Set(['Ctrl+N','Ctrl+T','Ctrl+W','Ctrl+Shift+N','Ctrl+Shift+T','Ctrl+Shift+W']);
+export function isBrowserReservedHotkey(binding){return BROWSER_RESERVED.has(normalizeHotkey(binding));}
+/** The binding to show next to a command: the first one that works in this host, or '' when none does. */
+export function preferredHotkey(bindings=[],{inBrowserTab=false}={}){const list=bindings||[];return (inBrowserTab?list.find(b=>!isBrowserReservedHotkey(b)):list[0])||'';}
 export function isEditableTarget(target){const tag=String(target?.tagName||'').toUpperCase();return Boolean(target?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(tag));}
 export function shouldHandleHotkey(event,command){if(!command)return false;if(command.allowInEditable)return true;return !isEditableTarget(event.target);}
 export function setHotkeyOverride(overrides,commandId,bindings){const next={...(overrides||{})};next[commandId]=(Array.isArray(bindings)?bindings:[bindings]).map(normalizeHotkey).filter(Boolean);return next;}

@@ -503,6 +503,9 @@ textarea,pre,code,.code-preview,#source-editor{font-family:var(--font-mono)}
 .ui-dialog{width:min(460px,calc(100vw - 32px))}
 .ui-dialog-body{display:grid;gap:12px}
 .ui-dialog-message{margin:0;color:var(--n11);line-height:1.55;white-space:pre-line}
+.ui-dialog-links{margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.ui-dialog-links a{color:var(--accent,#2563eb);text-decoration:underline;text-underline-offset:2px}
+.ui-dialog-links a:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:2px;border-radius:2px}
 .ui-dialog-field{display:grid;gap:6px;color:var(--n11);font-weight:500}
 .ui-dialog-field input,.ui-dialog-field select,.ui-dialog-field textarea{width:100%;min-height:32px;padding:6px 10px;font-weight:400}
 .ui-dialog-field textarea{font-family:var(--font-mono);font-size:12px;resize:vertical}

@@ -37,7 +37,9 @@ function designerHtml(extensionPath, webview, vscodeUri) {
   const designerPath = path.join(extensionPath, 'designer');
   const base = webview.asWebviewUri(vscodeUri.file(designerPath));
   const html = fs.readFileSync(path.join(designerPath, 'index.html'), 'utf8');
-  return html.replace('<head>', () => `<head><base href="${base}/">`)
+  // The designer shows this in Help > About; the extension's own manifest is the source.
+  const version = String(JSON.parse(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8')).version || '').replace(/[^0-9A-Za-z.+-]/g, '');
+  return html.replace('<head>', () => `<head><base href="${base}/"><meta name="aud-version" content="${version}">`)
     .replace('</head>', () => `${workspaceBridge}</head>`);
 }
 

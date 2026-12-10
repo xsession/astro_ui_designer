@@ -6,7 +6,7 @@ This walkthrough uses the sample project and changes a heading without touching 
 2. Select a heading on the canvas. Its name appears in the inspector on the right.
 3. In **Properties → Content / props**, change **Text**. The canvas updates as the design model changes.
 4. Use **Edit → Undo** or the toolbar Undo button, then redo the edit.
-5. Save the designer project with **File → Save**. Export is a separate action; it produces source files from the current design.
+5. Save the designer project with **File → Save Project** (`Ctrl+S`). The first save asks where to put the `.astro-ui.json` file; later saves write to the same file, and **Save Project As…** chooses a new one. In browsers that cannot write files directly (Firefox, Safari) and in the VS Code view, each save downloads the file instead. Export is a separate action; it produces source files from the current design.
 
 ![Real capture of selecting a heading, editing its text, and undoing the change](../assets/images/select_edit_undo.gif)
 

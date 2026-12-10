@@ -23,16 +23,19 @@ export function createNode(type, overrides = {}) {
   };
 }
 
+// The newest project file format this version writes and reads. Raise it together with a migrateProject step.
+export const PROJECT_SCHEMA_VERSION = 9;
+
 export function createProject() {
-  const homeRoot = createNode('page', { name: 'HomePage', props: { title: 'Home', description: 'Generated with Astro UI Designer Pro' } });
+  const homeRoot = createNode('page', { name: 'HomePage', props: { title: 'Home', description: 'Generated with Universal UI Designer' } });
   return {
-    schemaVersion: 9, id: makeId('project'), name: 'astro-ui-project',
+    schemaVersion: PROJECT_SCHEMA_VERSION, id: makeId('project'), name: 'astro-ui-project',
     settings: {
       astroVersion: '^7.2.0', site: '', base: '/', output: 'static', language: 'en',
       breakpoints: deepClone(DEFAULT_BREAKPOINTS), gridSize: 8, dependencies: {}, integrations: [],
     },
     theme: { active: 'default', themes: { default: { label: 'Default', tokens: deepClone(DEFAULT_TOKENS) } } },
-    pages: [{ id: makeId('page-doc'), route: '/', filename: 'index.astro', name: 'Home', seo: { title: 'Home', description: 'Generated with Astro UI Designer Pro', canonical: '', ogImage: '' }, root: homeRoot }],
+    pages: [{ id: makeId('page-doc'), route: '/', filename: 'index.astro', name: 'Home', seo: { title: 'Home', description: 'Generated with Universal UI Designer', canonical: '', ogImage: '' }, root: homeRoot }],
     components: [], assets: [], variables: [
       { id: makeId('state'), name: 'menuOpen', type: 'boolean', initial: false },
       { id: makeId('state'), name: 'message', type: 'string', initial: 'Hello from state' },
@@ -54,7 +57,7 @@ export function createSampleProject() {
   const root = p.pages[0].root;
   const header = createNode('header', { name: 'SiteHeader', style: { base: { padding: '14px 24px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' } } });
   const nav = createNode('nav', { name: 'MainNav', style: { base: { maxWidth: '1120px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', gap: '12px' } } });
-  const brand = createNode('heading', { name: 'Brand', props: { text: 'Astro UI Designer', level: '3' }, style: { base: { fontSize: '18px' } } });
+  const brand = createNode('heading', { name: 'Brand', props: { text: 'Universal UI Designer', level: '3' }, style: { base: { fontSize: '18px' } } });
   const links = createNode('row', { name: 'NavLinks', style: { base: { gap: '14px' }, mobile: { display: 'none' } } });
   links.children.push(createNode('link', { props: { text: 'Features', href: '#features' } }), createNode('link', { props: { text: 'Contact', href: '/contact' } }));
   nav.children.push(brand, links); header.children.push(nav);

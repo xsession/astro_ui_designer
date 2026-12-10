@@ -3,10 +3,25 @@
   "version": "1.0.4",
   "private": true,
   "type": "module",
-  "description": "Astro-native Qt-style visual IDE with dense clean progressive-disclosure UI, bundled Draw.io-derived reference projects, Penpot-like advanced multi-selection/manual editing, deterministic page/project simulation, semantic MCP tools, project-folder adapter detection/import, Qt Quick/QML and hardened multi-framework round-trip editing, functional workbenches, editable hotkeys, safe page entities, relocatable docks, Draw.io interchange and VS Code integration",
+  "description": "Visual editor for user interfaces: design pages, prototype and simulate them, export Astro or Next.js projects, and edit existing Astro, React, Vue, Svelte, HTML, Qt Quick and Python GUI sources in place.",
+  "license": "MIT",
+  "author": "xsession",
+  "homepage": "https://xsession.github.io/astro_ui_designer/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xsession/astro_ui_designer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xsession/astro_ui_designer/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node launch-designer.mjs",
     "test": "node tests/run-all.mjs",
+    "sync:designer": "node scripts/sync_designer_copy.mjs",
+    "check:designer": "node scripts/sync_designer_copy.mjs --check",
     "test:visual": "node tests/visual-smoke.mjs",
     "test:e2e": "node tests/browser-e2e.test.mjs",
     "test:hardening": "node tests/ui-hardening.test.mjs && node tests/server-security.test.mjs",
@@ -37,14 +52,16 @@
     "docs:check": "node docs/scripts/check_docs.mjs",
     "docs:tutorials": "node docs/scripts/record_tutorials.mjs",
     "docs:build": "mkdocs build --strict",
-    "docs:serve": "mkdocs serve"
+    "docs:serve": "mkdocs serve",
+    "version:set": "node scripts/set_version.mjs",
+    "version:check": "node scripts/set_version.mjs --check"
   },
   "optionalDependencies": {
-    "@astrojs/compiler-rs": "latest",
-    "@astrojs/compiler": "latest",
-    "@vue/compiler-sfc": "latest",
-    "@vue/compiler-dom": "latest",
-    "svelte": "latest",
+    "@astrojs/compiler-rs": "0.5.3",
+    "@astrojs/compiler": "4.0.0",
+    "@vue/compiler-sfc": "3.5.47",
+    "@vue/compiler-dom": "3.5.47",
+    "svelte": "5.60.0",
     "typescript": "5.9.3",
     "tree-sitter": "0.22.4",
     "tree-sitter-c": "0.23.4"

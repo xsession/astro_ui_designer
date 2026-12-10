@@ -99,7 +99,7 @@ assert.ok(launch.includes("CHOKIDAR_USEPOLLING:'1'") && launch.includes("WATCHPA
 const app = readFileSync(new URL('../standalone/js/app.js', import.meta.url), 'utf8');
 assert.ok(app.includes("{id:'workspace.captureScreen'") && app.includes('id="live-screen-btn"') === false, 'capture screen command');
 assert.ok(readFileSync(new URL('../standalone/index.html', import.meta.url), 'utf8').includes('id="live-screen-btn"'), 'Live toolbar button');
-assert.ok(app.includes("el.innerHTML=String(n.props?.markup??n.props?.svg"), 'Raw SVG layers render their markup on the canvas');
+assert.ok(app.includes("el.innerHTML=sanitizeSvgMarkup(n.props?.markup??n.props?.svg"), 'Raw SVG layers render their sanitised markup on the canvas');
 assert.ok(app.includes("ws.renderedImport){"), 'sync status marks captured projects');
 const bridgeJs = readFileSync(new URL('../standalone/js/roundtrip-app-bridge.js', import.meta.url), 'utf8');
 assert.ok(bridgeJs.includes("if(p?.workspace?.renderedImport)throw new Error"), 'design → source is blocked for captures');

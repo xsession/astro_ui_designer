@@ -1,8 +1,30 @@
 {
   "name": "astro-ui-designer-vscode",
-  "displayName": "Astro UI Designer 1.0.4",
+  "displayName": "Universal UI Designer",
+  "description": "Visual editor for user interfaces inside VS Code: design pages, prototype and simulate them, and edit Astro, React, Vue, Svelte, HTML, Qt Quick and Python GUI sources in place.",
   "version": "1.0.4",
   "publisher": "xsession",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xsession/astro_ui_designer.git",
+    "directory": "vscode-extension"
+  },
+  "homepage": "https://xsession.github.io/astro_ui_designer/",
+  "bugs": {
+    "url": "https://github.com/xsession/astro_ui_designer/issues"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "ui designer",
+    "visual editor",
+    "astro",
+    "react",
+    "prototype"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -14,15 +36,15 @@
     "commands": [
       {
         "command": "astroUIDesigner.open",
-        "title": "Astro UI Designer: Open Designer"
+        "title": "Universal UI Designer: Open Designer"
       },
       {
         "command": "astroUIDesigner.openFile",
-        "title": "Astro UI Designer: Open Current Astro File"
+        "title": "Universal UI Designer: Open Current Astro File"
       }
     ],
     "configuration": {
-      "title": "Astro UI Designer",
+      "title": "Universal UI Designer",
       "properties": {
         "astroUIDesigner.previewCommand": {
           "type": "string",
@@ -33,6 +55,5 @@
   },
   "scripts": {
     "test": "node test/run-tests.mjs"
-  },
-  "description": "Dense-clean visual Astro IDE with Penpot-like advanced canvas editing, page/project simulation, project-folder import, Qt Quick/QML and multi-framework round-trip source editing, functional relocatable workbenches, editable hotkeys, page entity management and Draw.io interchange"
+  }
 }

@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the older run. Runs on main always finish,
+# so every commit on main keeps its own result.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'
@@ -22,12 +24,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # There is no committed npm lockfile; install optional parsers as well.
-      - run: npm install --no-package-lock --no-audit --no-fund
+          cache: npm
+      - name: Install dependencies from the lockfile
+        run: npm ci --no-audit --no-fund
       - name: Verify TypeScript compiler API
         run: node -e "const ts=require('typescript');if(typeof ts.createSourceFile!=='function')throw new Error('TypeScript compiler API unavailable')"
       - name: Install Tkinter and virtual display
@@ -41,9 +46,11 @@ jobs:
           REQUIRE_BROWSER: '1'
           CHOKIDAR_USEPOLLING: '1'
         run: xvfb-run -a npm test
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
       - name: Install documentation dependencies
         run: python -m pip install -r docs/requirements.txt
       - name: Check and build documentation
@@ -52,28 +59,10 @@ jobs:
           python -m mkdocs build --strict
       - name: Test VS Code extension
         run: npm run test:vscode
+      # The packaging script checks the archive for its required files and fails if one is missing.
       - name: Build VS Code extension
         run: npm run package:vscode
-      - name: Verify packaged preview assets
-        run: |
-          package=$(find vscode-extension/dist -maxdepth 1 -name '*.vsix' -print -quit)
-          test -n "$package"
-          unzip -Z -1 "$package" > "$RUNNER_TEMP/vsix-files.txt"
-          fail=0
-          for entry in extension/lib/tk-preview.py extension/lib/tk-preview.html extension/lib/tk-preview.mjs; do
-            if ! grep -Fx "$entry" "$RUNNER_TEMP/vsix-files.txt"; then
-              echo "::error::VSIX entry missing: $entry"
-              fail=1
-            fi
-          done
-          if [ "$fail" -ne 0 ]; then
-            echo '--- tk-preview entries in the VSIX (if any) ---'
-            grep 'tk-preview' "$RUNNER_TEMP/vsix-files.txt" || echo '(none)'
-            echo '--- first 40 VSIX entries ---'
-            head -40 "$RUNNER_TEMP/vsix-files.txt"
-            exit 1
-          fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vscode-extension
           path: vscode-extension/dist/*.vsix
@@ -89,11 +78,15 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: npm install --no-package-lock --no-audit --no-fund
+          cache: npm
+      - name: Install dependencies from the lockfile
+        run: npm ci --no-audit --no-fund
       - name: Verify TypeScript compiler API
         run: node -e "const ts=require('typescript');if(typeof ts.createSourceFile!=='function')throw new Error('TypeScript compiler API unavailable')"
       - name: Check Windows starter
@@ -109,6 +102,12 @@ jobs:
           node tests/model.test.mjs
           node tests/starter_scripts.test.mjs
           npm run test:roundtrip
+      # File paths, symbolic links and the local server behave differently on each system.
+      - name: Test project files and local host security
+        run: |
+          node tests/project-file.test.mjs
+          node tests/svg-sanitize.test.mjs
+          npm run test:hardening
       - name: Test VS Code extension
         run: npm run test:vscode
       - name: Run browser scenarios
@@ -133,11 +132,15 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: npm install --no-package-lock --no-audit --no-fund
+          cache: npm
+      - name: Install dependencies from the lockfile
+        run: npm ci --no-audit --no-fund
       - name: Verify TypeScript compiler API
         run: node -e "const ts=require('typescript');if(typeof ts.createSourceFile!=='function')throw new Error('TypeScript compiler API unavailable')"
       - name: Install Linux virtual display
@@ -153,7 +156,7 @@ jobs:
         run: node scripts/smoke-desktop-package.mjs
       - name: Build desktop installers
         run: npx electron-builder ${{ matrix.platform }} --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.os }}
           path: |

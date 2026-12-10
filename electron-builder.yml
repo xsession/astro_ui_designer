@@ -1,5 +1,7 @@
 appId: com.astrouidesigner.desktop
-productName: Astro UI Designer
+productName: Universal UI Designer
+# No spaces: GitHub renames release files that contain them, which breaks download links and checksums.
+artifactName: astro-ui-designer-${version}-${os}-${arch}.${ext}
 asar: false
 npmRebuild: false
 directories:
@@ -18,7 +20,7 @@ files:
 linux:
   executableName: astro-ui-designer
   category: Development
-  maintainer: Astro UI Designer contributors
+  maintainer: Universal UI Designer contributors
   target:
     - AppImage
     - deb

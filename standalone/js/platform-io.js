@@ -1,3 +1,4 @@
+import { sanitizeSvgMarkup } from './svg-sanitize.js';
 import { createProject, createNode, makeId, deepClone } from './model.js';
 import { createZip } from './zip.js';
 import { exportDrawio, importDrawioText, isDrawioText, DRAWIO_MIME, DRAWIO_EXTENSIONS } from './drawio-io.js';
@@ -60,7 +61,7 @@ function nodeFromPenpot(s){
   const type=map[s.type]||'group',p={};
   if(type==='text')p.text=extractPenpotText(s.content)||s.name||'Text';
   if(type==='svgPath')p.path=typeof s.content==='string'?s.content:(s.content?.d||s.pathData||'');
-  if(type==='rawSvg')p.markup=typeof s.content==='string'?s.content:'';
+  if(type==='rawSvg')p.markup=sanitizeSvgMarkup(typeof s.content==='string'?s.content:'');
   if(type==='image'&&s.metadata?.uri)p.src=s.metadata.uri;
   const n=createNode(type,{name:s.name||type,props:p,style:{base:styleFromPenpot(s)}});
   n.meta.locked=Boolean(s.blocked);n.meta.hidden=Boolean(s.hidden);ensureDesignNode(n);populatePenpotEffects(n,s);
@@ -124,7 +125,7 @@ function nodeHtml(n){
   if(n.type==='text'||n.type==='heading')return `<${n.type==='heading'?'h2':'p'} ${attrs}>${esc(n.props?.text||'')}</${n.type==='heading'?'h2':'p'}>`;
   if(n.type==='image')return `<img ${attrs} src="${esc(n.props?.src||'')}" alt="${esc(n.props?.alt||'')}" />`;
   if(n.type==='svgPath')return `<svg ${attrs} viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${esc(n.props?.path||'')}" /></svg>`;
-  if(n.type==='rawSvg')return `<div ${attrs}>${String(n.props?.markup||'').replace(/<script[\s\S]*?<\/script>/gi,'')}</div>`;
+  if(n.type==='rawSvg')return `<div ${attrs}>${sanitizeSvgMarkup(n.props?.markup??n.props?.svg??'')}</div>`;
   const children=(n.children||[]).map(nodeHtml).join('');return `<div ${attrs}>${children}</div>`;
 }
 function jsxNode(n,depth=2){const pad='  '.repeat(depth),st=n.style?.base||{},style=Object.keys(st).length?` style={${JSON.stringify(st)}}`:'';if(n.type==='text'||n.type==='heading')return `${pad}<${n.type==='heading'?'h2':'p'}${style}>${esc(n.props?.text||'')}</${n.type==='heading'?'h2':'p'}>`;if(n.type==='image')return `${pad}<img${style} src=${JSON.stringify(n.props?.src||'')} alt=${JSON.stringify(n.props?.alt||'')} />`;const c=(n.children||[]).map(x=>jsxNode(x,depth+1)).join('\n');return `${pad}<div${style}>${c?`\n${c}\n${pad}`:''}</div>`}

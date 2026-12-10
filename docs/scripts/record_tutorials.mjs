@@ -106,7 +106,8 @@ for (const id of ids) {
   const folders = scenario.folders || [];
   const ws = workspace(folders);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aud-tutorial-profile-'));
-  const designer = await startDesigner({ ASTRO_UI_DESIGNER_PICK_FOLDER: folders.map(f => path.join(ws, f)).join(path.delimiter) });
+  // Automation mode: scripted folder answers, and the bare address opens without the launch link.
+  const designer = await startDesigner({ ASTRO_UI_DESIGNER_E2E: '1', ASTRO_UI_DESIGNER_TRUST_LOCAL_CLIENTS: '1', ASTRO_UI_DESIGNER_PICK_FOLDER: folders.map(f => path.join(ws, f)).join(path.delimiter) });
   console.log(`Recording ${id} …`);
   const started = Date.now();
   const code = await new Promise(resolve => {

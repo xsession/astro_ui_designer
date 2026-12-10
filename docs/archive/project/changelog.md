@@ -2,6 +2,28 @@
 
 ## Unreleased · Next.js + Tailwind export, code components, design lint, Git PRs
 
+- **Build and release workflows**:
+  - `package-lock.json` is committed and the workflows install with `npm ci`, so every run uses the same packages. `npm run version:set` keeps the lockfile's version in step.
+  - All actions are updated to releases that run on Node.js 24 and are named by commit. Dependabot proposes updates once a month.
+  - A release must be on `main`, is created together with its files, and includes `SHA256SUMS.txt`. Desktop files are now named `astro-ui-designer-<version>-<system>-<architecture>` without spaces.
+  - The Windows and macOS jobs also run the project-file, SVG and local-host security tests. Runs on `main` are no longer cancelled by a newer push.
+- **Security hardening**:
+  - Raw SVG from project files and imports is reduced to an allowlist of drawing elements and attributes before it is shown or exported. Markup such as `<img onerror=…>` in a shared project file used to run script in the designer, which could then call the local file API.
+  - The designer page, which carries the API token, is served only to a browser that opened this start's launch link (`…/?token=…`, printed in the terminal). The plain address shows a locked page. Another program on the computer can no longer fetch the token.
+  - The host sends a Content-Security-Policy and refuses to listen on a non-loopback address unless `ASTRO_UI_DESIGNER_ALLOW_REMOTE=1` is set.
+  - Workspace paths are resolved through symbolic links before the containment check, files are written atomically, and Git paths can no longer be read as options.
+  - Git, GitHub CLI and folder dialogs no longer block the host while they run.
+- **Saving and opening**:
+  - **Save Project** writes back to the project's file (first save asks where), with **Save Project As…** (`Ctrl+Shift+S`). Browsers without file access still download. A project counts as saved only after the write finished.
+  - Files that are not designer projects, damaged files and files from a newer version are refused with a message that says why.
+  - A notice appears when the project is too large for crash recovery, instead of recovery silently stopping.
+  - Raw SVG no longer disappears in Simulate mode.
+- **Help and naming**:
+  - Help has Documentation (`F1`), Tutorials and Report an Issue. About has a single Close button and links.
+  - The product is called Universal UI Designer everywhere: desktop package, VS Code extension, generated files. The desktop app keeps using its existing profile folder.
+  - Clearer menu labels, and shortcuts a browser keeps for itself (`Ctrl+N`) are no longer advertised in a browser tab (`Alt+Shift+N` creates a project there).
+  - A new image uses a built-in placeholder instead of loading one from a third-party server.
+- **Project hygiene**: one version source (`VERSION`, `npm run version:set`), exact dependency versions, complete package metadata, `npm run sync:designer` with a test that the VS Code copy matches, a feature index in the docs, misplaced and duplicate pages moved or removed, old launcher duplicates and stray binaries removed.
 - **Zero-to-hero video tutorials**: two recorded walkthroughs, "Build a UI from zero" and "Rework an existing GUI", each with captions, chapters, screenshots and a written page. `npm run docs:tutorials` re-records them from the real app (scripted input in off-screen Electron, ffmpeg). Example apps are in `examples/tutorial/`.
 - **Plain HTML/CSS projects round-trip**:
   - `.html` pages are parsed with a real HTML parser and stylesheets with a brace-checked CSS scan, so reviewed patches work for vanilla JS/TS projects. They used to fail with "portable-markup did not provide a validated syntax tree".
@@ -14,7 +36,7 @@
   - A one-script app with an empty `<div id="app">` is recognised as built at runtime.
   - New CSS declarations in reviewed patches no longer get a literal `\n` or a doubled `;`. A plain-colour `background` shorthand takes `background-color` edits in place, in both reviewed and automatic write-back.
   - The review diff scrolls to the first change.
-- **React import of real apps (tested on manushop)**:
+- **React import of real apps (tested on a production React and Tailwind monorepo)**:
   - Component usages are linked to the imported components (default, named, aliased and `React.lazy` imports). `<Header />` is no longer imported as an HTML `header`.
   - Component roots fit where they are used (no 100vh page styling).
   - Route screens (`route === "…"`) are named and only the first is shown. Suspense fallbacks are hidden, and `{x || "text"}` shows its literal.

@@ -22,7 +22,7 @@ try {
   for(const [subdir,from] of [['standalone/js','../standalone/js/lvgl-patch.mjs'],['vscode-extension/designer/js','../vscode-extension/designer/js/lvgl-patch.mjs']]){fs.mkdirSync(path.join(dir,subdir),{recursive:true});fs.copyFileSync(new URL(from,import.meta.url),path.join(dir,subdir,'lvgl-patch.mjs'));}
   fs.copyFileSync(new URL('../vscode-extension/lib/typescript-compiler.mjs',import.meta.url),path.join(lib,'typescript-compiler.mjs'));
   fs.copyFileSync(new URL('../vscode-extension/lib/roundtrip-node.mjs',import.meta.url),path.join(lib,'roundtrip-node.mjs'));
-  for(const name of ['preview-literals.mjs','preview-generated.mjs'])fs.copyFileSync(new URL('../vscode-extension/lib/'+name,import.meta.url),path.join(lib,name));
+  for(const name of ['preview-literals.mjs','preview-generated.mjs','safe-path.cjs'])fs.copyFileSync(new URL('../vscode-extension/lib/'+name,import.meta.url),path.join(lib,name));
   fs.writeFileSync(path.join(pkg,'package.json'),JSON.stringify({name:'typescript',version:'7.0.2',type:'module',exports:'./index.js'}));
   fs.writeFileSync(path.join(pkg,'index.js'),'export const version = "7.0.2";');
   const helper=await import(pathToFileURL(path.join(lib,'typescript-compiler.mjs')).href);

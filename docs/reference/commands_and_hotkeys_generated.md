@@ -4,18 +4,19 @@
 
 Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides are project/local preferences and are not listed here.
 
-## Core commands (97)
+## Core commands (101)
 
 | Command ID | Category | Label | Default bindings | Description |
 |---|---|---|---|---|
-| `project.new` | Project | New Project | `Ctrl+N` | Create a new sample designer project. |
-| `project.open` | Project | Open Project JSON | `Ctrl+O` | — |
-| `project.save` | Project | Save Designer Project | `Ctrl+S` | — |
+| `project.new` | Project | New Project | `Ctrl+N`, `Alt+Shift+N` | Create a new sample designer project. |
+| `project.open` | Project | Open Project… | `Ctrl+O` | Open a saved .astro-ui.json project file. |
+| `project.save` | Project | Save Project | `Ctrl+S` | Save to the project file. The first save asks where. |
+| `project.saveAs` | Project | Save Project As… | `Ctrl+Shift+S` | Save the project to a new file. |
 | `project.exportAstro` | Project | Export Astro ZIP | `Ctrl+Shift+E` | — |
 | `project.exportPrototype` | Project | Export Prototype (HTML) | `Ctrl+Alt+P` | One self-contained HTML file with every page, interactions, state and images. Opens offline in any browser. |
 | `project.settings` | Project | Project Settings | — | — |
 | `project.breakpoints` | Project | Manage Breakpoints | — | — |
-| `project.exampleMprog` | Project | Load MProg Draw.io Example | — | Load the bundled MProg Firmware Collector project derived from design.drawio. |
+| `project.exampleMprog` | Project | Load Desktop Tool Example | — | Load the bundled desktop tool project that was converted from a Draw.io diagram. |
 | `page.new` | Page | Create Page | `Ctrl+Alt+N` | — |
 | `page.edit` | Page | Edit Active Page | — | — |
 | `page.duplicate` | Page | Duplicate Active Page | — | — |
@@ -90,7 +91,7 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `workspace.captureScreen` | Workspace | Capture Screen as Page | — | Capture what the running app shows now (Live view) as a new page of editable layers. |
 | `workspace.trainFramework` | Workspace | Train a Framework… | — | Teach the designer an unsupported UI framework from example code, map its widgets, and save a shareable import/export plugin. |
 | `project.exportTrained` | Project | Export with a Trained Plugin… | — | Write the current page in a framework you trained (Train a Framework). |
-| `workspace.learnFramework` | Workspace | Learn a Framework… | — | Analyze Python GUI examples and save a reusable importer plugin. |
+| `workspace.learnFramework` | Workspace | Learn a Python Framework… | — | Analyze Python GUI examples and save a reusable importer plugin. For other languages use Train a Framework. |
 | `workspace.importExisting` | Workspace | Import Existing Project… | `Ctrl+Shift+I` | Browse a project folder, auto-detect an installed round-trip adapter, and import its UI. |
 | `workspace.open` | Workspace | Open Workspace | `Ctrl+Alt+O` | — |
 | `workspace.rescan` | Workspace | Rescan Workspace | — | — |
@@ -101,7 +102,10 @@ Generated from `commandDefinitions()` in `standalone/js/app.js`. User overrides 
 | `workspace.connectPreview` | Workspace | Connect Running Preview | — | — |
 | `help.startScreen` | Help | Start Screen | — | Templates, recent projects and appearance. |
 | `agent.open` | Workspace | Open Design Agent | — | Prompt a local model using the canvas selection and review its draft. |
-| `sync.agentLink` | Workspace | Toggle Agent Link (designer-project.json) | — | Two-way live sync with designer-project.json in the workspace, for local LLM agents using the MCP server. |
+| `sync.agentLink` | Workspace | Toggle Agent Link | — | Keep the design in step with designer-project.json in the workspace, so a local AI agent can read and edit it through the MCP server. |
+| `help.documentation` | Help | Documentation | `F1` | Open the user guide in your browser. |
+| `help.tutorials` | Help | Tutorials | — | Step-by-step lessons with videos, from first page to source round-trip. |
+| `help.reportIssue` | Help | Report an Issue… | — | Open the issue tracker in your browser. |
 | `help.about` | Help | About Universal UI Designer | — | — |
 | `workspace.roundtrip` | Workspace | Open Round-trip Studio | `Ctrl+Alt+T` | — |
 | `build.validate` | Build | Validate Project | `Ctrl+Alt+V` | — |

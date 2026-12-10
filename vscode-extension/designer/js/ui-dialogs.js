@@ -74,7 +74,7 @@ function focusables(root) {
  * Generic dialog. fields: [{ name, label, value, type:'text'|'textarea'|'select'|'number', options, placeholder, required, hint }]
  * Resolves to the values object, true (no fields), or null when cancelled.
  */
-export function uiDialog({ title = '', message = '', fields = [], confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, validate = null } = {}) {
+export function uiDialog({ title = '', message = '', fields = [], confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, validate = null, links = [] } = {}) {
   const d = doc();
   if (!d) return Promise.resolve(fields.length ? null : false);
   const host = layer('dialog-layer', 'dialog-layer');
@@ -93,6 +93,12 @@ export function uiDialog({ title = '', message = '', fields = [], confirmLabel =
     head.appendChild(h);
     const form = d.createElement('form'); form.className = 'modal-body ui-dialog-body'; form.noValidate = true;
     if (message) { const p = d.createElement('p'); p.className = 'ui-dialog-message'; p.textContent = message; form.appendChild(p); }
+    if (links.length) {
+      // Links open outside the designer; the host decides how (browser tab, system browser, VS Code).
+      const list = d.createElement('p'); list.className = 'ui-dialog-links';
+      for (const link of links) { const a = d.createElement('a'); a.href = link.href; a.textContent = link.label; a.target = '_blank'; a.rel = 'noopener noreferrer'; list.appendChild(a); }
+      form.appendChild(list);
+    }
     const inputs = {};
     for (const f of fields) {
       const row = d.createElement('label'); row.className = 'ui-dialog-field';
@@ -118,7 +124,8 @@ export function uiDialog({ title = '', message = '', fields = [], confirmLabel =
     const cancel = d.createElement('button'); cancel.type = 'button'; cancel.textContent = cancelLabel; cancel.dataset.dialogCancel = '';
     const ok = d.createElement('button'); ok.type = 'submit'; ok.textContent = confirmLabel; ok.className = danger ? 'primary danger' : 'primary'; ok.dataset.dialogConfirm = '';
     ok.setAttribute('form', form.id = `ui-dialog-form-${toastSeq}`);
-    actions.append(cancel, ok);
+    // cancelLabel: null gives a single-button dialog for plain information.
+    if (cancelLabel) actions.append(cancel, ok); else actions.append(ok);
     modal.append(head, form, actions);
     backdrop.appendChild(modal);
     host.appendChild(backdrop);
@@ -161,6 +168,11 @@ export function uiDialog({ title = '', message = '', fields = [], confirmLabel =
 /** Drop-in for confirm(): resolves true/false. */
 export function uiConfirm(message, { title = 'Please confirm', confirmLabel = 'Continue', danger = false } = {}) {
   return uiDialog({ title, message, confirmLabel, danger });
+}
+
+/** Information with a single Close button. `links` = [{ label, href }]. */
+export function uiInfo(message, { title = 'Information', closeLabel = 'Close', links = [] } = {}) {
+  return uiDialog({ title, message, confirmLabel: closeLabel, cancelLabel: null, links });
 }
 
 /** Drop-in for prompt(): resolves the string or null. */

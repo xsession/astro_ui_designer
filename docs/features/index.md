@@ -1,0 +1,52 @@
+# Feature notes
+
+Design notes for individual features: what each one does, how it is built and its limits. Several were written for a specific version and say so; the [capability reference](../reference/capability_status.md) and the tests are the authority for current behaviour.
+
+## Features
+
+- [Advanced manual editing](advanced_manual_editing.md)
+- [Animation Editor — CSS and JavaScript Motion Authoring](animation_editor.md)
+- [Architecture](architecture.md)
+- [Astro UI Designer MCP](mcp.md)
+- [Canvas flow and CSS rules](canvas_flow_css.md)
+- [Component Lab](component_lab.md)
+- [Composition Workbench](composition_workbench.md)
+- [CSS Editing Utilities](css_editing_utilities.md)
+- [CSS Tools workflow](css_tools.md)
+- [Direct canvas manipulation](direct_manipulation.md)
+- [Draw.io / diagrams.net interchange](drawio_interchange.md)
+- [Draw.io reference-project workflow — 2.20](drawio_reference_project.md)
+- [Editable Hotkey System](hotkeys.md)
+- [Existing project import](project_import.md)
+- [Export / import runnability](export_import_runnability.md)
+- [Global tooltips](tooltips.md)
+- [Hermes Agent integration](hermes_agent.md)
+- [Layout Synth → Astro UI Designer: complete round-trip architecture](layout_synth_roundtrip_integration.md)
+- [Low-friction workflow and cognitive accessibility](low_friction_workflow.md)
+- [Multi-page interaction through events](multi_page_events.md)
+- [Multi-platform Import / Export](platform_interchange.md)
+- [Next.js + Tailwind export, code components, design-system lint and Git PRs](nextjs_tailwind_export.md)
+- [Page and project simulation](simulation.md)
+- [Page Entity Lifecycle](page_entities.md)
+- [Penpot-informed prototype and live round-trip workflow](penpot_live_workflow.md)
+- [Plugin SDK](plugin_sdk.md)
+- [Qt Quick / QML round-trip adapter](qml_roundtrip.md)
+- [Relocatable Dock and Section System](relocatable_docks.md)
+- [Universal color picker integration](color_picker_integration.md)
+- [VS Code Extension](vscode_extension.md)
+
+## Research, audits and design reviews
+
+- [2.19 Dense Clean UI review and refactor](ui_ux_refactor_2_19.md)
+- [Astro UI Designer 2.16 — Functionality Audit](functionality_audit.md)
+- [Full Feature Matrix — Storybook + Penpot Clean-Room Edition](full_feature_matrix.md)
+- [Manual Canvas & Layout Editing — Clean-Room Research and Implementation](manual_layout_cleanroom_research.md)
+- [Penpot 2.17 Clean-Room Research and Implementation Map](penpot_cleanroom_research.md)
+- [Plasmic clean-room research and implementation map](plasmic_cleanroom_research.md)
+- [Product Specification — Astro UI Designer Pro](product_spec.md)
+- [pwtk round-trip review and hardening](pwtk_roundtrip_review.md)
+- [Qt Designer Workflow Parity Map](qt_designer_parity.md)
+- [Reference Notes](reference_notes.md)
+- [Storybook Clean-Room Research and Implementation Map](storybook_cleanroom_research.md)
+- [UI/UX Audit and Remediation Report](ui_ux_audit_and_fixes.md)
+- [Web Research and Implementation Roadmap](web_research_and_implementation.md)

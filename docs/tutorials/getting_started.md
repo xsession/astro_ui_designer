@@ -30,7 +30,7 @@ This tutorial starts the local designer and explains how to open the desktop win
        start_designer.bat
        ```
 
-3. The host opens the application and prints its URL, normally `http://127.0.0.1:8766`. If no browser opens, visit that address manually.
+3. The host opens the application in your browser. It also prints a link of the form `http://127.0.0.1:8766/?token=…`. If no browser opens, or you want another browser, open that link. The plain address without the token shows a locked page: the token is what proves that the page was opened by you and not by another program on the computer. Each start creates a new token, so treat the link like a password and do not share it.
 4. Stop the host with `Ctrl+C` in the terminal.
 
 Pass `--no-browser` to start the host without opening a window. `--help` lists the starter options. `npm start` is an alternative browser launcher.
@@ -51,6 +51,6 @@ Run `./start_electron.sh` (Linux and macOS) or `start_electron.bat` (Windows). T
 
 ## VS Code
 
-Build the extension with `npm run package:vscode`, install the generated VSIX from `vscode-extension/dist/`, then run **Astro UI Designer: Open Designer** from the Command Palette.
+Build the extension with `npm run package:vscode`, install the generated VSIX from `vscode-extension/dist/`, then run **Universal UI Designer: Open Designer** from the Command Palette.
 
 Next: [make your first edit](first_design.md).

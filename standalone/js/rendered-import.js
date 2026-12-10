@@ -5,6 +5,7 @@
 // The result is a visual copy, not a source-mapped round trip.
 
 import { createProject, createNode } from './model.js';
+import { sanitizeSvgMarkup } from './svg-sanitize.js';
 
 const camel = k => String(k).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 const HEADINGS = /^h[1-6]$/;
@@ -99,7 +100,7 @@ export function snapshotToNodes(snapshot) {
     if (type === 'heading') props.level = r.tag.slice(1);
     if (type === 'link') props.href = r.href || '#';
     if (type === 'image') { props.src = r.src; props.alt = r.alt || ''; stats.images++; }
-    if (type === 'rawSvg') { props.markup = r.svg; stats.icons++; }
+    if (type === 'rawSvg') { props.markup = sanitizeSvgMarkup(r.svg); stats.icons++; }
     if (['input', 'textarea'].includes(type)) { props.placeholder = r.placeholder || ''; props.value = r.value || ''; if (type === 'input') props.inputType = r.inputType || 'text'; stats.inputs++; }
     if (type === 'checkbox' || type === 'radio') { props.checked = r.checked; props.label = r.ariaLabel || ''; stats.inputs++; }
     if (type === 'select') { props.options = (r.options || []).join('\n'); stats.inputs++; }

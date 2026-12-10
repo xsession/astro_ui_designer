@@ -25,4 +25,23 @@ try {
   const bad=spawnSync(process.execPath,[script],{env:{...process.env,RELEASE_TAG:version==='0.0.0'?'v9.9.9':'v0.0.0',GITHUB_OUTPUT:output},encoding:'utf8'});
   assert.notEqual(bad.status,0);assert.match(bad.stderr,/tag requires/);
 } finally {fs.rmSync(dir,{recursive:true,force:true});}
+// Workflow rules that a reviewer would otherwise have to check by eye.
+const repo=fileURLToPath(new URL('..',import.meta.url)),workflows=path.join(repo,'.github','workflows');
+for (const file of fs.readdirSync(workflows)) {
+  const text=fs.readFileSync(path.join(workflows,file),'utf8');
+  // An action is named by its full commit, so a moved tag cannot change what runs.
+  for (const [,action] of text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)) assert.match(action,/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/,`${file}: ${action} is pinned to a commit`);
+  assert.match(text,/^permissions:\n {2}contents: read$/m,`${file}: the default token is read-only`);
+  // Text that a contributor controls reaches a shell only through an environment variable.
+  let runIndent=-1;
+  for (const line of text.split('\n')) {
+    const indent=line.search(/\S/);
+    if (/^\s*(?:-\s+)?run:/.test(line)) runIndent=indent; else if (indent>=0&&indent<=runIndent) runIndent=-1;
+    if (runIndent>=0) assert.doesNotMatch(line,/\$\{\{\s*(inputs\.|github\.event\.|github\.head_ref|github\.ref_name)/,`${file}: ${line.trim()}`);
+  }
+  for (const [,checkout] of text.matchAll(/uses: actions\/checkout@[^\n]*\n((?: {8,}[^\n]*\n)*)/g)) assert.match(checkout,/persist-credentials: false/,`${file}: checkout does not leave the token in the working copy`);
+}
+// Release files are published under the names the build gives them; a space would be rewritten by GitHub.
+const builder=fs.readFileSync(path.join(repo,'electron-builder.yml'),'utf8'),artifactName=/^artifactName:\s*(.+)$/m.exec(builder)?.[1]||'';
+assert.ok(artifactName&&!/\s/.test(artifactName),'electron-builder.yml sets an artifactName without spaces');
 console.log('Release workflow checks passed');

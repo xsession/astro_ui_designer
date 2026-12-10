@@ -24,9 +24,9 @@ These four features close the remaining P1 items from the [competitor gap report
 - Every element keeps its `ui-<id>` class and `data-ui-id`. Actions, bindings and visibility rules are written as `data-ui-*` attributes, the same as in the Astro export. As a result, behaviour, shared state and cross-page events work unchanged.
 - The local MCP server and the in-editor agent accept `export` with `target: "next"` or `"next-css"` (and `"prototype"` for the [shareable prototype](../how_to/share_prototype.md)).
 
-## Code component mapping
+## Code Component Mapping
 
-**File → Export → Code component mapping…** maps a designer element type (for example `<button>`) or a designer component to a real React component in your codebase:
+**File → Export → Code Component Mapping…** maps a designer element type (for example `<button>`) or a designer component to a real React component in your codebase:
 
 - **Import path**: a package, an alias (`@/components/ui/button`) or a path relative to the project root (`./components/Pill`). Relative paths are rewritten for nested routes.
 - **Component name** and **export kind**: `import { Button }` or `import Button`.

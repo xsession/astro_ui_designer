@@ -83,8 +83,11 @@ assert.match(app, /async function disconnectLivePreview\(\)[\s\S]*?if\(bridge\?\
 const version = read('VERSION').trim();
 assert.equal(JSON.parse(read('package.json')).version, version, 'package version matches VERSION');
 assert.equal(JSON.parse(read('vscode-extension/package.json')).version, version, 'extension version matches VERSION');
-assert.ok(read('vscode-extension/designer/js/app.js').includes(`function appVersion(){return '${version}'}`), 'extension runtime version matches VERSION');
-assert.match(app, new RegExp(`function appVersion\\(\\)\\{return '${version.replace(/\./g, '\\.')}'\\}`), 'runtime version matches VERSION');
+// The designer carries no version of its own: the host writes it into the page.
+assert.doesNotMatch(app, /function appVersion\(\)\{return '/, 'no version number is hard-coded in the designer');
+assert.match(app, /meta\[name="aud-version"\]/, 'the designer reads the version from the page');
+assert.match(read('launch-designer.mjs'), /<meta name="aud-version" content="\$\{appVersion\}"/, 'the local host writes the version into the page');
+assert.match(read('vscode-extension/lib/webview.js'), /<meta name="aud-version" content="\$\{version\}">/, 'the VS Code host writes the version into the page');
 assert.doesNotMatch(app, /2\.24\.0-penpot-live-loop/);
 
 // Phase 3: information architecture.

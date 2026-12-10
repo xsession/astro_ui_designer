@@ -22,6 +22,6 @@ try{
   assert.ok(files.includes('src/data/ui-queries.ts'),'query module exported');
   assert.ok(files.includes('src/composition/ui-composition.json'),'composition manifest exported');
   assert.deepEqual(await browser.runtimeErrors(),[],'no runtime errors');
-  await browser.screenshot('14-plasmic-composition-1600x900.png');
+  await browser.screenshot('tests/screenshots/14-plasmic-composition-1600x900.png');
   console.log('plasmic-browser.test: OK');
 } finally {await browser.close();}

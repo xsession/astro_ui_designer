@@ -2,7 +2,7 @@ import { patchLvglLiterals } from './lvgl-patch.mjs';
 import { getRoundTripAdapter } from './roundtrip-adapter-sdk.js';
 import { patchQmlSource } from './qml-io.js';
 /**
- * Source round-trip workspace primitives for Astro UI Designer.
+ * Source round-trip workspace primitives for Universal UI Designer.
  *
  * The module is intentionally framework-neutral. It keeps source identity,
  * change review and preview configuration separate from the canvas model so

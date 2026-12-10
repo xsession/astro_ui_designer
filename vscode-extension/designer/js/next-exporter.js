@@ -5,6 +5,7 @@ import { generateAstroProject } from './astro-exporter.js';
 import { nodeTailwind } from './tailwind.js';
 import { resolveNavigateUrl } from './page-events.js';
 import { allNodes } from './model.js';
+import { sanitizeSvgMarkup } from './svg-sanitize.js';
 
 const slug = v => String(v || 'node').replace(/[^A-Za-z0-9_-]/g, '-');
 const pascal = v => (String(v || 'Component').replace(/[^A-Za-z0-9]+(.)?/g, (_, c) => (c || '').toUpperCase()).replace(/^./, c => c.toUpperCase()).replace(/^[^A-Za-z]/, 'C$&')) || 'Component';
@@ -112,7 +113,7 @@ function renderNode(node, ctx, depth) {
   const tag = node.type === 'heading' ? `h${Math.min(6, Math.max(1, Number(node.props?.level) || 2))}` : TAGS[node.type] || 'div';
   const attrs = `${attr('data-ui-id', node.id)}${attr('className', classes)}${propsAttrs(node, ctx.project)}${styleObject(tw.inline)}`;
   if (VOID.has(tag)) return `${pad}<${tag}${attrs} />`;
-  if (node.type === 'rawSvg' && node.props?.markup) return `${pad}<${tag}${attrs} dangerouslySetInnerHTML={{ __html: ${JSON.stringify(String(node.props.markup))} }} />`;
+  if (node.type === 'rawSvg' && (node.props?.markup ?? node.props?.svg)) return `${pad}<${tag}${attrs} dangerouslySetInnerHTML={{ __html: ${JSON.stringify(sanitizeSvgMarkup(node.props.markup ?? node.props.svg))} }} />`;
   const inner = [];
   const propBinding = ctx.inComponent && /^props\.([A-Za-z_$][\w$]*)$/.exec(String(node.bindings?.text || ''));
   if (TEXT_TYPES.has(node.type) && propBinding) { const def = ctx.component?.props?.find(cp => cp.name === propBinding[1]); inner.push(`${pad}  {props.${propBinding[1]} ?? ${JSON.stringify(String(def?.default ?? node.props?.text ?? ''))}}`); }

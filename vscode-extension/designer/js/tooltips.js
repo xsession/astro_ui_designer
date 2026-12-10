@@ -1,9 +1,9 @@
 import { COMPONENTS } from './registry.js';
 
 export const STATIC_CONTROL_TOOLTIPS = Object.freeze({
-  'new-btn':'Create a new Astro UI Designer project.',
-  'open-btn':'Open an Astro UI Designer project JSON file.',
-  'save-btn':'Save the current designer project as JSON. Shortcut: Ctrl/Cmd+S.',
+  'new-btn':'Create a new project.',
+  'open-btn':'Open a saved project file (.astro-ui.json).',
+  'save-btn':'Save the project to its file. The first save asks where. Shortcut: Ctrl/Cmd+S.',
   'undo-btn':'Undo the last project edit. Shortcut: Ctrl/Cmd+Z.',
   'redo-btn':'Redo the last undone project edit.',
   'cut-btn':'Cut the selected node to the designer clipboard.',
@@ -59,7 +59,7 @@ export const MENU_TOOLTIPS = Object.freeze({
   view:'Open canvas, preview, zoom and dock visibility commands.',
   sync:'Connect previews and synchronize or review workspace changes.',
   check:'Validate the project and open testing and audit tools.',
-  help:'Open documentation and information about Astro UI Designer.'
+  help:'Documentation, tutorials, issue reporting and version information.'
 });
 
 export const DOCK_PANEL_TOOLTIPS = Object.freeze({

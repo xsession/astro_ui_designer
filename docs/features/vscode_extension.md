@@ -1,5 +1,7 @@
 # VS Code Extension
 
+> This page describes an earlier, larger version of the extension and uses its command names. For the extension as it ships now, see [Use the VS Code extension](../how_to/vscode.md).
+
 ## Purpose
 
 The VS Code extension turns Astro UI Designer into a native part of a normal Astro coding workspace without replacing the text editor or requiring a separate application architecture.

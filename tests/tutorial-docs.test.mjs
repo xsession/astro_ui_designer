@@ -29,14 +29,8 @@ const nav = fs.readFileSync(path.join(root, 'mkdocs.yml'), 'utf8');
 for (const page of ['zero_to_hero', 'zero_to_hero_build_from_zero', 'zero_to_hero_rework_existing_gui']) assert.ok(nav.includes(`tutorials/${page}.md`), `${page} is in the navigation`);
 assert.match(fs.readFileSync(path.join(root, 'package.json'), 'utf8'), /"docs:tutorials": "node docs\/scripts\/record_tutorials\.mjs"/);
 
-// Fixes the recordings rely on
-const css = fs.readFileSync(path.join(root, 'standalone/styles.css'), 'utf8');
-assert.ok(css.includes('.unit-select,.field-combo>.unit-select{position:absolute;right:2px;top:2px;bottom:2px;width:42px;'), 'the unit picker stays narrow inside property rows, so the value field can be clicked');
-const app = fs.readFileSync(path.join(root, 'standalone/js/app.js'), 'utf8');
-assert.ok(/p\.children\.splice\(i,1,inst\);setSelection\(\[inst\.id\],inst\.id\)/.test(app), 'extracting a component selects the new instance');
-assert.ok(/if\(root&&root!==state\.project\.workspace\?\.rootPath\)\{try\{const wasDirty=state\.dirty;await openWorkspacePath\(root\)/.test(app), 'Import Rendered UI from a newly picked folder opens that folder as the workspace');
-assert.ok(app.includes("const rootPath=root||state.project.workspace?.rootPath||'';"));
-assert.ok(fs.readFileSync(path.join(root, 'launch-designer.mjs'), 'utf8').includes('process.env.ASTRO_UI_DESIGNER_PICK_FOLDER'), 'scripted runs can answer the folder picker');
+// Behaviour the recordings rely on is tested where it lives: the unit picker and component extraction
+// in tests/e2e/scenarios.js, the scripted folder picker in tests/server-security.test.mjs.
 for (const f of ['legacy-site/index.html', 'legacy-site/styles.css', 'shop-app/package.json', 'shop-app/serve.mjs', 'shop-app/src/main.js', 'shop-app/src/strings.js', 'shop-app/src/styles.css']) assert.ok(fs.existsSync(path.join(root, 'examples/tutorial', f)), `fixture ${f}`);
 
 console.log('tutorial-docs.test.mjs passed');

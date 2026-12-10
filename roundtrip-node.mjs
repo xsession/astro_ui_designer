@@ -1,13 +1,14 @@
 import { patchLvglLiterals } from './standalone/js/lvgl-patch.mjs';
 import { loadTypeScriptCompiler, requireTypeScriptCompiler } from './vscode-extension/lib/typescript-compiler.mjs';
 import fs from 'node:fs';
+import safePath from './vscode-extension/lib/safe-path.cjs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 
 const IGNORE_DIRS=new Set(['.git','node_modules','dist','build','.astro','.svelte-kit','.next','.nuxt','coverage','.venv','venv','__pycache__']);
 const WATCH_EXTS=new Set(['.astro','.tsx','.ts','.jsx','.js','.vue','.svelte','.html','.htm','.css','.scss','.sass','.less','.py','.c','.h','.cpp','.hpp','.qml','.qmltypes','.qrc','.qmlproject']);
 const safeRel=v=>String(v||'').replace(/\\+/g,'/').replace(/^\.\//,'').replace(/\/{2,}/g,'/');
-function safeJoin(root,rel){const base=path.resolve(root),target=path.resolve(base,safeRel(rel));if(target!==base&&!target.startsWith(base+path.sep))throw new Error('Path escapes workspace root');return target;}
+function safeJoin(root,rel){const base=path.resolve(root),target=path.resolve(base,safeRel(rel));if(target!==base&&!target.startsWith(base+path.sep))throw new Error('Path escapes workspace root');return safePath.assertInsideRoot(base,target,'Path escapes workspace root through a symbolic link');}
 function commandExists(command){if(!command)return false;if(path.isAbsolute(command))return fs.existsSync(command);const probe=spawnSync(process.platform==='win32'?'where':'which',[command],{stdio:'ignore'});return probe.status===0;}
 function firstCommand(candidates=[]){return (candidates||[]).find(commandExists)||'';}
 function fingerprint(content=''){let h=0x811c9dc5;for(let i=0;i<String(content).length;i++){h^=String(content).charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16).padStart(8,'0');}

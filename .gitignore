@@ -10,5 +10,6 @@ __pycache__/
 
 release/
 site/
-/package-lock.json
 /.vscode/settings.json
+# Screenshots and captures written while testing against other projects
+/artifacts/

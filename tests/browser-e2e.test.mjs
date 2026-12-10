@@ -108,7 +108,8 @@ const gitProject=path.join(fixtures,'git-project');fs.mkdirSync(gitProject,{recu
 let gitAvailable=true;
 for(const args of [['init','-q'],['config','user.name','Workbench Test'],['config','user.email','workbench@example.invalid'],['add','demo.txt'],['commit','-qm','Initial fixture']]){const result=spawnSync('git',['-C',gitProject,...args],{encoding:'utf8'});if(result.status!==0){gitAvailable=false;break}}
 
-const server = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], { env: { ...process.env, ASTRO_UI_DESIGNER_PORT: String(appPort), ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_E2E: '1', LLM_BASE_URL: `http://127.0.0.1:${model.address().port}/v1`, AUD_AGENT_HOME: personal }, stdio: ['ignore', 'ignore', 'inherit'] });
+const sessionToken = 'browser-e2e-session-token-0123456789abcdef';
+const server = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], { env: { ...process.env, ASTRO_UI_DESIGNER_PORT: String(appPort), ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_E2E: '1', ASTRO_UI_DESIGNER_TOKEN: sessionToken, LLM_BASE_URL: `http://127.0.0.1:${model.address().port}/v1`, AUD_AGENT_HOME: personal }, stdio: ['ignore', 'ignore', 'inherit'] });
 const browserArgs = ['--headless=new', '--no-sandbox', '--no-first-run', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars'];
 if (path.basename(browserPath).startsWith('vivaldi')) browserArgs.push('--disable-vivaldi');
 const chrome = spawn(browserPath, [...browserArgs, `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
@@ -116,10 +117,12 @@ let cdp, failed = 0;
 try {
   const appUrl = `http://127.0.0.1:${appPort}/?nostart`;
   const localFetch = url => fetch(url, { signal: AbortSignal.timeout(1000) });
-  await waitFor(() => localFetch(`http://127.0.0.1:${appPort}/`).then(r => r.ok), { label: 'designer server' });
+  await waitFor(() => localFetch(`http://127.0.0.1:${appPort}/styles.css`).then(r => r.ok), { label: 'designer server' });
   const target = await waitFor(async () => (await (await localFetch(`http://127.0.0.1:${cdpPort}/json/list`)).json()).find(t => t.type === 'page'), { label: 'Chrome DevTools' });
   cdp = new Cdp(target.webSocketDebuggerUrl); await cdp.open();
   await cdp.send('Page.enable'); await cdp.send('Runtime.enable');
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCookie', { name: `aud_session_${appPort}`, value: sessionToken, url: `http://127.0.0.1:${appPort}/`, httpOnly: true, sameSite: 'Lax' });
   const widths = String(process.env.E2E_WIDTHS || '1440,1024').split(',').map(Number).filter(Boolean);
   for (const [i, width] of widths.entries()) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: width >= 1280 ? 900 : 768, deviceScaleFactor: 1, mobile: false });

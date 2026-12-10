@@ -1,11 +1,22 @@
 const { app, BrowserWindow, dialog, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
 
 let backend;
 let window;
 let quitting = false;
 const smoke = process.argv.includes('--smoke-test');
+// The designer page is only served to a client that presents this session's token.
+const sessionToken = crypto.randomBytes(24).toString('hex');
+
+// Up to 1.0.4 the app was named "Astro UI Designer". Keep using that profile folder when it exists,
+// so recent projects, shortcuts and learned plugins survive the rename.
+try {
+  const legacyProfile = path.join(app.getPath('appData'), 'Astro UI Designer');
+  if (fs.existsSync(legacyProfile) && !fs.existsSync(app.getPath('userData'))) app.setPath('userData', legacyProfile);
+} catch {}
 
 let backendStopPromise;
 function stopBackend() {
@@ -29,7 +40,7 @@ function startBackend() {
     const root = app.getAppPath();
     const child = spawn(process.execPath, [path.join(root, 'launch-designer.mjs'), '--no-browser'], {
       cwd: root,
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_PORT: smoke ? '0' : (process.env.ASTRO_UI_DESIGNER_DESKTOP_PORT || '18766'), AUD_ELECTRON_PARENT_PIPE: '1' },
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', ASTRO_UI_DESIGNER_HOST: '127.0.0.1', ASTRO_UI_DESIGNER_PORT: smoke ? '0' : (process.env.ASTRO_UI_DESIGNER_DESKTOP_PORT || '18766'), AUD_ELECTRON_PARENT_PIPE: '1', ASTRO_UI_DESIGNER_TOKEN: sessionToken },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -90,7 +101,7 @@ async function launch() {
     try { if (['http:', 'https:'].includes(new URL(url).protocol)) shell.openExternal(url); } catch {}
     return { action: 'deny' };
   });
-  await window.loadURL(address);
+  await window.loadURL(`${address}/?token=${sessionToken}`);
   if (smoke) await runSmokeTest();
 }
 

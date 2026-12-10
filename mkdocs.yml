@@ -64,6 +64,7 @@ nav:
       - Workspace API: reference/workspace_api_generated.md
       - Package scripts: reference/package_scripts_generated.md
       - Plugin SDK: reference/plugin_sdk.md
+      - Feature notes: features/index.md
       - Local LLM integration: reference/local_llm_integration.md
       - Next.js export, code components, lint and PRs: features/nextjs_tailwind_export.md
       - Shareable prototype: how_to/share_prototype.md
@@ -75,6 +76,7 @@ nav:
   - Contributor:
       - Development: contributor/development_environment.md
       - Tests: contributor/testing.md
+      - End-to-end tests: contributor/testing_e2e.md
       - Architecture: architecture/index.md
       - Documentation maintenance: contributor/documentation.md
       - Historical material: archive/index.md

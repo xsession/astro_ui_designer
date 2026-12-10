@@ -17,7 +17,7 @@ This documentation is organized using **Diátaxis** for user needs and **arc42**
 | I am modifying the application | [Contributor guide](../contributor/index.md) |
 | I need architectural detail | [arc42 architecture](../architecture/index.md) and [C4 views](../c4/index.md) |
 | I am operating the standalone or VS Code host | [Operations](../operations/index.md) |
-| I need the complete product narrative | [Advanced handbook](../astro_ui_designer_handbook.md) |
+| I need the complete product narrative | [Advanced handbook](earlier_pages/astro_ui_designer_handbook.md) |
 
 ## Documentation sets
 

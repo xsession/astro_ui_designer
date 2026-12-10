@@ -112,7 +112,7 @@ npm run test:mprog
 
 GitHub Actions runs the full suite on Linux with a virtual display and runs round-trip, VS Code, and browser checks on Windows and macOS. Successful Linux runs upload the VS Code extension package; desktop jobs upload unsigned Linux, Windows, and macOS packages as workflow artifacts. The workflow can also be started manually from the Actions tab.
 
-Use **Sync → Learn a Framework…** to derive a reusable static Python GUI importer from workspace examples. Learned plugins can be exported as JSON; see [project import](../../project_import.md#learn-a-python-gui-framework) for supported patterns and limitations.
+Use **Sync → Learn a Framework…** to derive a reusable static Python GUI importer from workspace examples. Learned plugins can be exported as JSON; see [project import](../../features/project_import.md#learn-a-python-gui-framework) for supported patterns and limitations.
 
 ## Upstream baseline
 

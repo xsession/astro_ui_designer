@@ -25,6 +25,7 @@
 
   async function closeOverlays() {
     for (const b of $$('.ui-dialog [data-dialog-cancel]')) b.click();
+    for (const b of $$('.ui-dialog [data-dialog-confirm]')) if (!b.closest('.ui-dialog').querySelector('[data-dialog-cancel]')) b.click(); // information dialogs have one button
     $('#modal-layer') && ($('#modal-layer').innerHTML = '');
     $('#popover-layer') && ($('#popover-layer').innerHTML = '');
     $$('.start-backdrop').forEach(x => x.remove());
@@ -182,7 +183,7 @@
 
     async commands() {
       await freshSample();
-      const skip = /^(project\.(open|exportAstro|new)|workspace\.(importExisting|open|rescan|livePreview|liveLoop|roundtrip)|sync\.|view\.(focusMode|toggleTheme|themeSystem|themeContrast|density)|help\.startScreen)$/;
+      const skip = /^(project\.(open|exportAstro|new)|workspace\.(importExisting|open|rescan|livePreview|liveLoop|roundtrip)|sync\.|view\.(focusMode|toggleTheme|themeSystem|themeContrast|density)|help\.(startScreen|documentation|tutorials|reportIssue))$/;
       const before = errors.length; const failed = [];
       for (const c of api().commands().filter(c => !c.id.startsWith('panel.') && !skip.test(c.id))) {
         api().selectNodes(nodes().filter(n => n.type === 'button' || n.type === 'link').slice(0, 2).map(n => n.id));
@@ -377,6 +378,11 @@
       $('.canvas-ctx-menu [data-ctx="edit.copyFormat"]').click(); await tick();
       api().selectNodes([text.id]); api().executeCommand('edit.pasteFormat'); await tick();
       eq(byId(text.id).style.base.fontWeight, byId(heading.id).style.base.fontWeight, 'paste format copies style');
+      api().selectNodes([text.id]); api().executeCommand('selection.extractComponent');
+      await until(() => $('.ui-dialog [data-dialog-confirm]'), 'component name dialog'); await confirmDialog();
+      const instance = api().getSelected();
+      eq(instance.type, 'componentInstance', 'extracting a component selects the new instance');
+      assert(!byId(text.id) && byId(instance.id), 'the instance replaces the extracted layer');
       const shell = $('#artboard-shell'), sr = shell.getBoundingClientRect();
       shell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: sr.left + 8, clientY: sr.bottom - 8 })); await tick();
       assert($$('.canvas-ctx-menu [data-ctx]').some(b => b.dataset.ctx === 'view.toggleGrid'), 'empty-canvas menu offers the grid toggle');
