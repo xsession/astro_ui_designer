@@ -1,6 +1,6 @@
 # Global tooltips
 
-Astro UI Designer uses one tooltip layer for contextual help across the workbench.
+Universal UI Designer uses one tooltip layer for contextual help across the workbench.
 
 ## Covered surfaces
 

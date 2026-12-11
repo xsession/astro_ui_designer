@@ -1,6 +1,6 @@
 # Qt Quick / QML round-trip adapter
 
-Astro UI Designer 2.17 includes a first-class `qml` round-trip backend for Qt Quick and Qt Quick Controls projects.
+The designer includes a first-class `qml` round-trip backend for Qt Quick and Qt Quick Controls projects.
 
 ## Detection
 

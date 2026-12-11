@@ -2,7 +2,7 @@
 
 This project targets **workflow parity with the visual GUI-authoring role of Qt Designer / Qt Creator Design mode**, translated to responsive HTML/CSS/Astro semantics. It does not attempt to clone Qt source code, binary formats, C++ build/debug tooling, or the Qt runtime.
 
-| Qt Designer / Creator concept | Astro UI Designer Pro equivalent | Status |
+| Qt Designer / Creator concept | Universal UI Designer equivalent | Status |
 |---|---|---|
 | Widget Box | Searchable component Palette | Implemented + browser-tested |
 | Form Editor | Responsive central Artboard | Implemented + visually tested |

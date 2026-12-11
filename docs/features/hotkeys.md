@@ -1,6 +1,6 @@
 # Editable Hotkey System
 
-Astro UI Designer 2.16 treats keyboard shortcuts as command bindings rather than hard-coded `keydown` branches.
+The designer treats keyboard shortcuts as command bindings rather than hard-coded `keydown` branches.
 
 ## Mode keys (2.25)
 

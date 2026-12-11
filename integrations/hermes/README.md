@@ -1,6 +1,6 @@
 # Hermes Agent integration
 
-Astro UI Designer provides two complementary Hermes integrations:
+Universal UI Designer provides two complementary Hermes integrations:
 
 1. a project-scoped MCP server (`mcp/server.mjs`), and
 2. an `astro-ui-designer` skill that teaches Hermes the safe workflow for using those tools.

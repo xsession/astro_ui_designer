@@ -1,6 +1,6 @@
 # Direct canvas manipulation
 
-Astro UI Designer 2.17.2 restores and extends direct geometry editing on the design canvas.
+The designer restores and extends direct geometry editing on the design canvas.
 
 ## What can be manipulated
 

@@ -1,13 +1,13 @@
 # CSS Editing Utilities
 
 **Version:** 2.10.0-color-pickers  
-**Purpose:** structured, source-safe CSS editing for Astro UI Designer
+**Purpose:** structured, source-safe CSS editing for Universal UI Designer
 
 ## Why this workbench exists
 
 The normal **Layout** inspector stays optimized for fast everyday geometry, Flex/Grid and typography edits. Compound CSS values become inefficient when exposed only as raw strings, so the **CSS Tools** workbench provides direct editors that still write ordinary CSS properties into the existing project model.
 
-Nothing in this workbench requires an Astro UI Designer runtime after export. Generated pages use standard CSS selectors, custom properties and pseudo classes.
+Nothing in this workbench requires a Universal UI Designer runtime after export. Generated pages use standard CSS selectors, custom properties and pseudo classes.
 
 ## Opening CSS Tools
 

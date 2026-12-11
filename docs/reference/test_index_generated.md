@@ -30,6 +30,7 @@ Generated from the packaged test directory.
 | `tests/drawio-io.test.mjs` | 90 |
 | `tests/editor-panels.test.mjs` | 79 |
 | `tests/electron-host.test.mjs` | 50 |
+| `tests/embed-origins.test.mjs` | 44 |
 | `tests/entry-finder.test.mjs` | 126 |
 | `tests/export-import-runnability.test.mjs` | 57 |
 | `tests/export-research.test.mjs` | 37 |
@@ -121,4 +122,4 @@ Generated from the packaged test directory.
 | `tests/workspace-tools.test.mjs` | 45 |
 | `tests/workspaces.test.mjs` | 78 |
 
-Total: **114** test modules.
+Total: **115** test modules.

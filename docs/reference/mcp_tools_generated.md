@@ -6,7 +6,7 @@ Generated from `integrations/hermes/mcp/server.mjs`. Input schemas remain author
 
 | Tool | Purpose |
 |---|---|
-| `project_summary` | Summarize the Astro UI Designer project model and simulation configuration. |
+| `project_summary` | Summarize the Universal UI Designer project model and simulation configuration. |
 | `validate_project` | Validate the designer project model and return issues. |
 | `list_pages` | List project page entities, routes, filenames, and root node IDs. |
 | `inspect_node` | Inspect one designer node semantically, including geometry, actions, bindings, and prototype interactions. |

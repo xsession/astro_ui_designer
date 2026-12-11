@@ -1,4 +1,4 @@
-# Astro UI Designer MCP
+# Universal UI Designer MCP
 
 The project ships a stdio MCP server at `integrations/hermes/mcp/server.mjs` and can be started with:
 

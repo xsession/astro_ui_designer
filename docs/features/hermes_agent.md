@@ -1,10 +1,10 @@
 # Hermes Agent integration
 
-Astro UI Designer 2.8.0 includes a local MCP server and a reusable `astro-ui-designer` skill for Hermes Agent.
+The designer includes a local MCP server and a reusable `astro-ui-designer` skill for Hermes Agent.
 
 ## Goals
 
-The integration gives Hermes semantic control of a single Astro UI Designer project without exposing a generic shell or unrestricted filesystem surface. It is intended for tasks such as:
+The integration gives Hermes semantic control of a single Universal UI Designer project without exposing a generic shell or unrestricted filesystem surface. It is intended for tasks such as:
 
 - inspect and review a visual Astro project;
 - build pages from existing design-system primitives;

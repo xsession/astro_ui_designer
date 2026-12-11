@@ -5,7 +5,7 @@
 
 ## Goal
 
-Astro UI Designer keeps CSS values source-friendly, but raw color codes alone are inefficient for visual design. Version 2.10 adds one shared paired control: an editable CSS text field remains the source of truth and a native visual swatch/picker sits beside it.
+Universal UI Designer keeps CSS values source-friendly, but raw color codes alone are inefficient for visual design. It provides one shared paired control: an editable CSS text field remains the source of truth and a native visual swatch/picker sits beside it.
 
 ## GUI coverage
 

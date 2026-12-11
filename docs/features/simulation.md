@@ -1,6 +1,6 @@
 # Page and project simulation
 
-Astro UI Designer 2.18 includes a deterministic simulator for the designer's declarative UI model. It is intended to test navigation, state, bindings, overlays, and interactions before exporting or writing source patches.
+The designer includes a deterministic simulator for the designer's declarative UI model. It is intended to test navigation, state, bindings, overlays, and interactions before exporting or writing source patches.
 
 ## Starting simulation
 

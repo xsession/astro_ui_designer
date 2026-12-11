@@ -1,6 +1,6 @@
-# Astro UI Designer project skill
+# Universal UI Designer project skill
 
-Use the project-scoped MCP tools to inspect, validate, arrange, simulate, and export Astro UI Designer projects. Prefer semantic project operations over arbitrary filesystem mutation. For source round-trip work, preserve source fingerprints, review patch plans, and reject stale writes.
+Use the project-scoped MCP tools to inspect, validate, arrange, simulate, and export Universal UI Designer projects. Prefer semantic project operations over arbitrary filesystem mutation. For source round-trip work, preserve source fingerprints, review patch plans, and reject stale writes.
 
 ## Recommended workflow
 1. Run `project_summary` and `list_pages` before a large change.

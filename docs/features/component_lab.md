@@ -1,6 +1,6 @@
 # Component Lab
 
-Component Lab is Astro UI Designer's isolated component development, documentation and test workspace. It is inspired by the useful workflow concepts of modern Storybook but is implemented independently on top of the editor's own component model.
+Component Lab is Universal UI Designer's isolated component development, documentation and test workspace. It is inspired by the useful workflow concepts of modern Storybook but is implemented independently on top of the editor's own component model.
 
 ## Open the Lab
 

@@ -1,6 +1,6 @@
 # Relocatable Dock and Section System
 
-Astro UI Designer 2.13 adds a Qt-style relocatable workbench. The editor no longer assumes that a tool belongs permanently to the left, right, or bottom region.
+The designer adds a Qt-style relocatable workbench. The editor no longer assumes that a tool belongs permanently to the left, right, or bottom region.
 
 ## What can be moved
 

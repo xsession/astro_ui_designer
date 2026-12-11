@@ -31,7 +31,7 @@ function explicitRects(hitList,bp){return hitList.map(h=>{const g=nodeGeometry(h
 function applyPositionPatches(project,hitList,patches,bp){const map=new Map(patches.map(x=>[x.id,x]));for(const h of hitList){const p=map.get(h.node.id);if(!p)continue;const t=geometryTarget(h.node,bp);t.position=t.position&&t.position!=='static'?t.position:'absolute';if(p.left!=null)t.left=`${Math.round(p.left)}px`;if(p.top!=null)t.top=`${Math.round(p.top)}px`;if(p.width!=null)t.width=`${Math.max(1,Math.round(p.width))}px`;if(p.height!=null)t.height=`${Math.max(1,Math.round(p.height))}px`}}
 
 const tools=[
-  {name:'project_summary',description:'Summarize the Astro UI Designer project model and simulation configuration.',inputSchema:{type:'object',properties:{}}},
+  {name:'project_summary',description:'Summarize the Universal UI Designer project model and simulation configuration.',inputSchema:{type:'object',properties:{}}},
   {name:'validate_project',description:'Validate the designer project model and return issues.',inputSchema:{type:'object',properties:{}}},
   {name:'list_pages',description:'List project page entities, routes, filenames, and root node IDs.',inputSchema:{type:'object',properties:{}}},
   {name:'inspect_node',description:'Inspect one designer node semantically, including geometry, actions, bindings, and prototype interactions.',inputSchema:{type:'object',required:['nodeId'],properties:{nodeId:{type:'string'},breakpoint:{type:'string',default:'base'}}}},

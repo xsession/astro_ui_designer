@@ -1,4 +1,4 @@
-# Product Specification — Astro UI Designer Pro
+# Product Specification — Universal UI Designer
 
 ## Product intent
 

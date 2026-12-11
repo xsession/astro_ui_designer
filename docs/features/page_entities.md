@@ -1,6 +1,6 @@
 # Page Entity Lifecycle
 
-Astro UI Designer 2.16 makes project pages fully manageable from the visual project rather than treating every created page as permanent.
+The designer makes project pages fully manageable from the visual project rather than treating every created page as permanent.
 
 ## Create
 

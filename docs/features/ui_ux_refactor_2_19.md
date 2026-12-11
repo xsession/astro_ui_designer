@@ -2,7 +2,7 @@
 
 ## Goal
 
-Keep Astro UI Designer information-dense like Qt Creator/Qt Designer, but reduce simultaneous visual competition. The refactor intentionally does **not** remove workbenches, direct-manipulation controls, simulation, project import, round-trip tooling, or MCP features.
+Keep Universal UI Designer information-dense like Qt Creator/Qt Designer, but reduce simultaneous visual competition. The refactor intentionally does **not** remove workbenches, direct-manipulation controls, simulation, project import, round-trip tooling, or MCP features.
 
 ## Review findings
 

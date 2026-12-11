@@ -2,7 +2,7 @@
 
 **Person:** UI/HMI developer or designer-engineer.
 
-**System:** Astro UI Designer — visual/source IDE, simulation environment and project automation boundary.
+**System:** Universal UI Designer — visual/source IDE, simulation environment and project automation boundary.
 
 **External systems:** local filesystem and Git, target framework runtimes/toolchains, VS Code, MCP agent client, browser, interchange/design tools and generated application deployment environment.
 

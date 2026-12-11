@@ -1,6 +1,6 @@
 # Existing project import
 
-Astro UI Designer 2.17 adds a visible project-folder import workflow for the round-trip adapters.
+The designer adds a visible project-folder import workflow for the round-trip adapters.
 
 ## Entry points
 
@@ -16,7 +16,7 @@ The same command is available from several places:
 ## Import flow
 
 1. Choose a project folder.
-2. Astro UI Designer scans supported source files while excluding generated and dependency directories such as `node_modules`, `.git`, `dist`, `build`, `vendor`, `externals`, virtual environments and framework build caches. Open a dependency folder directly if it is the project you want to import.
+2. Universal UI Designer scans supported source files while excluding generated and dependency directories such as `node_modules`, `.git`, `dist`, `build`, `vendor`, `externals`, virtual environments and framework build caches. Open a dependency folder directly if it is the project you want to import.
 3. The round-trip adapter registry detects the best matching language/framework.
 4. A review dialog shows:
    - detected adapter and adapter family

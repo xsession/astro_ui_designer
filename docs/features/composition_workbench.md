@@ -1,6 +1,6 @@
 # Composition Workbench
 
-The Composition Workbench is Astro UI Designer's framework-neutral layer for code-component contracts, global visual configuration, app-local queries, reusable style patterns, templates and project-wide refactoring.
+The Composition Workbench is Universal UI Designer's framework-neutral layer for code-component contracts, global visual configuration, app-local queries, reusable style patterns, templates and project-wide refactoring.
 
 ## Composition inspector
 

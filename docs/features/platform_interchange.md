@@ -1,13 +1,13 @@
 # Multi-platform Import / Export
 
-Astro UI Designer uses an independent semantic project model. Platform formats are adapters around that model rather than the persistence layer itself.
+Universal UI Designer uses an independent semantic project model. Platform formats are adapters around that model rather than the persistence layer itself.
 
 ## Adapter matrix
 
 | Platform / format | Import | Export | Fidelity / boundary |
 |---|:---:|:---:|---|
 | Astro project | Yes | **Native** | Primary target; source-aware workspace and full project generator |
-| Astro UI Designer JSON | Yes | Yes | Native designer model / highest round-trip fidelity |
+| Universal UI Designer JSON | Yes | Yes | Native designer model / highest round-trip fidelity |
 | Neutral Designer JSON (`.aui.json`) | Yes | Yes | Vendor-neutral internal interchange envelope |
 | Penpot v3 (`.penpot`) | Yes | Yes | Clean-room ZIP+JSON adapter based on public v3 format docs; loss-aware |
 | Figma REST-style JSON bridge | Yes | Yes | Bridge representation; **not** closed native `.fig` |

@@ -1,4 +1,6 @@
-# Astro UI Designer 2.16 — Functionality Audit
+# Functionality audit (development milestone 2.16)
+
+> A record of the designer as it was at milestone 2.16, before the 1.0 releases and the rename to Universal UI Designer. For what the designer does now, see the [capability status](../reference/capability_status.md).
 
 ## Scope
 

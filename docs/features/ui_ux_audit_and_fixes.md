@@ -1,6 +1,6 @@
 # UI/UX Audit and Remediation Report
 
-**Product:** Astro UI Designer Pro  
+**Product:** Universal UI Designer  
 **Build:** `2.3.0-ux`  
 **Audit date:** 2026-08-25  
 **Tested viewports:** 1920×1080, 1600×900, 1366×768

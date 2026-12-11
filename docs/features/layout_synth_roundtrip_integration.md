@@ -1,8 +1,8 @@
-# Layout Synth → Astro UI Designer: complete round-trip architecture
+# Layout Synth → Universal UI Designer: complete round-trip architecture
 
 ## Goal
 
-Turn the useful architectural lessons from the supplied Layout Synth project into a general source-first subsystem for Astro UI Designer without replacing its richer visual editor or copying Layout Synth implementation details.
+Turn the useful architectural lessons from the supplied Layout Synth project into a general source-first subsystem for Universal UI Designer without replacing its richer visual editor or copying Layout Synth implementation details.
 
 This edition completes all six phases proposed by the first integration.
 
@@ -13,7 +13,7 @@ The implementation is split into intentionally small layers:
 - `roundtrip-engine.js` — identities, graph, dirtiness, reviewed patch plans, stale protection, watcher state, source checkpoints and reconciliation.
 - `roundtrip-adapter-sdk.js` — one backend contract for detect / inspect / import / generate / patch / preview / validate.
 - `roundtrip-neutral-ir.js` — framework-neutral UI tree and portable parsers/generators.
-- `roundtrip-conversion.js` — neutral IR ↔ Astro UI Designer project model.
+- `roundtrip-conversion.js` — neutral IR ↔ Universal UI Designer project model.
 - `roundtrip-builtins.js` — built-in Astro, React, Vanilla JS/TS, Vue, Svelte, Tkinter, NiceGUI, LVGL, pwtk and Qt Quick/QML adapters.
 - `roundtrip-ui.js` — visual property review, line diff, history and conversion studio.
 - `roundtrip-app-bridge.js` — live watcher, AST refresh, visual/source reconciliation, history and conversion orchestration.
@@ -35,7 +35,7 @@ The Node bridge attempts the appropriate syntax implementation and falls back co
 | Qt Quick / QML | structural QML object/property parser | same conservative structural parser |
 | Vanilla HTML/JS | portable markup parser | same parser |
 
-Parser packages are installed as optional dependencies. Missing optional parsers therefore reduce confidence and capability instead of making Astro UI Designer fail to start.
+Parser packages are installed as optional dependencies. Missing optional parsers therefore reduce confidence and capability instead of making Universal UI Designer fail to start.
 
 AST inspection produces a common node index containing source ranges, stable UI IDs, selector paths, symbol paths, literal attributes, plain text, style values, parser identity and confidence. The Node bridge now also builds range-constrained patch plans directly from validated syntax nodes. Attribute/text edits are limited to the mapped AST element range; style edits use the exact mapped selector range and reparse before a second-range edit. Python edits use AST statement ranges, and LVGL setter edits require tree-sitter validation. The older anchored patcher is retained only as a conservative fallback when an official parser is unavailable or declines a construct.
 

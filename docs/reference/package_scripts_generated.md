@@ -12,7 +12,7 @@ Generated from root `package.json` (astro-ui-designer-pro 1.0.4).
 | `check:designer` | `node scripts/sync_designer_copy.mjs --check` |
 | `test:visual` | `node tests/visual-smoke.mjs` |
 | `test:e2e` | `node tests/browser-e2e.test.mjs` |
-| `test:hardening` | `node tests/ui-hardening.test.mjs && node tests/server-security.test.mjs` |
+| `test:hardening` | `node tests/ui-hardening.test.mjs && node tests/server-security.test.mjs && node tests/embed-origins.test.mjs` |
 | `test:css` | `node tests/css-tools.test.mjs` |
 | `generate:example` | `node tests/generate-example.mjs` |
 | `test:vscode` | `node vscode-extension/test/run-tests.mjs` |

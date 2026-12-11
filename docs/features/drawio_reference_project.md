@@ -1,6 +1,6 @@
 # Draw.io reference-project workflow — 2.20
 
-Astro UI Designer 2.20 can ship a concrete application reference project derived from a diagrams.net/Draw.io source without discarding the original drawing.
+The designer can ship a concrete application reference project derived from a diagrams.net/Draw.io source without discarding the original drawing.
 
 ## Supplied source
 

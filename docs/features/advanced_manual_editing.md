@@ -1,6 +1,6 @@
 # Advanced manual editing
 
-Astro UI Designer 2.18 extends direct manipulation beyond single-object drag/resize. The implementation is clean-room and uses the editor's existing CSS/neutral model rather than copying Penpot source code.
+The designer extends direct manipulation beyond single-object drag/resize. The implementation is clean-room and uses the editor's existing CSS/neutral model rather than copying Penpot source code.
 
 ## Selection model
 
