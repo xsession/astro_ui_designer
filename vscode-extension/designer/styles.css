@@ -509,6 +509,7 @@ textarea,pre,code,.code-preview,#source-editor{font-family:var(--font-mono)}
 .ui-dialog-field{display:grid;gap:6px;color:var(--n11);font-weight:500}
 .ui-dialog-field input,.ui-dialog-field select,.ui-dialog-field textarea{width:100%;min-height:32px;padding:6px 10px;font-weight:400}
 .ui-dialog-field textarea{font-family:var(--font-mono);font-size:12px;resize:vertical}
+.ui-dialog-path{display:flex;gap:6px;align-items:center}.ui-dialog-path input{flex:1 1 auto;min-width:0}.ui-dialog-path button{flex:none;white-space:nowrap}
 .ui-dialog-field small{color:var(--n10);font-weight:400}
 .ui-dialog-error{min-height:0;color:#e0525a;font-size:12px}
 .ui-dialog-error:empty{display:none}

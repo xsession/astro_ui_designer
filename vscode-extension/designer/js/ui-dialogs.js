@@ -100,6 +100,7 @@ export function uiDialog({ title = '', message = '', fields = [], confirmLabel =
       form.appendChild(list);
     }
     const inputs = {};
+    const error = d.createElement('div'); error.className = 'ui-dialog-error'; error.setAttribute('role', 'alert');
     for (const f of fields) {
       const row = d.createElement('label'); row.className = 'ui-dialog-field';
       const cap = d.createElement('span'); cap.textContent = f.label || f.name; row.appendChild(cap);
@@ -114,12 +115,22 @@ export function uiDialog({ title = '', message = '', fields = [], confirmLabel =
       }
       input.name = f.name; if (f.placeholder) input.placeholder = f.placeholder; if (f.required) input.required = true;
       input.setAttribute('autocomplete', 'off'); input.spellcheck = false;
-      row.appendChild(input);
+      if (typeof f.browse === 'function') {
+        // a path field: the input and a Browse button that fills it
+        const line = d.createElement('span'); line.className = 'ui-dialog-path';
+        const pick = d.createElement('button'); pick.type = 'button'; pick.textContent = 'Browse…'; pick.dataset.dialogBrowse = '';
+        pick.onclick = async (event) => {
+          event.preventDefault();
+          try { const chosen = await f.browse(input.value); if (chosen) { input.value = chosen; input.dispatchEvent(new Event('input', { bubbles: true })); } }
+          catch (problem) { error.textContent = problem?.message || String(problem); }
+        };
+        line.append(input, pick); row.appendChild(line);
+      } else row.appendChild(input);
       if (f.hint) { const hint = d.createElement('small'); hint.textContent = f.hint; row.appendChild(hint); }
       form.appendChild(row);
       inputs[f.name] = input;
     }
-    const error = d.createElement('div'); error.className = 'ui-dialog-error'; error.setAttribute('role', 'alert'); form.appendChild(error);
+    form.appendChild(error);
     const actions = d.createElement('div'); actions.className = 'modal-actions';
     const cancel = d.createElement('button'); cancel.type = 'button'; cancel.textContent = cancelLabel; cancel.dataset.dialogCancel = '';
     const ok = d.createElement('button'); ok.type = 'submit'; ok.textContent = confirmLabel; ok.className = danger ? 'primary danger' : 'primary'; ok.dataset.dialogConfirm = '';
@@ -176,8 +187,8 @@ export function uiInfo(message, { title = 'Information', closeLabel = 'Close', l
 }
 
 /** Drop-in for prompt(): resolves the string or null. */
-export async function uiPrompt(label, value = '', { title = '', type = 'text', hint = '', required = false } = {}) {
-  const result = await uiDialog({ title: title || label, fields: [{ name: 'value', label, value, type, hint, required }] });
+export async function uiPrompt(label, value = '', { title = '', type = 'text', hint = '', required = false, browse = null } = {}) {
+  const result = await uiDialog({ title: title || label, fields: [{ name: 'value', label, value, type, hint, required, browse }] });
   return result ? result.value : null;
 }
 

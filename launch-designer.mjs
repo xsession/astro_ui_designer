@@ -141,6 +141,8 @@ async function handleApi(req,res,pathname){
     if(req.method!=='POST')return json(res,405,{error:'POST required'});const data=await body(req);
     if(pathname==='/api/workspace/open'){const requested=safeRoot(data.rootPath);const scan=await scanWorkspace(requested);if(requested===browsedCandidate)browsedPrevious={root:workspaceRoot};workspaceRoot=requested;return json(res,200,scan)}
     if(pathname==='/api/workspace/finish-browse'){if(data.restore&&browsedPrevious)workspaceRoot=browsedPrevious.root;browsedPrevious=null;browsedCandidate='';return json(res,200,{ok:true})}
+    // The folder picker alone, for Browse buttons beside path fields: it opens nothing.
+    if(pathname==='/api/workspace/pick-folder'){const selected=await browseFolderNative(data.initialPath||workspaceRoot||'');return json(res,200,selected?{path:selected}:{canceled:true})}
     if(pathname==='/api/workspace/browse'){const selected=await browseFolderNative(data.initialPath||workspaceRoot||'');if(!selected)return json(res,200,{canceled:true});const candidate=safeRoot(selected);const scan=await scanWorkspace(candidate);if(data.staged)browsedCandidate=candidate;else workspaceRoot=candidate;return json(res,200,{...scan,rootPath:candidate,browsed:true})}
     if(pathname==='/api/workspace/read-browsed'){if(!browsedCandidate)throw new Error('No selected folder is awaiting review');const file=safeJoin(browsedCandidate,data.relativePath),st=fs.statSync(file);if(st.size>2_000_000)throw new Error('File exceeds the import size limit');return json(res,200,{relativePath:data.relativePath,content:readFile(browsedCandidate,data.relativePath),bytes:st.size})}
     if(pathname==='/api/agent/context')return json(res,200,await workspaceAgentContext(data,workspaceRoot));

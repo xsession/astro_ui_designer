@@ -1,6 +1,7 @@
 const apiToken=()=>globalThis.document?.querySelector?.('meta[name="aud-api-token"]')?.content||'';
 async function api(path, body=null, signal){if(window.__ASTRO_UI_VSCODE__?.request)return window.__ASTRO_UI_VSCODE__.request(path,body,signal);const headers={'X-AUD-Token':apiToken()};const init=body==null?{headers,signal}:{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),signal};const r=await fetch(`/api/${path}`,init);if(!r.ok){const problem=await r.text();let detail;try{detail=JSON.parse(problem).error}catch{}throw new Error(detail||problem||`${r.status} ${r.statusText}`)}return r.json();}
 export async function openWorkspace(rootPath){return api('workspace/open',{rootPath});}
+export async function pickFolder(initialPath=''){return api('workspace/pick-folder',{initialPath});}
 export async function browseWorkspace(initialPath='',{staged=false}={}){return api('workspace/browse',{initialPath,staged});}
 export async function readBrowsedWorkspaceFile(relativePath){return api('workspace/read-browsed',{relativePath});}
 export async function finishBrowsedWorkspace(restore=false){return api('workspace/finish-browse',{restore});}
