@@ -67,7 +67,7 @@ npm run agent -- --project ./my-ui/designer-project.json --skill review-forms --
 
 ### Watch an external agent work (Agent Link)
 
-1. `npm start`, then **Sync → Open workspace by path…** and choose the folder that contains `designer-project.json`.
+1. `npm start`, then **Sync → Open Workspace** and type the folder that contains `designer-project.json`, or pick it with **Browse…**.
 2. **Sync → Toggle Agent Link**. The Sync chip shows **⚡ Agent**.
 3. Run the agent (or any MCP client) on that same file. Its edits appear on the canvas within about 1.5 s, and your own edits in the designer are saved back to the file for the agent. If both sides change at once, you get a warning with **Use agent version**, and nothing is overwritten without you.
 

@@ -38,6 +38,13 @@ When the standalone Node host is running, **Import Project** invokes an OS-nativ
 
 The VS Code extension uses VS Code's native `showOpenDialog` folder chooser.
 
+**Sync → Open Workspace** (`Ctrl+Alt+O`) asks for the folder path in a dialog with a **Browse…** button beside the
+field. Browse opens the same native folder chooser, starting at the path typed so far (or the open workspace), and only
+fills the field: nothing is opened or scanned until you confirm. The host answers it on `POST /api/workspace/pick-folder`
+(`{initialPath}` in, `{path}` or `{canceled: true}` out), so a page shown in a frame of another program (the embeddyn
+Lab's UI workspace) still opens the dialog on the computer the host runs on. Any dialog field that takes a path has to
+offer such a button: `tests/path-browse.test.mjs` fails on a path prompt without one.
+
 A live workspace keeps the selected root connected to the workspace API. Source reads, file watching, AST/structural inspection, reviewed patch application, checkpoints and rollback can therefore operate on the real project.
 
 ### React and TSX workspaces
