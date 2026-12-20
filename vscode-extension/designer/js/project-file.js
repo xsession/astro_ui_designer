@@ -105,6 +105,13 @@ export async function pickProjectFile(scope = globalThis) {
  *   saved is false only when the user closed the dialog.
  */
 export async function writeProjectFile({ handle = null, saveAs = false, suggestedName, text, download }, scope = globalThis) {
+  // a file of the open workspace (a display's screen in the embeddyn Lab): written through the workspace API
+  if (handle?.workspacePath && !saveAs) {
+    const writable = await handle.createWritable();
+    await writable.write(text);
+    await writable.close();
+    return { saved: true, handle, name: handle.name || suggestedName, downloaded: false };
+  }
   if (canPickFiles(scope)) {
     try {
       const target = handle && !saveAs ? handle : await scope.showSaveFilePicker({ suggestedName, types: PICKER_TYPES });

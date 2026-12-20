@@ -23,7 +23,7 @@ result=patchLvglLiterals(source,'button',[{domain:'style',property:'height',valu
 result=patchLvglLiterals(source,'label',[{domain:'text',property:'text',value:'Go'}]);assert.equal(result.ok,true);assert.match(result.source,/lv_label_set_text\(label, "Go"\)/);
 assert.equal(patchLvglLiterals(source+'\nlv_obj_set_pos(button, 5, 6);','button',[{domain:'style',property:'left',value:1}]).ok,false,'multiple setters are ambiguous');
 assert.equal(patchLvglLiterals(source,'button',[{domain:'style',property:'left',value:'2'},{domain:'style',property:'color',value:'red'}]).ok,false,'do not silently apply only part of an edit');
-const generated=generateLvglFromNeutral({root:{children:[{type:'button',name:'action',text:'Press',children:[]}]}})['ui.c'];assert.match(generated,/lv_obj_t \* action_label = lv_label_create\(action\)/);assert.match(generated,/lv_label_set_text\(action_label, "Press"\)/);assert.doesNotMatch(generated,/lv_label_set_text\(action, /);
+const generated=generateLvglFromNeutral({root:{children:[{type:'button',name:'action',text:'Press',children:[]}]}})['ui.c'];assert.match(generated,/ui_action_label = lv_label_create\(ui_action\)/);assert.match(generated,/lv_label_set_text\(ui_action_label, "Press"\)/);assert.doesNotMatch(generated,/lv_label_set_text\(ui_action, /);assert.match(generateLvglFromNeutral({root:{children:[{type:'button',name:'action',text:'Press',children:[]}]}})['ui.h'],/extern lv_obj_t \* ui_action;/);
 // When the optional native parser is installed, both hosts must validate and
 // produce the same reviewed patch (including tree-sitter's hasError getter).
 for(const modulePath of ['../roundtrip-node.mjs','../vscode-extension/lib/roundtrip-node.mjs']){
