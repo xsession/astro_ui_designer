@@ -1,5 +1,35 @@
 # How to troubleshoot common failures
 
+Each heading below is a message or a symptom. Problems with starting come first, then problems inside the designer.
+
+## "Node.js is required" or "Node.js 22 or newer is required, found v…"
+
+The start scripts need Node.js 22 or newer on the path. Install it, open a new terminal and check with `node -v`.
+
+## "Electron is not installed. Run npm install in the project folder, then retry."
+
+You started the desktop app with `./start_designer.sh --desktop` before the dependencies were installed. Run `npm install`, or use `./start_electron.sh`, which installs them on its first start.
+
+## "Electron cannot start its Chromium sandbox"
+
+The system blocks unprivileged user namespaces (Ubuntu 23.10 and later do). `start_electron.sh` prints two one-time fixes: an AppArmor profile, or a setuid sandbox helper. You can also start with `./start_electron.sh --no-sandbox`. See [Install and start](../tutorials/getting_started.md).
+
+## "Refusing to listen on …"
+
+`ASTRO_UI_DESIGNER_HOST` is set to an address that is not loopback. Unset it to use `127.0.0.1`. Set `ASTRO_UI_DESIGNER_ALLOW_REMOTE=1` only on a network you trust: the traffic, including the access token, is not encrypted.
+
+## The port is already in use
+
+Another program, or an earlier designer that is still running, holds the port. Stop it, or choose another port before the start: `ASTRO_UI_DESIGNER_PORT` for the browser host (default `8766`), `ASTRO_UI_DESIGNER_DESKTOP_PORT` for the desktop app (default `18766`).
+
+## No browser window opens
+
+On Linux the host looks for Chromium or Chrome first and then for `xdg-open`. If none is found, nothing opens. Copy the `Open http://127.0.0.1:8766/?token=…` link from the terminal into your browser.
+
+## The designer stays empty inside another application's frame
+
+Only the designer's own origin may show it in a frame. An application on the same computer that embeds it must be named in `ASTRO_UI_DESIGNER_EMBED_ORIGINS` (loopback `http` origins only) before the host starts, and must open the frame with the launch link. See the [security model](../operations/security.md).
+
 ## Import says no adapter was detected
 
 Check that supported source files are inside the selected directory and not only under ignored build/vendor directories. Use the import review dialog to override backend/entry file if detection is ambiguous.

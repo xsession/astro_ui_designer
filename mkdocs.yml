@@ -52,15 +52,18 @@ nav:
       - 'Video: rework an existing GUI': tutorials/zero_to_hero_rework_existing_gui.md
       - Install and start: tutorials/getting_started.md
       - Make your first edit: tutorials/first_design.md
+      - A tour of the screen: tutorials/screen_tour.md
       - Import a project: tutorials/import_project.md
       - Edit a running Tkinter UI: tutorials/tkinter_live_editing.md
       - Learn a framework: tutorials/learn_framework.md
       - Export and simulate: tutorials/export_and_simulate.md
   - Reference:
+      - Files and export targets: reference/files_and_exports.md
       - Supported capabilities: reference/capability_status.md
       - Commands and shortcuts: reference/commands_and_hotkeys_generated.md
       - Components: reference/component_registry_generated.md
       - Backends: reference/roundtrip_backends_generated.md
+      - Docks and workbenches: reference/docks_and_workbenches_generated.md
       - Workspace API: reference/workspace_api_generated.md
       - Package scripts: reference/package_scripts_generated.md
       - Plugin SDK: reference/plugin_sdk.md
@@ -72,6 +75,7 @@ nav:
       - Train a framework: how_to/train_framework.md
       - VS Code extension: how_to/vscode.md
       - Troubleshooting: how_to/troubleshooting.md
+      - Security model and host settings: operations/security.md
       - GitHub releases and Pages: operations/github_release_and_pages.md
   - Contributor:
       - Development: contributor/development_environment.md

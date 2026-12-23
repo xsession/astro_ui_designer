@@ -2,7 +2,7 @@
 
 This walkthrough uses the sample project and changes a heading without touching source files.
 
-1. Start the designer and open the sample project if the start screen appears.
+1. [Start the designer](getting_started.md). On the start screen choose **Sample landing page**. You should see a page on the canvas in the centre, the palette on the left and the inspector on the right.
 2. Select a heading on the canvas. Its name appears in the inspector on the right.
 3. In **Properties → Content / props**, change **Text**. The canvas updates as the design model changes.
 4. Use **Edit → Undo** or the toolbar Undo button, then redo the edit.
@@ -14,4 +14,4 @@ The animation shows the real editor: overview, selected heading, edited inspecto
 
 ![Heading selected with its properties visible](../assets/images/designer_selection.png)
 
-Try selecting the **Contact** page tab, then return to **Home**. Next, [export and simulate](export_and_simulate.md), or [import an existing project](import_project.md).
+Try selecting the **Contact** page tab, then return to **Home**. For the name and purpose of every part of the window, read [A tour of the screen](screen_tour.md). Next, [export and simulate](export_and_simulate.md), or [import an existing project](import_project.md).
