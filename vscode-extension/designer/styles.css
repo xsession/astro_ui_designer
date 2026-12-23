@@ -1111,3 +1111,8 @@ button.primary.danger{background:linear-gradient(180deg,#ef5d64,#d6424a)}
 .wb-unresolved h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;color:var(--n10)}
 .wb-u{padding:4px 0;line-height:1.45}
 .wb-u select{display:block;margin-top:4px;max-width:100%;height:28px;background:var(--n2);color:var(--text);border:1px solid var(--n8);border-radius:4px}
+
+/* display target: the glass as the panel's pixels (display-pixels.js) */
+.display-pixel-view{position:absolute;z-index:1100;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+#pixel-view-btn{font-size:12px;font-weight:600}
+#pixel-view-btn.active{background:var(--accent);color:#fff}

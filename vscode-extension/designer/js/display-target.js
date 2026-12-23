@@ -1,6 +1,7 @@
 // Display target: the designer drawing the screen of a small display for LVGL (embedded firmware).
 //
-// A workspace folder with `embeddyn-display.json` ({width, height, mono, title, controller}) is the screen of one
+// A workspace folder with `embeddyn-display.json` ({width, height, mono, title, controller} and, for the pixel view,
+// optionally {color, depth, pixelGap, threshold}) is the screen of one
 // display, made by the embeddyn Lab for a display part on a board. Opened with `?display` in the address, the
 // designer loads the screen's design (`screen.astro-ui.json` in that folder) or makes it: one page whose freeform
 // layer is the glass, exactly width x height pixels. The palette gains the LVGL widgets; saving writes the design and
@@ -174,7 +175,10 @@ export async function openDisplayTarget(app) {
   project.settings.breakpoints = [{ id: 'base', label: `Display ${profile.width} × ${profile.height}`, width: Math.max(profile.width, 32) }];
   project.workspace = { ...(project.workspace || {}), rootPath: info.rootPath };
   project.workspace.roundTrip = { ...(project.workspace.roundTrip || {}), backend: 'lvgl' };
-  project.display = { width: profile.width, height: profile.height, mono: Boolean(profile.mono), title: profile.title || '' };
+  // color (a mono panel's lit pixel), depth (bits a pixel of a colour panel), pixelGap (share of the pitch) and
+  // threshold are optional in the profile; the pixel view (display-pixels.js) draws the panel from them.
+  project.display = { width: profile.width, height: profile.height, mono: Boolean(profile.mono), title: profile.title || '',
+    ...Object.fromEntries(['color', 'depth', 'pixelGap', 'threshold'].filter((key) => profile[key] != null).map((key) => [key, profile[key]])) };
   app.loadProjectObject(project);
   await app.openWorkspacePath(info.rootPath);
   app.setProjectHandle(workspaceHandle(DESIGN, DESIGN, app.writeWorkspaceFile));

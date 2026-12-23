@@ -62,4 +62,30 @@ if (!target.error) {
   assert.deepEqual(Object.keys(target.LVGL_COMPONENTS).sort(), ['lvArc', 'lvBar', 'lvDropdown', 'lvLed', 'lvRoller', 'lvSlider', 'lvSpinner', 'lvSwitch']);
   for (const spec of Object.values(target.LVGL_COMPONENTS)) assert.equal(spec.category, 'LVGL');
 }
+
+// the pixel view (display-pixels.js): what a panel pixel can show, and how big it is drawn
+{
+  const px = await import('../standalone/js/display-pixels.js');
+  const mono = px.pixelFormat({ mono: true, color: '#7fd4ff' });
+  assert.deepEqual([mono.depth, mono.on], [1, [127, 212, 255]]);
+  const bytes = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255, 130, 130, 130, 255, 120, 120, 120, 255]);
+  assert.equal(px.quantize(bytes, mono), 2, 'the two grey pixels are counted');
+  assert.deepEqual([...bytes], [127, 212, 255, 255, 6, 8, 10, 255, 127, 212, 255, 255, 6, 8, 10, 255], 'a mono panel has lit and unlit, no grey');
+  const colour = px.pixelFormat({ mono: false });
+  assert.deepEqual(colour.bits, [5, 6, 5], 'a colour panel is RGB565 unless the profile says otherwise');
+  const rgb = new Uint8ClampedArray([255, 255, 255, 255, 3, 3, 3, 255, 100, 100, 100, 255]);
+  px.quantize(rgb, colour);
+  assert.deepEqual([...rgb], [255, 255, 255, 255, 0, 0, 0, 255, 99, 101, 99, 255]);
+  assert.deepEqual(px.channelBits(18), [6, 6, 6]);
+  assert.equal(px.pixelFormat({ pixelGap: 0 }).gap, 0);
+  assert.equal(px.pixelFormat({ pixelGap: 2 }).gap, 0.5);
+  assert.deepEqual(px.cellGeometry(8, 1, 0.15), { cell: 8, gapPx: 1 });
+  assert.deepEqual(px.cellGeometry(16, 2, 0.15), { cell: 32, gapPx: 5 });
+  assert.deepEqual(px.cellGeometry(2, 1, 0.15), { cell: 2, gapPx: 0 }, 'no gap when a pixel is too small to lose a column');
+  assert.equal(px.displayFitZoom(128, 64, 1000, 700), 7, 'a small glass is magnified by a whole number');
+  assert.equal(px.displayFitZoom(800, 480, 600, 700), 0.75);
+  assert.equal(px.displayFitZoom(8, 8, 4000, 4000), px.MAX_DISPLAY_ZOOM);
+  assert.deepEqual([px.displayZoomStep(1, 1), px.displayZoomStep(7.5, 1), px.displayZoomStep(32, 1), px.displayZoomStep(8, -1), px.displayZoomStep(1, -1), px.displayZoomStep(0.5, 1)], [2, 8, 32, 7, 0.75, 0.75]);
+  assert.deepEqual(px.parseColor('rgb(1, 2, 3)'), [1, 2, 3]);
+}
 console.log('lvgl-display.test.mjs passed');
